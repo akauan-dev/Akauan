@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Akauan na Microsoft Store (pacote MSIX).
+  Identity (Name e Publisher) e PublisherDisplayName: o Visual Studio preenche sozinho em
+  "Publicar > Associar o aplicativo à Loja". Não precisa mexer à mão.
+  A versão do pacote acompanha a do Akauan (a Loja exige o último número 0).
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+  xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap uap3 uap10 desktop rescap">
+
+  <Identity Name="Akauan.Navegador" Publisher="CN=PREENCHIDO-PELO-VISUAL-STUDIO" Version="1.5.64.0" />
+
+  <Properties>
+    <DisplayName>Akauan</DisplayName>
+    <PublisherDisplayName>Akauan</PublisherDisplayName>
+    <Logo>Images\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <!-- 19041 = Windows 10 versão 2004: necessária para a abertura escondida com o Windows (uap10:Parameters). -->
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="pt-BR" />
+  </Resources>
+
+  <Applications>
+    <Application Id="Akauan" Executable="$targetnametoken$.exe" EntryPoint="$targetentrypoint$">
+      <uap:VisualElements
+        DisplayName="Akauan"
+        Description="Navegador leve para Windows"
+        BackgroundColor="transparent"
+        Square150x150Logo="Images\Square150x150Logo.png"
+        Square44x44Logo="Images\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Images\Wide310x150Logo.png" />
+      </uap:VisualElements>
+
+      <Extensions>
+        <!-- Navegador: links (http e https) e páginas salvas. Com isso o Akauan aparece em
+             Configurações > Aplicativos > Aplicativos padrão, onde a pessoa o escolhe. -->
+        <uap3:Extension Category="windows.protocol">
+          <uap3:Protocol Name="http" Parameters="&quot;%1&quot;">
+            <uap:DisplayName>Página da web</uap:DisplayName>
+          </uap3:Protocol>
+        </uap3:Extension>
+        <uap3:Extension Category="windows.protocol">
+          <uap3:Protocol Name="https" Parameters="&quot;%1&quot;">
+            <uap:DisplayName>Página da web</uap:DisplayName>
+          </uap3:Protocol>
+        </uap3:Extension>
+        <uap3:Extension Category="windows.fileTypeAssociation">
+          <uap3:FileTypeAssociation Name="paginadaweb" Parameters="&quot;%1&quot;">
+            <uap:DisplayName>Página da web</uap:DisplayName>
+            <uap:SupportedFileTypes>
+              <uap:FileType>.htm</uap:FileType>
+              <uap:FileType>.html</uap:FileType>
+              <uap:FileType>.xhtml</uap:FileType>
+              <uap:FileType>.shtml</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap3:FileTypeAssociation>
+        </uap3:Extension>
+
+        <!-- Abrir escondido com o Windows (Inicialização rápida). Vem desligado: a pessoa liga em
+             Configurações > Aplicativos > Inicialização. O parâmetro faz o Akauan abrir sem janela. -->
+        <desktop:Extension Category="windows.startupTask" Executable="Akauan\Akauan.exe" EntryPoint="Windows.FullTrustApplication" uap10:Parameters="--segundo-plano">
+          <desktop:StartupTask TaskId="AkauanInicio" Enabled="false" DisplayName="Akauan" />
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <Capability Name="internetClient" />
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

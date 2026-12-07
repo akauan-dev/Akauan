@@ -1,0 +1,97 @@
+AKAUAN NA MICROSOFT STORE · PASSO A PASSO
+
+O que já está pronto no código (versão 1.5.64)
+- Pasta Loja: o projeto do pacote MSIX (Akauan.Loja.wapproj), o manifesto
+  (Package.appxmanifest) e as imagens. Akauan.sln, na pasta de cima, junta o Akauan e o pacote.
+  O ícone em alta está em akauan-icone.png (1024 x 1024); as imagens PNG da pasta Images e o
+  akauan.ico (todos os tamanhos, de 16 a 256 px) foram gerados dele.
+- O Akauan percebe sozinho quando roda instalado pela Loja e então:
+  · guarda os dados na pasta do próprio pacote
+    (%LOCALAPPDATA%\Packages\<nome do pacote>\LocalState), que some ao desinstalar;
+  · aparece como navegador pelo manifesto, e o botão "Tornar o Akauan o navegador padrão"
+    abre direto a página dele em Configurações > Aplicativos > Aplicativos padrão;
+  · deixa a abertura com o Windows para Configurações > Aplicativos > Inicialização (a tela
+    de Configurações do Akauan mostra um link para lá);
+  · não tem o bloqueio próprio de anúncios do YouTube nem as regras próprias da Netflix.
+    Ficam as listas gerais (EasyList, AdGuard, uBlock e as demais).
+- Fora da Loja (zip), nada muda.
+
+1. Conta de desenvolvedor (grátis para pessoa física)
+   storedeveloper.microsoft.com > "Get started for free" > Individual developer.
+   Entre com uma conta Microsoft pessoal.
+
+2. Reservar o nome
+   Partner Center > Aplicativos e jogos > Novo produto > Aplicativo MSIX ou PWA > "Akauan".
+   Se "Akauan" sozinho não for aceito, reserve "Akauan Browser" e troque o DisplayName do
+   manifesto (as duas linhas DisplayName="Akauan") pelo nome reservado; o resto não muda.
+   Faça isso no mesmo dia do pedido de registro da marca no INPI (classe 9).
+
+3. Visual Studio 2022
+   No Instalador do Visual Studio: carga "Desenvolvimento para desktop com .NET" e, em
+   Componentes individuais, "Ferramentas de empacotamento MSIX" e um "SDK do Windows 11".
+   Abra Akauan.sln. Se o projeto Akauan.Loja reclamar da versão do SDK, ajuste
+   TargetPlatformVersion em Akauan.Loja.wapproj (ou nas propriedades do projeto) para a
+   versão instalada.
+
+4. Ligar o projeto à sua conta
+   Botão direito em Akauan.Loja > Publicar > "Associar o aplicativo à Loja" > escolha "Akauan".
+   Isso preenche Identity (Name e Publisher) no manifesto.
+
+5. Testar no seu computador antes de enviar
+   Configuração Release | x64. Botão direito em Akauan.Loja > "Definir como projeto de
+   inicialização" > F5 (instala o pacote com um certificado de teste). Confira:
+   - o Akauan abre e navega;
+   - Configurações do Akauan > "Tornar o Akauan o navegador padrão" abre a página certa do
+     Windows, e depois de escolhê-lo, um link do WhatsApp ou do e-mail abre no Akauan;
+   - um arquivo .html aberto pelo Explorador abre no Akauan;
+   - em Configurações do Windows > Aplicativos > Inicialização, o Akauan aparece; ligado, ele
+     abre escondido no próximo login (com a Inicialização rápida marcada no Akauan);
+   - Sobre o Akauan mostra a pasta de dados dentro de ...\Packages\...\LocalState;
+   - erros.log continua vazio (ou só com o esperado).
+   Os dados da versão zip não passam para a da Loja (pastas diferentes). Para levar
+   favoritos e senhas, feche os dois e copie o conteúdo de %LOCALAPPDATA%\Pluma para a
+   pasta LocalState do pacote antes de usar a versão da Loja.
+
+6. Gerar o arquivo para enviar
+   Botão direito em Akauan.Loja > Publicar > "Criar pacotes do aplicativo" > Microsoft Store
+   (com o aplicativo associado) > só x64, Release. Sai um arquivo .msixupload.
+   No fim, rode o "Kit de Certificação de Aplicativos do Windows" que o Visual Studio
+   oferece: ele acusa antes da Microsoft o que reprovaria.
+
+7. Enviar no Partner Center (o produto "Akauan" > Iniciar envio)
+   - Preço e disponibilidade: gratuito; mercados à sua escolha.
+   - Propriedades: categoria (Produtividade ou Utilitários e ferramentas); marque que o
+     aplicativo acessa a internet e informa uma política de privacidade.
+   - Classificações etárias: questionário (navegador = acesso irrestrito à internet).
+   - Pacotes: envie o .msixupload.
+   - Listagem da Loja (português do Brasil): descrição, ao menos uma captura de tela
+     (1366x768 ou maior), endereço da política de privacidade (o texto está em
+     POLITICA-DE-PRIVACIDADE.txt; publique em https://akauan.app/privacidade, por exemplo).
+   - Notas para certificação: "Navegador baseado no Microsoft Edge WebView2 (Chromium).
+     runFullTrust: aplicativo de área de trabalho Win32 (.NET Framework 4.8) empacotado.
+     O link 'Apoie o Akauan' da janela Sobre abre uma página externa de doação voluntária;
+     a doação não libera nenhum recurso no aplicativo."
+   - Se Project.SupportUrl (About.cs) estiver preenchido: marque no envio que o aplicativo
+     usa pagamento de terceiros (política 10.8.2 da Loja). Doação nunca libera recurso no
+     programa; se um dia liberar, a Loja exige a compra pela própria Microsoft.
+   A capacidade runFullTrust é pedida em todo aplicativo de área de trabalho empacotado;
+   a justificativa acima costuma bastar.
+
+8. Licença (GPL)
+   Quem baixa da Loja precisa ter acesso ao código-fonte. Antes de enviar, publique o código
+   (GitHub, por exemplo) e preencha Project.SourceUrl em About.cs: a janela Sobre passa a
+   mostrar o link "Código-fonte". Com o site no ar, preencha também Project.SiteUrl
+   ("https://akauan.app"): aparece o link "Site".
+   Com a página de doação no ar (por exemplo https://akauan.app/apoie), preencha
+   Project.SupportUrl: aparece o link "Apoie o Akauan", que abre a página numa aba. Os meios
+   de doação (GitHub Sponsors, Open Collective, Bitcoin) ficam só nessa página, nunca dentro
+   do programa: assim dá para mudá-los sem nova versão, e endereço de criptomoeda dentro do
+   aplicativo poderia ser recusado pela Loja (políticas 10.8.2 e 10.8.3).
+   Preencha também Project.SupportEmail (o mesmo e-mail da política de privacidade): as
+   janelas de relatório (Diagnóstico desta página, Picos de processador) passam a dizer
+   para onde a pessoa manda o relatório quando precisa de ajuda.
+
+9. Versões seguintes
+   Aumente a versão em Program.cs e em Version no manifesto (o último número fica 0, por
+   exemplo 1.5.65.0), gere o .msixupload de novo e faça um novo envio. A Loja atualiza quem
+   já instalou.

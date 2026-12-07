@@ -1,0 +1,17 @@
+# Resultados da compilação
+bin/
+obj/
+*.user
+.vs/
+
+# Pacotes gerados pelo projeto da Loja
+Loja/AppPackages/
+Loja/BundleArtifacts/
+Loja/bin/
+Loja/obj/
+*.msixupload
+*.msix
+*.appxupload
+
+# Teste local
+canal-teste

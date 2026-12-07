@@ -1,0 +1,45 @@
+POLÍTICA DE PRIVACIDADE DO AKAUAN
+(rascunho para publicar numa página e informar o endereço na Microsoft Store; confira
+antes de publicar, principalmente se novas funções forem acrescentadas)
+
+O Akauan é um navegador para Windows feito por um desenvolvedor independente,
+distribuído como software livre (GPL 3.0 ou posterior).
+
+O que o Akauan guarda
+Histórico, favoritos, abas abertas, configurações, senhas e cartões salvos ficam só no seu
+computador, na pasta de dados do Akauan. Senhas e cartões são protegidos pela criptografia do
+próprio Windows, ligada à sua conta de usuário. Nada disso é enviado ao autor do Akauan nem a
+nenhum servidor do Akauan (o Akauan não tem servidor).
+
+O que o Akauan não faz
+Não coleta estatísticas de uso, não envia relatórios de erro automaticamente, não mostra
+anúncios e não vende nem compartilha dados. O registro de erros (erros.log) fica no seu
+computador.
+
+Quando o Akauan se comunica com outros serviços
+Além das páginas que você abre, o Akauan só fala com terceiros nestes casos:
+- Listas de bloqueio: baixa periodicamente as listas públicas de anúncios, rastreadores e
+  sites perigosos dos seus mantenedores (como EasyList, AdGuard e uBlock Origin). O pedido
+  não leva nada sobre você além do que qualquer download leva (endereço IP).
+- Sugestões de pesquisa (se ligadas): o que você digita na barra de endereço vai ao serviço
+  de pesquisa escolhido (Google, Bing ou DuckDuckGo) para trazer sugestões.
+- Tradução (quando você pede): a página é aberta pelo serviço de tradução do Google.
+- Aviso de loja recém-criada (se ligado): o nome do site da loja é consultado no registro
+  público de domínios (RDAP, como o Registro.br) para saber a data de criação.
+- Extensões: ao instalar ou atualizar extensões, o Akauan as baixa da loja de origem
+  (Chrome Web Store ou Microsoft Edge Add-ons).
+- Teste de DNS (quando você o roda): consultas de teste aos servidores de DNS comparados.
+- Motor do navegador: o Akauan usa o Microsoft Edge WebView2. O motor pode consultar a
+  Microsoft para proteger contra sites e downloads perigosos (Microsoft Defender
+  SmartScreen) e segue a política de privacidade da Microsoft.
+Cada serviço acima trata os dados conforme a política dele.
+
+Seus controles
+Você pode apagar o histórico, as senhas e os cartões salvos pelo próprio
+Akauan, e desligar as sugestões de pesquisa, a tradução e o aviso de loja nas Configurações.
+Ao desinstalar o Akauan instalado pela Microsoft Store, a pasta de dados é apagada junto.
+
+Contato
+[seu e-mail de contato]
+
+Última atualização: [data]

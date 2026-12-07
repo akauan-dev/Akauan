@@ -1,0 +1,121 @@
+// Akauan · navegador leve para Windows
+// Copyright (C) 2026 Os autores do Akauan
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System.Collections.Generic;
+using System;
+using System.Drawing;
+using Microsoft.Web.WebView2.WinForms;
+
+namespace Pluma
+{
+    /// <summary>
+    /// Uma aba. Pode estar em três estados:
+    ///  - viva (View != null, rodando);
+    ///  - congelada (View != null, IsSuspended): CPU zero, memória mantida, volta instantânea;
+    ///  - descartada (View == null): só título e endereço, recarrega ao ser aberta.
+    /// </summary>
+    sealed class BrowserTab
+    {
+        public WebView2 View;
+        /// <summary>Outra conta (Accounts.cs): "2", "3" ou "4". null: a conta principal.</summary>
+        public string Account;
+        public static readonly string[] Accounts = { "2", "3", "4" };
+        public static string ValidAccount(string a) => Array.IndexOf(Accounts, a) >= 0 ? a : null;
+        public static Color AccountColor(string a) =>
+            a == "2" ? Color.FromArgb(0x1e, 0x9e, 0x57) : a == "3" ? Color.FromArgb(0xe0, 0x7b, 0x12) : Color.FromArgb(0x8e, 0x5b, 0xd6);
+        public string Url = "about:blank";
+        public string Title = "Nova aba";
+        /// <summary>Título novo ainda não passado ao histórico (espera ficar parado: ver OnTitleChanged).</summary>
+        public string HistTitle, HistUrl;
+        public DateTime HistTitleAt;
+        public Image Favicon;
+        public string FaviconUri;
+        // Modo leitura: endereço da página original (null = fora do modo leitura).
+        public string ReaderOf, ReaderHost;
+        public bool ReaderPending;             // endereço do ícone atual (para não decodificar o mesmo de novo)
+        public bool Loading;
+        public bool FilterOn;
+        public string AgentNonce;
+        // Compras (seção 12 do agent.js): o que a página atual informou.
+        public string ShopUrl, ShopStore, ShopProduct, ShopGtin;
+        public string ShopKey = "";        // produto na memória de preços (PriceMemory.cs)
+        public PriceNote PriceNote;         // o que a memória tem a dizer sobre o preço de hoje
+        // Tradução: idioma que a página declara; endereço que a pessoa quis ver no original (não traduz sozinho).
+        public string PageLang = "", TrSkipUrl;
+        /// <summary>Ordem de criação do motor desta aba (as extensões numeram as abas na mesma ordem).</summary>
+        public long ViewSeq;
+        public bool HelloSinceNav;             // o script do Akauan se apresentou depois da última navegação
+        // Para o diagnóstico: últimos sites bloqueados e últimos scripts de outros sites que passaram.
+        public readonly Queue<string> RecentBlocked = new Queue<string>();
+        public readonly Queue<string> RecentAllowedScripts = new Queue<string>();
+        public readonly Queue<string> RecentRules = new Queue<string>();   // regras de endereço que bloquearam (diagnóstico)
+        // Proteções (Guard.cs)
+        public DateTime LastClickAt;            // último clique na página (janela anônima)
+        public bool LastClickLink;              // ...foi num link?
+        public string LastClickHref = "";       // ...para onde o link leva
+        public DateTime PopupAt;                // esta aba abriu (ou tentou abrir) um pop-up
+        public BrowserTab PopupFrom;            // esta aba nasceu como pop-up daquela
+        public DateTime PopupFromAt;
+        public bool PopupWasBlank;              // ...em branco (o endereço vem depois)
+        public string AllowDownloadOnce;        // "baixar mesmo assim"
+        public bool MemLow;                     // o motor foi avisado de que esta aba está parada (gasta menos memória)
+        public readonly HashSet<string> PaySeen = new HashSet<string>(); // Pix e boletos já avisados nesta aba
+        public static void Remember(Queue<string> q, string host)
+        {
+            if (q.Contains(host)) return;
+            q.Enqueue(host);
+            while (q.Count > 25) q.Dequeue();
+        }             // código da página atual (para mandar regras novas depois)                 // os pedidos de rede passam pelo bloqueador?
+        public string PageHost = "";
+        public string PendingNavigationUri;
+        public string LastCleanedUrl;          // último endereço limpo (evita laço se o site insistir no parâmetro)
+        public DateTime LastCleanedAt;
+        public ulong CanceledNavigationId;     // navegação trocada pelo endereço limpo (o fim dela não conta)
+        public readonly List<string> AgentScriptIds = new List<string>(); // sempre um só (ver InstallAgent)
+        public int AgentGen;
+        public bool AgentStale;                // o script registrado é de uma configuração anterior (troca em andamento)
+        public int NotificationsDenied;        // pedidos de notificação sem clique, negados em silêncio
+        public int BlockedCount;
+        public bool BlockingOff;
+        public bool Protected; // site protegido: o Akauan não interfere
+        public readonly CardPage Card = new CardPage(); // cartões na página atual (CardsUi.cs)
+        public bool IsPdf;                                // a página é um PDF no leitor do motor (PdfEditor.cs)
+        public readonly System.Collections.Generic.List<string> BlockedPopups = new System.Collections.Generic.List<string>();
+        public bool TypedNavigation; // a navegação atual veio da barra de endereço
+        public bool TitleFiltered;
+        public DateTime LastActive = DateTime.Now;
+        public bool Creating;
+
+        public bool IsDiscarded => View == null;
+        public bool IsSuspended
+        {
+            get
+            {
+                try { return View?.CoreWebView2 != null && View.CoreWebView2.IsSuspended; }
+                catch { return false; }
+            }
+        }
+        public bool IsSleeping => IsDiscarded || IsSuspended;
+
+        public string DisplayTitle
+        {
+            get
+            {
+                if (TitleFiltered) return Url.SiteKeyOrEmpty();
+                if (!string.IsNullOrWhiteSpace(Title)) return Title;
+                var u = Pluma.Url.Display(Url);
+                return u.Length > 0 ? u : "Nova aba";
+            }
+        }
+    }
+
+    static class StringExt
+    {
+        public static string SiteKeyOrEmpty(this string url)
+        {
+            var h = Url.SiteKey(Url.Host(url));
+            return h.Length > 0 ? h : "Nova aba";
+        }
+    }
+}

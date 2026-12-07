@@ -1,0 +1,62 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Akauan: navegador leve sobre o WebView2 (até a versão 1.5.59 se chamava Pluma; o espaço de nomes do código
+    continua Pluma, e os recursos embutidos mantêm os nomes de sempre).
+    Alvo: .NET Framework 4.8, que já vem instalado no Windows 10/11 (nada extra para instalar).
+    As bibliotecas do WebView2 estão na pasta lib/ (Microsoft.Web.WebView2 1.0.3856.49).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <LangVersion>10</LangVersion>
+    <RootNamespace>Pluma</RootNamespace>
+    <AssemblyName>Akauan</AssemblyName>
+    <Version>1.0.0</Version>
+    <PlatformTarget>x64</PlatformTarget>
+    <ApplicationIcon>akauan.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>
+    <AutomaticallyUseReferenceAssemblyPackages>false</AutomaticallyUseReferenceAssemblyPackages>
+    <Nullable>disable</Nullable>
+    <DebugType>none</DebugType>
+    <Optimize>true</Optimize>
+  </PropertyGroup>
+
+  <!-- Compilação fora do Windows: referências do .NET 4.8 fornecidas pelo Mono. -->
+  <PropertyGroup Condition="'$(OS)' != 'Windows_NT'">
+    <FrameworkPathOverride>/usr/lib/mono/4.8-api</FrameworkPathOverride>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.Security" />
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="Microsoft.Web.WebView2.Core">
+      <HintPath>lib\Microsoft.Web.WebView2.Core.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.Web.WebView2.WinForms">
+      <HintPath>lib\Microsoft.Web.WebView2.WinForms.dll</HintPath>
+    </Reference>
+    <EmbeddedResource Include="agent.js" LogicalName="Pluma.agent.js" />
+    <EmbeddedResource Include="leitura.js" LogicalName="Pluma.leitura.js" />
+    <EmbeddedResource Include="scriptlets.js" LogicalName="Pluma.scriptlets.js" />
+    <EmbeddedResource Include="akauan.ico" LogicalName="Pluma.pluma.ico" />
+    <None Include="lib\WebView2Loader.dll" CopyToOutputDirectory="PreserveNewest" Link="WebView2Loader.dll" />
+    <!-- Editor de PDF: o visualizador do PDF.js (Mozilla, Apache 2.0), copiado para a pasta do Akauan. -->
+    <None Include="pdfjs\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Licença e avisos ao lado do executável (a janela Sobre os abre; o pacote da Loja os leva junto). -->
+    <None Include="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="AVISOS-DE-TERCEIROS.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- O projeto do pacote da Loja (pasta Loja) é outro projeto: nada de lá entra aqui. -->
+  <ItemGroup>
+    <Compile Remove="Loja\**" />
+    <None Remove="Loja\**" />
+    <EmbeddedResource Remove="Loja\**" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,657 @@
+AKAUAN 1.5.64 · navegador leve
+==============================
+
+O NOME MUDOU: o Pluma agora se chama Akauan (do tupi, "acauã": o falcão-acauã;
+uma das leituras do nome é "ligeiro, veloz"). É o mesmo navegador.
+
+Vindo do Pluma: substitua os arquivos da pasta pelos novos, como numa atualização.
+- Seus dados continuam onde estavam (%LOCALAPPDATA%\Pluma): abas, favoritos,
+  senhas, cartões e configurações, sem migração.
+- O executável agora é Akauan.exe. Na primeira abertura ele apaga o Pluma.exe
+  antigo que sobrou na pasta. Se você tinha o Pluma fixado na barra de tarefas ou
+  no Iniciar, aquele atalho deixa de funcionar: desafixe e fixe o Akauan.
+- Se o Pluma era o navegador padrão, continua sendo: o registro no Windows é
+  atualizado sozinho e passa a aparecer como "Akauan".
+
+INSTALAR
+1. Antes de extrair: clique com o botão direito no Akauan.zip > Propriedades >
+   marque "Desbloquear" > OK. (Evita avisos do Windows sobre arquivos da internet.)
+2. Extraia a pasta Akauan para um lugar fixo, por exemplo C:\Users\<você>\Akauan.
+3. Abra o Akauan.exe. Se o Windows mostrar "O Windows protegeu o computador",
+   clique em "Mais informações" > "Executar assim mesmo" (o programa não tem
+   assinatura digital paga, por isso o aviso).
+4. Para fixar na barra de tarefas: com o Akauan aberto, botão direito no ícone >
+   "Fixar na barra de tarefas".
+
+Não precisa instalar mais nada: o Akauan usa o .NET Framework 4.8 e o WebView2,
+que já vêm no Windows 11. Na primeira abertura, as listas de bloqueio são
+baixadas em segundo plano (uns 15 segundos depois de abrir).
+
+Atualizando de uma versão anterior: substitua os arquivos da pasta pelos novos.
+Configurações, abas e senhas são mantidas.
+
+IMPORTAR DO EDGE (OU CHROME, BRAVE, FIREFOX)
+Na primeira abertura o Akauan oferece a importação. Depois: menu (⋯) >
+"Importar dados de outro navegador…". Vêm favoritos (com pastas), histórico,
+ícones dos sites e buscador padrão. Feche o outro navegador antes, porque ele
+trava os próprios arquivos enquanto está aberto.
+Senhas e logins não podem ser importados: entre uma vez em cada site e aceite
+salvar a senha.
+
+SEGURANÇA
+- O cadeado à esquerda do endereço indica conexão segura. "Não seguro" (vermelho)
+  = conexão sem criptografia: não digite senhas. "Endereço suspeito" = o domínio
+  usa letras de outro alfabeto que imitam as nossas (golpe comum em sites de banco).
+- Clique no cadeado para ver o status do site e ligar ou desligar: site protegido,
+  bloqueio de anúncios e pop-ups.
+- Sites protegidos (bancos, gov.br, jus.br, mp.br e outros, editáveis em
+  Configurações > Segurança): o Akauan não interfere em nada nessas páginas.
+- Pop-ups abertos sem clique seu são bloqueados; um ícone vermelho na barra
+  permite abrir mesmo assim ou liberar o site.
+- Quando um site entra em tela cheia, aparece um aviso com o endereço dele.
+  Se a tela cheia mostrar uma barra de endereço sem esse aviso, desconfie: é
+  desenho do site. Esc sai da tela cheia.
+- Mineradores de criptomoeda (scripts que deixam a CPU em 100% para minerar moedas
+  para o dono do site) são bloqueados, junto com a lista de sites maliciosos.
+- Textos que começam com "javascript:" ou "data:" colados na barra de endereço
+  não são abertos (golpe comum: "cole isto na barra"). Viram pesquisa.
+- "Captcha" falso que manda apertar Win+R e colar (golpe que instala vírus pelo
+  PowerShell): site nenhum consegue pôr um comando do Windows na sua área de
+  transferência. Aparece um aviso, com "Copiar mesmo assim" para quando é de
+  propósito (um tutorial, por exemplo).
+- Pop-ups de propaganda conhecida (regras de pop-up das listas) não abrem, mesmo
+  com clique.
+- O bloqueio usa também as regras de endereço das listas ("só os vídeos da pasta
+  /library/ de tal servidor", "o endereço /zoneload/ do próprio site"), além dos
+  domínios inteiros. É assim que a propaganda entregue pelo próprio site, ou por um
+  servidor que também entrega o conteúdo, é barrada. Vídeo de propaganda vira um
+  vídeo vazio de 1 segundo, e o player segue para o vídeo de verdade. O
+  diagnóstico da página mostra qual regra barrou cada coisa.
+
+NAVEGADOR PADRÃO
+Configurações > Geral > "Tornar o Akauan o navegador padrão". O Akauan entra na
+lista de navegadores do Windows e abre a tela "Aplicativos padrão", onde você
+escolhe o Akauan em "Navegador da Web" (no Windows 11, "Definir padrão" no alto da
+página). O Windows não deixa nenhum programa fazer essa troca sozinho.
+Depois disso, links de e-mail, WhatsApp e documentos abrem no Akauan, e arquivos
+.html podem ser abertos com ele ("Abrir com").
+Se você mudar a pasta do Akauan de lugar, o registro se corrige na próxima abertura.
+
+AO ABRIR O AKAUAN
+Configurações > Geral > "Ao abrir o Akauan": continuar de onde parei (padrão; as
+abas só carregam quando você clica nelas), página em branco (a abertura mais
+leve) ou uma página específica.
+
+FAVORITOS NA BARRA
+- Largura: Configurações > Geral > "Largura dos favoritos na barra" (normal, média,
+  estreita ou só o ícone; o nome aparece ao passar o mouse).
+- Arraste um favorito da barra até o botão "›" e espere meio segundo: a lista dos
+  ocultos abre e você solta onde quiser. O caminho inverso também vale: arraste da
+  lista até a barra.
+
+ARRASTAR IMAGENS E ARQUIVOS PARA OUTRA ABA (ex.: WhatsApp Web)
+Arraste a imagem (de uma página ou do computador) até a aba do WhatsApp e espere
+meio segundo em cima dela: a aba abre. Solte na conversa, e a imagem fica pronta
+para envio, como no Edge.
+
+INICIALIZAÇÃO RÁPIDA (opcional)
+Configurações > Desempenho > "Inicialização rápida": o Akauan abre escondido quando o
+Windows liga e deixa o motor pronto. Clicar no ícone mostra a janela quase na hora
+(uns 0,3 s, contra 0,8 a 1 s sem ela), mesmo logo depois de ligar o computador.
+Fechar a janela também não encerra o Akauan: ele se esconde, fecha o motor e abre um
+novo, limpo, e a próxima abertura é tão rápida quanto a primeira. Abas, cookies de
+sessão e logins que valem "até fechar o navegador" (os de banco, por exemplo) somem
+como num fechamento de verdade. Custo: uns 100 a 150 MB de memória enquanto espera, e
+quase nada de CPU. Para encerrar de vez: menu (⋯) > Sair do Akauan (o item só aparece
+com a inicialização rápida ligada). Opções do motor mudadas nas Configurações passam a
+valer já no próximo fechamento.
+Versão nova em outra pasta (ou atualizada pela loja) enquanto a antiga espera
+escondida: a antiga sai e a nova assume. Para trocar os arquivos na mesma pasta, use
+antes "Sair do Akauan" (o Windows não deixa substituir um programa que está rodando).
+Um Akauan só: abrir de novo com ele aberto (ou clicar num link de outro programa)
+traz a janela que já está aberta, com o link numa aba nova.
+
+NETFLIX SEM INTERVALO COMERCIAL
+No plano com anúncios, o Akauan tira os intervalos comerciais da resposta que o player
+da Netflix recebe, e o episódio segue direto; o anúncio da tela de pausa também some.
+São as mesmas regras que o uBlock Origin usa. Vai junto com a categoria Anúncios das
+listas de bloqueio. Se a Netflix mudar o jeito de mandar os anúncios, a regra precisa
+ser atualizada numa versão nova do Akauan. Tirar os anúncios do plano com anúncios
+pode ir contra os termos de uso da Netflix.
+
+TAREFAS DE FUNDO SEM PICO
+Atualizar as listas de bloqueio, ler o histórico, conferir extensões e senhas e
+montar as regras do motor rodam numa fila só, uma tarefa por vez, com a prioridade
+mais baixa do Windows (processador, disco e memória). Cada uma espera você parar de
+mexer no computador (ou o Akauan ficar minimizado ou escondido) com o processador
+folgado, e trabalha em ritmo lento: no máximo uns 25% de um núcleo, sem pico no
+gráfico. As listas só são baixadas se mudaram (o Akauan pergunta ao servidor antes);
+sem mudança, nada é reinterpretado. Começar a digitar no endereço lê o histórico na
+hora, se ele ainda não foi lido. "Atualizar listas de bloqueio", no menu, continua
+imediato.
+
+ATUALIZAÇÕES DE SEGURANÇA
+O motor (WebView2, o mesmo do Edge) é atualizado sozinho pelo Windows, com as
+mesmas correções de segurança do Edge. O Akauan só passa a usar a versão nova ao
+reabrir: quando ela chega, aparece uma faixa azul "Atualização de segurança do
+motor pronta" com o botão "Reabrir agora" (as abas voltam como estão). A versão
+em uso aparece em menu (⋯) > Sobre o Akauan.
+
+BARRA SUPERIOR (MONTE DO SEU JEITO)
+Tudo na barra pode mudar de lugar: voltar e avançar (andam juntos), recarregar,
+PDF, modo leitura, dividir a tela, bloqueio, o botão das extensões ocultas e os
+das extensões. Clique, segure e arraste para o lado; dá para passar um botão de
+um lado para o outro da barra de endereço (arraste até passar do meio dela). A
+ordem fica salva. O menu (⋯) fica sempre no canto direito, para nunca sumir.
+Largura da barra de endereço: ponha o mouse na margem logo antes ou logo depois
+dela (o cursor vira ↔) e arraste. O espaço que sobra fica do lado que você
+encolheu (dá para deixar a barra no meio, por exemplo). Duplo clique na margem
+volta à largura toda.
+Com a barra de endereço encolhida, sobra espaço livre: um botão solto ali fica
+exatamente onde você soltou, e os outros não saem do lugar (só são empurrados se
+você soltar um botão em cima deles). A barra de endereço segura os botões como
+uma parede: para passar para o outro lado, arraste até passar do meio dela. Se a
+janela mudar de largura, os espaços entre os botões acompanham na proporção.
+Com a barra na largura toda não há espaço livre, e arrastar só muda a ordem.
+Ocultar um botão: clique com o botão direito nele > Ocultar este botão (vale
+para voltar/avançar, recarregar, PDF, leitor, tela dividida, downloads e
+escudo; o menu ⋯ nunca some). Para mostrar de novo: menu (⋯) > Mostrar botões
+ocultos, ou botão direito num espaço vazio da barra (ou na margem da barra de
+endereço) > Mostrar o botão... Os atalhos de teclado continuam valendo para os
+botões ocultos.
+Botão de downloads: abre a pasta onde o navegador salva os downloads. No botão
+direito: "Ver os downloads recentes" (a lista do motor, com o andamento).
+Para desfazer tudo: clique com o botão direito num espaço vazio da barra (ou
+na margem) > Restaurar a barra como era originalmente.
+
+ATALHOS
+Ctrl+T nova aba · Ctrl+W fecha · Ctrl+Shift+T reabre a última fechada
+Ctrl+Shift+N nova janela anônima
+Ctrl+Tab / Ctrl+Shift+Tab troca de aba · Ctrl+1…9 vai para a aba
+Ctrl+L, Alt+D ou F6 vai para a barra de endereço · F11 tela cheia
+Shift+Esc gerenciador de tarefas (CPU e memória de cada aba)
+Ctrl+D salva ou edita o favorito da página · Ctrl+Shift+B mostra/oculta a barra
+Ctrl+H histórico · Alt+Enter na barra de endereço abre em nova aba
+Shift+Del sobre uma sugestão marcada apaga do histórico
+Ctrl+F procurar na página · Ctrl+P imprimir · Ctrl+ +/- zoom · F12 ferramentas
+F9 modo leitura (de novo para sair)
+
+Em vídeos: S diminui, D aumenta, R volta ao normal, Z volta 10 s, X avança 10 s.
+
+MODO LEITURA
+Botão dos óculos na barra (ou F9) numa notícia: a página vira só título, texto e
+fotos, sem anúncios, vídeos nem scripts do site (a CPU fica praticamente parada).
+O filtro de palavras vale também ali. F9 de novo, ou Voltar, retorna à página.
+
+LINKS LIMPOS E DEFESAS CONTRA DETECTOR DE BLOQUEADOR (ideias do Brave)
+- Links do Google, Facebook, Instagram, YouTube, Bing e outros que passam por um
+  endereço de redirecionamento vão direto ao destino: mais rápido, e o rastreador
+  não fica sabendo do clique.
+- Parâmetros de rastreio (utm_..., fbclid, gclid e afins) saem do endereço.
+- Regras "+js" das listas: pequenas defesas que rodam antes dos scripts do site e
+  desarmam o "desative seu bloqueador" e avisos parecidos por dentro. Só valem nos
+  sites que têm regra; não rodam em sites protegidos nem com o escudo desligado.
+- Véu escuro que sobra sozinho: quando um aviso desses some (escondido pelo Akauan
+  ou pelas listas) mas o fundo escurecido que ficava atrás dele continua
+  cobrindo a página, o Akauan tira o véu e devolve a rolagem. Só age em camada
+  fixa, cobrindo a tela, escurecida ou desfocada e sem nada dentro; o véu de uma
+  janela aberta de verdade (um login, por exemplo) fica.
+- Rastreadores disfarçados de subdomínio do próprio site são bloqueados por uma
+  lista da AdGuard (junto com a de rastreadores).
+- Listas do uBlock Origin (projeto uAssets): as regras gerais, os consertos
+  rápidos (conferidos uma vez por dia) e os desbloqueios de sites que as outras
+  listas quebram. São regras mantidas pela comunidade para sites que as listas
+  comuns não cobrem. Só entram as regras feitas para o uBlock completo num
+  navegador de computador (as do Firefox, do Safari e do celular ficam de fora).
+  Quando só mudam regras de esconder elementos ou "+js", as regras do motor nem
+  são remontadas. Desligar: Configurações > Bloqueio.
+- Ao copiar um link (clique direito > Copiar link, ou o endereço inteiro da
+  barra), vai a versão sem rastreio. Copiar só um pedaço não muda nada.
+Desligar a limpeza de links: Configurações > Bloqueio.
+
+ANÚNCIOS DO YOUTUBE
+Os anúncios em vídeo do YouTube vêm dos mesmos servidores dos vídeos, por isso as
+listas não os pegam. O Akauan age por dentro da página, em três camadas:
+- tira os anúncios dos dados do vídeo antes de o player lê-los;
+- esconde os anúncios da página inicial, da busca, da coluna lateral e dos Shorts,
+  e o aviso "bloqueadores de anúncios violam os Termos" (o vídeo continua);
+- se um anúncio começar mesmo assim, o Akauan aperta "Pular" ou o acelera ao máximo,
+  sem som, até acabar. Depois volta o som e a velocidade que você usava.
+Em contas sem Premium, o YouTube às vezes pune quem bloqueia: segura o vídeo alguns
+segundos com a tela preta e mostra "Enfrentando interrupções?". Essa espera é do
+YouTube e nenhum bloqueador a evita; o Akauan só esconde o aviso.
+Vale também no YouTube embutido em outros sites. Quem assina o Premium não vê
+diferença. O YouTube muda o funcionamento com frequência para quebrar bloqueadores:
+se algum vídeo travar, desligue o bloqueio só no YouTube pelo escudo da barra
+(ao lado do menu ⋯), ou de vez em Configurações > Bloqueio > "Bloquear anúncios
+do YouTube". O
+"Diagnóstico desta página" mostra quantos anúncios foram tirados, acelerados e
+pulados. Bloquear anúncios viola os termos de uso do YouTube; a alternativa
+oficial é o YouTube Premium.
+
+NOTIFICAÇÕES
+Site que pede para mandar notificações sozinho, ao abrir ou rolar a página,
+recebe "não" em silêncio. Se o pedido vier de um clique seu ("Ativar
+notificações" no WhatsApp Web, por exemplo), a pergunta aparece normalmente.
+Sites que você já autorizou continuam funcionando.
+
+RAPIDEZ AO NAVEGAR
+- Clique instantâneo: ao apertar o botão do mouse sobre um link do mesmo site, o
+  Akauan já monta a página; ao soltar, ela aparece pronta. Não vale em sites que
+  trocam de página sozinhos (YouTube, WhatsApp Web, Gmail e parecidos), onde seria
+  trabalho jogado fora, nem em links de sair ou excluir. Desliga junto com a
+  pré-busca (Configurações > Desempenho) e na bateria.
+- Janela minimizada: a página da aba ativa deixa de ser desenhada e gasta quase
+  nada. Música e chamadas continuam; envios em andamento também.
+- Voltar: o motor pode trazer a página anterior pronta da memória, sem recarregar.
+  O "Diagnóstico desta página" mostra, na linha "chegada desta página", se ela
+  veio pronta do clique, se voltou da memória ou, se foi recarregada, o motivo.
+
+OTIMIZADOR AUTOMÁTICO
+Abas que você deixou de lado congelam sozinhas depois de alguns minutos (o tempo
+fica em Configurações > Desempenho). O otimizador antecipa isso para as que
+continuam trabalhando escondidas: a cada 30 segundos, se houver abas escondidas
+acordadas, o Akauan mede quanto processador cada uma gastou. As que passam de 10%
+de um núcleo (ou de 3% por um minuto seguido) congelam na hora. Abas tocando
+áudio e a aba que você está vendo nunca são tocadas. Sem abas escondidas, ele
+nem mede. O que ele fez aparece em (⋯) > Mais ferramentas > Diagnóstico desta página. Dá para
+desligar em Configurações > Desempenho.
+
+EXTENSÕES
+Menu (⋯) > Extensões… Cole o link da extensão na Chrome Web Store (ou nos
+Complementos do Edge) e clique em Instalar. Também dá para abrir a página da
+extensão na loja aqui no Akauan: aparece "Instalar esta extensão no Akauan?" no
+alto da página. O Akauan baixa o pacote da própria loja, confere que é mesmo a
+extensão pedida e entrega ao motor. Na primeira extensão, o motor precisa ser
+reaberto uma vez ("Reabrir agora").
+Cada extensão instalada vira um botão na barra, ao lado do PDF, da leitura e do
+escudo (com o ícone dela; dá para arrastar como os outros). O clique abre a
+janelinha da extensão (ou as opções, se ela não tiver janelinha). O botão
+direito oferece "Opções" e "Ocultar extensão". As ocultas ficam na peça de
+quebra-cabeça, que aparece só quando há alguma oculta. Na janela Extensões dá
+para ligar, desligar, mostrar ou ocultar na barra, abrir as opções e remover. Versões novas são baixadas uma vez por semana e entram na próxima
+abertura do Akauan, sem perder as configurações da extensão.
+Limites do motor: extensões do formato antigo (Manifest V2, como o uBlock
+Origin clássico) não funcionam mais; algumas janelinhas dependem de recursos
+que só o Chrome tem (por exemplo, saber qual é a aba atual) e podem funcionar
+pela metade.
+
+TRADUZIR PÁGINAS
+Em páginas de outro idioma aparece um globo na barra de endereço. O clique abre
+a página pelo Google Tradutor (o mesmo serviço do Chrome), já em português; os
+links clicados nela continuam traduzidos. Outro clique no globo volta ao
+original. Também fica no botão direito da página. "Sempre traduzir" faz as
+páginas daquele idioma abrirem traduzidas. O Google vê a página que você
+traduz, e páginas que pedem login não funcionam pelo tradutor (ele abre a
+página sem a sua sessão). Para ajustar: Configurações > Geral > Tradução.
+
+YOUTUBE MAIS LEVE
+Desliga o "modo ambiente" (o brilho colorido em volta do vídeo, que copia a
+imagem dele o tempo todo) e as animações dos botões. Se o YouTube mudar algo, o
+efeito só volta a aparecer; nada quebra. Junto com o bloqueio de AV1 (os vídeos
+vêm em VP9 ou H.264, decodificados pela placa de vídeo), fica em
+Configurações > Vídeo.
+
+MÚSICA NA BARRA DE TAREFAS (MINI PLAYER)
+Com som tocando em alguma aba (YouTube, Spotify, rádio...), o ícone do Akauan na
+barra de tarefas ganha um sinal verde de ▶. Passe o mouse no ícone: a miniatura
+do Akauan aparece com três botões embaixo: anterior, tocar/pausar e próxima.
+Dá para controlar a música com o Akauan minimizado, sem abrir a janela.
+Os botões agem na aba que tocou por último, mesmo que não seja a que está na
+tela, e continuam lá depois de pausar (para você voltar a tocar).
+Próxima e anterior funcionam no YouTube, no YouTube Music, no Spotify e no
+SoundCloud. Nos outros sites, "anterior" volta ao começo e "próxima" fica
+apagada. Players que ficam dentro de um quadro de outro site (um vídeo
+incorporado numa notícia, por exemplo) podem não obedecer ao tocar/pausar.
+Peso: nenhum. Quem desenha os botões é o Windows; o Akauan só atualiza quando o
+som começa ou para (juntando os avisos: no máximo uma vez a cada 0,4 segundo, e
+só quando algo muda). Para desligar: Configurações > Música na barra de tarefas.
+
+TELA DIVIDIDA
+Duas abas lado a lado na mesma janela. Jeitos de dividir:
+  • o botão de tela dividida na barra (ao lado do PDF, do leitor e do escudo),
+    ou menu (⋯) > Dividir a tela: abre uma aba nova à direita, já pronta para
+    digitar o endereço. Com a tela dividida, o botão fica colorido e mostra
+    qual metade é a atual; clicar de novo desfaz. Botão direito nele: mais
+    opções (trocar os lados, desfazer). Ele também pode ser arrastado para
+    mudar de lugar entre os outros;
+  • clique direito numa aba > Mostrar ao lado da aba atual;
+  • clique direito num link > Abrir link na tela dividida (com a tela já
+    dividida: Abrir link na outra metade da tela).
+A barra de endereço, o título e os botões seguem a metade em que você clicou,
+marcada por uma linha colorida em cima. As duas abas do par ficam com um traço
+colorido na faixa de abas. Arraste a divisória do meio para mudar o tamanho
+(duplo clique volta ao meio a meio).
+Clicar numa aba fora do par mostra ela na tela inteira; clicar numa das duas
+volta a dividir. Para desfazer: menu (⋯) > Desfazer a tela dividida, ou clique
+direito numa das abas do par (lá também tem "Trocar os lados"). Fechar uma das
+metades também desfaz. Vídeo em tela cheia numa das metades ocupa a janela
+toda enquanto durar.
+Peso: nenhum quando a tela não está dividida. Dividida, são as duas abas
+desenhando ao mesmo tempo, e nenhuma das duas é congelada enquanto aparece.
+
+DUAS CONTAS DO MESMO SITE (ABAS DE OUTRA CONTA)
+Dois WhatsApp, dois Gmail, dois Instagram abertos ao mesmo tempo, cada um com o
+seu login. Botão direito na aba > "Abrir este site com outra conta" > Conta 2, 3
+ou 4 (numa aba nova ou "lado a lado", na tela dividida). Ou menu (⋯) > Nova aba
+com outra conta.
+A aba de outra conta tem uma bolinha colorida com o número no ícone. Cada conta
+guarda os próprios cookies e logins no disco: ao reabrir o Akauan, a aba volta na
+mesma conta e continua logada. Links abertos a partir dela ficam na mesma conta.
+Peso: o de uma aba comum.
+O que é só da conta principal: extensões e senhas salvas. O bloqueio de
+anúncios vale em todas: as regras do motor são instaladas também em cada conta
+e, depois de passarem no teste naquela conta, o motor bloqueia sozinho.
+
+JANELA ANÔNIMA
+Ctrl+Shift+N ou menu (⋯) > Nova janela anônima. Num link, botão direito >
+"Abrir link numa janela anônima" (vai para a janela anônima que já estiver
+aberta, como no Chrome).
+A janela anônima é roxa escura, com "(anônimo)" no nome da barra de tarefas,
+para não ser confundida com uma janela normal.
+O que some quando a última janela anônima fecha: cookies, logins, cache e tudo
+o que os sites guardaram. O que o Akauan não anota nela: histórico, sessão (as
+abas anônimas não voltam ao reabrir), ícones de sites, preços vistos, idade de
+lojas e a oferta de guardar cartão.
+O que continua valendo: bloqueio de anúncios (o Akauan testa se o bloqueio do
+motor vale na janela anônima; se valer, o motor bloqueia sozinho; se não, o
+próprio Akauan bloqueia), favoritos (os que você criar
+ficam salvos) e downloads (ficam na pasta de downloads, como no Chrome).
+Extensões não rodam na janela anônima.
+Proteções a mais na janela anônima (sites adultos, de filmes e de apostas
+abusam de propaganda e de golpes):
+  • pop-under: clique fora de um link que abre outro site por trás é barrado (o
+    aviso de pop-up bloqueado na barra deixa abrir mesmo assim). Janelas de
+    login e de pagamento (Google, Microsoft, PayPal, gov.br...) abrem normalmente;
+  • a aba não pode ser trocada sozinha por outro site logo depois de um pop-up;
+  • programa ou arquivo compactado (.exe, .msi, .zip...) só baixa depois de você
+    confirmar; download que começa sem você clicar é barrado;
+  • página que abre alertas sem parar ("seu PC está infectado"): depois de 2
+    alertas em 10 segundos, os próximos não aparecem, e o site não consegue
+    prender o teclado na tela cheia;
+  • notificações: sempre recusadas.
+Fechar a janela normal com uma anônima aberta: a normal sai da tela (as abas
+dela voltam ao reabrir o Akauan) e o Akauan só encerra quando a última anônima
+fechar. Abrir o Akauan de novo nesse meio tempo traz a janela normal de volta.
+Anônimo esconde a navegação de quem usa o mesmo computador; não esconde de
+sites, do provedor de internet nem da rede da empresa.
+
+EDITAR PDF (MARCA-TEXTO, CAIXA DE TEXTO, DESENHO)
+O leitor de PDF do motor (o mesmo do Edge) vem, no WebView2, com as ferramentas
+de marcação desligadas pela própria Microsoft. Por isso o Akauan traz o editor de
+PDF do Firefox (PDF.js, da Mozilla).
+Com um PDF aberto, o botão PDF da barra vira um lápis colorido ("Editar este
+PDF"): o mesmo arquivo abre no editor, numa aba ao lado. Na primeira vez que um
+PDF abre (a cada vez que o Akauan é aberto), um aviso acima da página oferece o
+mesmo, até você escolher "Não mostrar mais". No editor:
+  • Destaque (marca-texto): selecione o texto e clique em "Destacar", ou use a
+    ferramenta na barra; dá para trocar a cor;
+  • Texto: clique na página e escreva (cor e tamanho ajustáveis);
+  • Desenho à mão livre e Imagem;
+  • Salvar (ícone de disquete com seta) gera um PDF de verdade com as marcações,
+    que abre igual em qualquer leitor (Adobe, Edge...). Vai para a pasta de
+    downloads.
+PDF de site com login (tribunal, banco): o Akauan pega o arquivo usando a sessão
+da própria aba. Se o site não entregar o PDF de novo (alguns geram o arquivo uma
+vez só), salve o PDF e abra pelo clique direito no botão PDF > "Editar um PDF do
+computador…" (também no menu ⋯).
+O editor roda dentro do Akauan, num endereço interno (https://pdf.pluma/), sem
+internet: o arquivo não sai do computador. Peso: nenhum até você clicar em
+editar; a leitura normal continua no leitor do motor, que é o mais leve.
+
+PESQUISAR O TEXTO SELECIONADO
+Selecione um trecho de texto e clique com o botão direito: "Pesquisar na web por
+"..."" abre a pesquisa numa aba nova, ao lado da atual, no buscador escolhido em
+Configurações (Google, Bing ou DuckDuckGo). Funciona também com texto
+selecionado dentro de campos.
+
+JANELA "ENTRE COM O GOOGLE"
+Aquela janelinha que alguns sites abrem no canto ("Entre no site com
+google.com") fecha também com um clique em qualquer lugar fora dela, ou com Esc,
+e não só no X. O clique continua valendo para a página (se for num link, o link
+abre).
+
+SENHAS
+Menu (⋯) > Senhas… Abre uma tela com as senhas que você mandou o navegador
+salvar (as mesmas que o motor guarda, o mesmo cofre do Edge). O Windows pede uma
+confirmação (Windows Hello: rosto, digital ou PIN) antes de mostrar as senhas;
+se o Hello não estiver configurado no computador, o Akauan avisa e pergunta se
+quer abrir mesmo assim. Na tela dá para procurar, mostrar ou ocultar a senha,
+copiar o usuário ou a senha (a cópia é apagada da área de transferência depois
+de 45 segundos), abrir o site e apagar um login.
+Apagar: o login some da lista na hora, mas só sai do cofre de verdade na próxima
+vez que o Akauan abrir (enquanto ele está aberto, o motor segura o arquivo).
+Exportar…: salva tudo num arquivo CSV (o mesmo formato que o Chrome e o Edge
+importam). Atenção: esse arquivo fica SEM proteção, com as senhas à vista; use
+só para levar para outro gerenciador e apague depois.
+O Akauan também guarda uma cópia própria das senhas, protegida pela sua conta do
+Windows, atualizada toda vez que você abre a tela. Serve de reserva: se um dia a
+Microsoft mudar a forma de guardar as senhas no motor e o Akauan não conseguir
+mais ler as novas, a tela avisa e continua mostrando as que já tinha lido antes.
+Salvar senhas novas e preencher nos sites continua sendo o próprio motor que
+faz, como sempre; esta tela é só para ver, copiar, apagar e exportar.
+
+CARTÕES
+O motor do Edge usado pelo Akauan não guarda cartões (no WebView2 a Microsoft
+deixa isso desligado), então o Akauan guarda por conta própria, num arquivo
+protegido pela sua conta do Windows. O código de segurança (CVV) nunca é
+guardado: você digita na hora.
+Preencher: ao clicar no campo do cartão num checkout, aparece uma barra acima da
+página: "Preencher com o cartão Visa •••• 1234? Os dados vão para
+pagamento.exemplo.com". O Windows pede o PIN, a digital ou o rosto, e o Akauan
+preenche número, nome e validade; o cursor vai para o código de segurança.
+Funciona também nas janelinhas dos intermediadores (Mercado Pago, PagSeguro,
+Stripe e outros), que ficam dentro da página da loja.
+Proteções: só em páginas seguras (https), só em campos visíveis (campos
+escondidos são um golpe conhecido para "pescar" o preenchimento) e só no site
+que aparece na barra; nenhum outro quadro da página recebe o cartão.
+Guardar: depois de digitar um cartão novo e mandar pagar, o Akauan pergunta se
+quer guardar. "Nunca neste site" desliga a pergunta naquela loja.
+Ver, editar e apagar: menu (⋯) > Cartões… (a lista mostra só o final do número).
+Para desligar: Configurações > Geral > Cartões.
+Lojas grandes (Amazon, Mercado Livre, Magalu) já guardam o cartão na sua conta
+delas; o preenchimento ajuda mais nas lojas menores e nas compras sem cadastro.
+Proteção da conta do Windows: impede outra pessoa no computador ou quem copiar o
+arquivo; não impede um vírus rodando na sua conta (igual ao Edge e ao Chrome).
+
+COMPARAR PREÇO
+Na página de um produto, aparece uma etiqueta na barra de endereço (ao lado da
+estrela). O clique busca o produto na aba de compras do Google ou do Bing, numa
+aba nova, com os preços de várias lojas lado a lado (no DuckDuckGo, que não tem
+essa aba, uma busca normal). No Google, quando a loja informa o código de
+barras, a busca usa o código, que acha o mesmo produto em todas as lojas. Na
+primeira vez em cada loja aparece também um aviso discreto acima da página
+("Não mostrar mais este aviso" o desliga e deixa só a etiqueta).
+A opção também fica no botão direito da página. O botão direito na etiqueta
+oferece "Não mostrar nesta loja". O Akauan reconhece o produto pelos dados que a
+própria loja publica (na Amazon, pelo título da página); não consulta nada
+sozinho, não ganha comissão e não tem parceria com nenhum site. Para desligar:
+Configurações > Geral > Compras.
+
+CONFERIR PIX E BOLETO ANTES DE PAGAR
+Quando uma página mostra um Pix copia e cola (o mesmo conteúdo do QR) ou a linha
+digitável de um boleto, ou quando você copia um, o Akauan lê o que está escrito
+no código e mostra numa barra: o valor, quem o código diz que recebe, a cidade,
+o tipo da chave (CNPJ, CPF, telefone, e-mail, aleatória ou cobrança gerada pelo
+banco), o banco do boleto e o vencimento. "Ver detalhes" mostra tudo.
+Avisa com destaque quando: a chave é um CPF, telefone ou e-mail (quem recebe é
+uma pessoa, não uma loja); o código Pix ou a linha digitável não conferem com os
+próprios verificadores (foram alterados).
+Tudo é calculado no seu computador; nada é enviado. CPF, telefone e e-mail
+aparecem com parte escondida.
+Limites: o nome dentro do código Pix é escrito por quem gerou o código; quem
+confirma o nome de verdade é o aplicativo do seu banco, na hora de pagar. A linha
+do boleto não traz o nome de quem recebe (só banco, valor e vencimento). E o
+Akauan lê o código em texto, não a imagem do QR: se a página mostrar só a imagem,
+sem o copia e cola, não há aviso.
+Desligar: Configurações > Conferir Pix e boleto antes de pagar.
+
+ENDEREÇO QUE IMITA MARCA CONHECIDA (ANTI-GOLPE)
+"correios-rastreio-taxa.com", "gov-br-regularize.net", "itau.com.br.conta-segura.com",
+"bradesc0.com": endereços que usam (ou imitam com letra trocada) o nome de um
+banco, do gov.br, do Detran, dos Correios, de uma loja ou de um serviço muito
+imitado no Brasil, sem ser o site oficial. Ao abrir um site assim, o Akauan avisa,
+diz qual é o endereço oficial e oferece abri-lo.
+Para não incomodar com site legítimo (outra empresa do mesmo grupo, parceiro,
+página de fãs), o aviso só aparece se o site foi registrado há menos de 1 ano:
+página falsa vive dias ou semanas. Se a idade não puder ser consultada, o aviso
+vale só para bancos, governo, Correios e nomes com letra trocada.
+A conferência do nome é feita no seu computador. A consulta da idade (só para
+esses poucos sites) vai ao registro público de domínios, como no alerta de loja
+recém-criada. "Confio neste site" faz o aviso não voltar.
+Desligar: Configurações > Avisar quando o endereço usa o nome de um banco...
+
+ALERTA DE LOJA RECÉM-CRIADA (ANTI-GOLPE)
+Na página de um produto, e na hora de preencher um cartão, o Akauan confere
+quando o site foi registrado. Se foi há menos de 90 dias, aparece um aviso:
+  "⚠ Atenção: o site exemplo.com.br foi registrado há 12 dias (em 28/10/2026).
+   Lojas criadas há pouco tempo são comuns em golpes: confira o CNPJ e a
+   reputação antes de pagar."
+com os botões "Pesquisar a reputação" e "Comparar preço em outras lojas". Na
+oferta de cartão, o mesmo alerta vem no começo da frase. Uma vez por site
+enquanto o Akauan está aberto.
+A data vem do registro oficial: o Registro.br para os sites .br e, para os
+outros (.com, .shop, .store...), o servidor que o índice público da IANA aponta.
+Só o nome do site é enviado, e só nessas duas horas. A resposta fica guardada
+neste computador (não pergunta de novo a cada visita).
+Limites: lojas montadas dentro de grandes plataformas com endereço da própria
+plataforma (lojax.plataforma.com) não têm data própria; e uma loja antiga não é,
+por isso, garantia de nada. Para desligar: Configurações > Geral > Compras.
+
+MEMÓRIA DE PREÇOS ("BLACK FRIDAY HONESTA")
+Quando você abre a página de um produto, o Akauan anota o preço (um por dia),
+só neste computador. Se você voltar ao produto e o preço tiver mudado, o aviso
+acima da página diz:
+  "Você viu este produto por R$ 1.899,00 em 3 de out (hoje: R$ 2.099,00)."
+(o "desconto" que é mais caro do que você já viu), ou:
+  "Baixou: você viu este produto por R$ 2.110,00 em 28 de nov (hoje: R$ 1.749,00)."
+Diferenças menores que 2% não geram aviso. O aviso aparece uma vez por produto
+enquanto o Akauan está aberto e traz também "Comparar preço em outras lojas".
+O histórico fica na etiqueta de compras da barra de endereço: com o mouse em
+cima, a dica mostra o menor preço que você viu (e o de hoje); o clique abre a
+lista dos preços vistos, com o menor marcado, e o "Comparar preço em outras
+lojas". Num produto que você vê pela primeira vez, o clique compara direto, e a
+dica confirma que o preço foi lido ("Preço de hoje anotado: R$ ..."); se ela não
+mostrar o preço, o Akauan não conseguiu ler o preço daquela loja.
+Os preços são anotados mesmo nas lojas com "Não mostrar nesta loja" (só o aviso
+fica de fora). Nada sai do computador. Produtos não vistos há 6 meses são
+apagados sozinhos; "Limpar histórico" também apaga os preços. Para desligar ou
+apagar: Configurações > Geral > Compras.
+
+SALVAR EM PDF
+Botão "PDF" na barra (ao lado do modo leitura), ou clique com o botão direito na
+página > "Salvar página em PDF…". Abre a janela "Salvar como" com o título da
+página como nome. Ao salvar, o PDF abre na hora numa aba nova, ao lado. O aviso
+logo acima da página oferece Abrir pasta e "Não perguntar de novo": a partir daí,
+os PDFs vão direto para a mesma pasta, sem perguntar (para voltar a escolher:
+"Escolher a pasta de novo" no aviso, ou Configurações > Geral > "Ao salvar em PDF,
+perguntar onde salvar").
+No modo leitura (F9), o PDF sai só com o texto e as fotos da notícia.
+Fotos que o site só carrega quando você rola até elas podem ficar de fora se você
+não tiver passado por elas.
+
+GRAVAR PICOS DE PROCESSADOR
+Para descobrir de onde vem um "sobe e desce" de CPU sem precisar flagrar o pico:
+menu (⋯) > Mais ferramentas > Gravar picos de processador (10 min). Use o Akauan
+como sempre. A cada
+5 segundos ele anota quanto cada processo gastou (cada página com o nome da aba,
+a placa de vídeo, os serviços do motor, o próprio Akauan) e quanto o Windows
+inteiro gastou. No fim (ou em ⋯ > Mais ferramentas > Parar a gravação) abre uma
+janela com o relatório só com os picos, com botões para copiar ou salvar em
+arquivo. Desligado, não custa nada.
+
+TESTAR DNS
+Menu (⋯) > Mais ferramentas > "Testar DNS…" > Testar. Em poucos segundos, compara o DNS que o
+computador usa hoje com dez DNS públicos (Cloudflare, Google, Quad9, OpenDNS,
+Control D, DNS.SB, AdGuard com e sem filtro, CleanBrowsing e Comodo): quanto
+cada um demora para responder e quão perto ficam os servidores de vídeo e
+imagens que ele indica
+(as operadoras costumam ter servidores do YouTube e da Netflix dentro da própria
+rede, e um DNS mais rápido pode mandar você para servidores mais longe). Só
+recomenda trocar quando a diferença vale a pena, e mostra como fazer no Windows.
+Não muda nada sozinho e não roda em segundo plano. Com a VPN ligada, o resultado
+vale para a VPN: para decidir sobre a sua internet, teste com ela desligada.
+
+JANELA COBERTA (JOGOS E VÍDEOS EM TELA CHEIA)
+Quando outra janela cobre o Akauan inteiro (um jogo ou vídeo em tela cheia, ou
+outro programa maximizado no mesmo monitor), a página é escondida como ao
+minimizar: para de desenhar, e o processador e a placa de vídeo ficam para o que
+está na frente. O som continua. Quando você volta ao Akauan, a página volta na
+hora. Se a outra janela só sair da frente (sem você clicar no Akauan), a página
+volta em até 1 segundo; depois de meio minuto coberto, em até 3 segundos. Fora
+disso o Akauan não fica conferindo nada: o Windows avisa a cada troca de janela.
+Para desligar: Configurações > Desempenho.
+
+LEITORES DE TELA
+Para economizar CPU, o Akauan desliga a "cópia acessível" das páginas que o motor
+monta para leitores de tela. Alguns programas comuns (lupa, controle por voz,
+utilitários que leem a tela) ligam esse recurso sem precisar, e aí cada página
+passa a custar mais processamento. Se o Windows informar um leitor de tela ativo
+(NVDA, JAWS, Narrador) ao abrir o Akauan, o recurso fica ligado sozinho naquela
+abertura. Quem usa leitor de tela pode deixá-lo sempre ligado em
+Configurações > Desempenho. Os sites e o modo leitura não mudam.
+
+IMAGENS ANIMADAS
+Configurações > Desempenho > "Imagens animadas tocam uma vez só": GIFs e banners
+animados dão uma volta e param (menos CPU). Vale ao reabrir o Akauan.
+
+ONDE FICA CADA COISA
+- Palavras filtradas, listas, vídeo, desempenho: menu (⋯) > Configurações.
+- Favoritos: clique em uma pasta da barra (ou no "›") para abrir a lista, que rola
+  com a roda do mouse e com as setas do teclado; subpastas abrem ao lado.
+  Botão direito em um favorito para editar, excluir ou mover; clique do meio
+  abre em nova aba sem fechar a lista.
+- Reorganizar: arraste um favorito na barra ou dentro de uma lista aberta; a
+  linha azul mostra onde ele vai ficar. Soltar no meio de uma pasta (ou em
+  "Outros favoritos") coloca dentro. Na lista, perto da borda ela rola sozinha
+  e o Esc cancela. Soltar longe da barra ou da lista cancela.
+- Abas: arraste uma aba para a esquerda ou a direita para trocar de posição.
+- Janela: as abas ficam no lugar da barra de título, como no Edge. Arraste pelo
+  espaço vazio ao lado das abas para mover a janela; dois cliques ali maximizam
+  ou restauram. Passe o mouse no botão maximizar para ver os layouts do Windows 11.
+- Sugestões de pesquisa podem ser desligadas em Configurações > Geral.
+- Desligar o bloqueio em um site: clique no escudo ao lado da barra de endereço.
+- Esconder um pedaço de página: botão direito > "Esconder este elemento",
+  ou menu > "Esconder elemento…".
+- Ver o que foi escondido na página atual: menu > "Mostrar conteúdo oculto nesta página".
+
+SEUS DADOS
+Tudo fica em %LOCALAPPDATA%\Pluma (o nome antigo do navegador ficou na pasta, para
+ninguém perder nada na troca de nome): configurações, sessão, favoritos.json,
+historico.db, ícones, listas, e senhas e cookies na subpasta Perfil).
+O histórico pode ser apagado em menu (⋯) > Histórico > "Limpar todo o histórico".
+
+DESINSTALAR
+Se o Akauan estiver na lista de navegadores do Windows, antes troque o navegador
+padrão para outro e use Configurações > Geral > "Tirar o Akauan da lista de
+navegadores do Windows". Depois apague a pasta do Akauan e a pasta
+%LOCALAPPDATA%\Pluma.
+
+PROBLEMAS
+Erros ficam registrados em %LOCALAPPDATA%\Pluma\erros.log.
+Site com anúncio ou aviso que não some: menu (⋯) > Mais ferramentas >
+"Diagnóstico desta página". O relatório abre numa janela, com botões para
+copiar ou salvar em arquivo, para mandar junto com o seu pedido de ajuda.
+Tempo de abertura: menu (⋯) > Sobre o Akauan mostra quanto a última abertura levou;
+as 30 últimas ficam em %LOCALAPPDATA%\Pluma\abertura.log.
+Bloqueio dentro do motor: o Akauan testa ao abrir e, se funcionar, o próprio motor
+bloqueia os anúncios (mais leve). Se algum site se comportar de forma estranha,
+desmarque "Bloquear dentro do motor" em Configurações > Bloqueio e reabra o Akauan.
+Se aparecerem falhas visuais (blocos ou piscadas), desmarque
+"Rasterização zero-copy" em Configurações > Desempenho e reabra o Akauan.
+
+VERSÃO DE TESTES
+A pasta que contém o arquivo "canal-teste" é a versão de testes ("Akauan Teste").
+Ela guarda tudo em %LOCALAPPDATA%\Pluma Teste, separada do Akauan normal, e as duas
+podem ficar abertas ao mesmo tempo. Serve para experimentar versões novas sem
+mexer nas suas abas, favoritos e senhas do dia a dia. Os dados não passam de
+uma para a outra.
+
+LICENÇA
+O Akauan é software livre, sob a Licença Pública Geral GNU (GPL), versão 3 ou
+posterior: você pode usar, estudar, modificar e redistribuir. Texto completo em
+LICENSE.txt; componentes de terceiros em AVISOS-DE-TERCEIROS.txt. Os dois também
+abrem pelo menu (⋯) > Sobre o Akauan.
+
+CRÉDITOS
+O modo leitura usa o Readability.js (Mozilla, licença Apache 2.0).
