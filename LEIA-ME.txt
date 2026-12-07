@@ -1,4 +1,4 @@
-AKAUAN 1.5.64 · navegador leve
+AKAUAN 1.5.65 · navegador leve
 ==============================
 
 O NOME MUDOU: o Pluma agora se chama Akauan (do tupi, "acauã": o falcão-acauã;
@@ -652,6 +652,10 @@ O Akauan é software livre, sob a Licença Pública Geral GNU (GPL), versão 3 o
 posterior: você pode usar, estudar, modificar e redistribuir. Texto completo em
 LICENSE.txt; componentes de terceiros em AVISOS-DE-TERCEIROS.txt. Os dois também
 abrem pelo menu (⋯) > Sobre o Akauan.
+
+CONTATO E SITE
+Dúvidas, erros e sugestões: support@akauan.app.
+Site: https://akauan.app · Código-fonte: https://github.com/akauan-dev/Akauan
 
 CRÉDITOS
 O modo leitura usa o Readability.js (Mozilla, licença Apache 2.0).

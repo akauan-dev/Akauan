@@ -14,19 +14,19 @@ namespace Pluma
     static class Project
     {
         public const string Author = "os autores do Akauan";
-        /// <summary>Site do navegador. Domínio já registrado; preencher com "https://akauan.app" quando a página estiver no ar.</summary>
-        public const string SiteUrl = "";
+        /// <summary>Site do navegador (página inicial, política de privacidade e página de apoio).</summary>
+        public const string SiteUrl = "https://akauan.app";
         /// <summary>
         /// E-mail de suporte. Preenchido, as janelas de relatório (diagnóstico da página, picos de processador) dizem
         /// para onde mandar o relatório quando a pessoa precisa de ajuda. Vazio, só oferecem copiar e salvar.
         /// </summary>
-        public const string SupportEmail = "";
+        public const string SupportEmail = "support@akauan.app";
         /// <summary>
-        /// Página de apoio (doação), por exemplo "https://akauan.app/apoie". Só o link: os meios de doação ficam na
+        /// Página de apoio (doação). Só o link: os meios de doação ficam na
         /// página, fora do programa (políticas 10.8.2 e 10.8.3 da Microsoft Store; ver Loja/COMO-PUBLICAR.txt).
         /// </summary>
-        public const string SupportUrl = "";
-        /// <summary>Código-fonte público (GitHub). Preencher quando o repositório existir.</summary>
+        public const string SupportUrl = "https://akauan.app/apoie";
+        /// <summary>Código-fonte público (GitHub).</summary>
         public const string SourceUrl = "https://github.com/akauan-dev/Akauan";
     }
 

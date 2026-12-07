@@ -12,8 +12,8 @@ using Microsoft.Web.WebView2.Core;
 [assembly: System.Reflection.AssemblyTitle("Akauan")]
 [assembly: System.Reflection.AssemblyProduct("Akauan")]
 [assembly: System.Reflection.AssemblyDescription("Navegador leve sobre o motor WebView2")]
-[assembly: System.Reflection.AssemblyVersion("1.5.64.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.5.64.0")]
+[assembly: System.Reflection.AssemblyVersion("1.5.65.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.5.65.0")]
 
 namespace Pluma
 {
