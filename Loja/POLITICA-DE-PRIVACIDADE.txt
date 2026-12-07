@@ -1,6 +1,7 @@
 POLÍTICA DE PRIVACIDADE DO AKAUAN
-(rascunho para publicar numa página e informar o endereço na Microsoft Store; confira
-antes de publicar, principalmente se novas funções forem acrescentadas)
+(publicada em https://akauan.app/privacidade e, em inglês, em https://akauan.app/en/privacy;
+este é o endereço informado na Microsoft Store. Se uma função nova mudar algo daqui,
+atualize as duas páginas do site e esta cópia antes de publicar a versão)
 
 O Akauan é um navegador para Windows feito por um desenvolvedor independente,
 distribuído como software livre (GPL 3.0 ou posterior).
@@ -39,7 +40,24 @@ Você pode apagar o histórico, as senhas e os cartões salvos pelo próprio
 Akauan, e desligar as sugestões de pesquisa, a tradução e o aviso de loja nas Configurações.
 Ao desinstalar o Akauan instalado pela Microsoft Store, a pasta de dados é apagada junto.
 
-Contato
-[seu e-mail de contato]
+Este site
+O site akauan.app é feito só de páginas estáticas. Não usa cookies, contadores de visita nem
+ferramentas de análise. É entregue pela Cloudflare, que processa o endereço IP dos visitantes
+para entregar as páginas e proteger contra ataques, conforme a política dela.
 
-Última atualização: [data]
+Contato por e-mail
+Se você escrever para o suporte, o seu endereço e a sua mensagem são usados só para responder
+e resolver o assunto. Não entram em lista de envio nem são repassados a ninguém.
+
+Doações
+A doação é voluntária e não libera nenhum recurso no programa. O pagamento é feito no GitHub
+Sponsors, sob a política de privacidade do GitHub. O Akauan não recebe os dados do seu cartão.
+
+Mudanças nesta política
+Se uma versão nova do Akauan mudar algo do que está descrito aqui, a página será atualizada
+antes, com a nova data.
+
+Contato
+support@akauan.app
+
+Última atualização: 7 de dezembro de 2026

@@ -1,6 +1,6 @@
 AKAUAN NA MICROSOFT STORE · PASSO A PASSO
 
-O que já está pronto no código (versão 1.5.64)
+O que já está pronto no código (versão 1.5.65)
 - Pasta Loja: o projeto do pacote MSIX (Akauan.Loja.wapproj), o manifesto
   (Package.appxmanifest) e as imagens. Akauan.sln, na pasta de cima, junta o Akauan e o pacote.
   O ícone em alta está em akauan-icone.png (1024 x 1024); as imagens PNG da pasta Images e o
@@ -65,8 +65,9 @@ O que já está pronto no código (versão 1.5.64)
    - Classificações etárias: questionário (navegador = acesso irrestrito à internet).
    - Pacotes: envie o .msixupload.
    - Listagem da Loja (português do Brasil): descrição, ao menos uma captura de tela
-     (1366x768 ou maior), endereço da política de privacidade (o texto está em
-     POLITICA-DE-PRIVACIDADE.txt; publique em https://akauan.app/privacidade, por exemplo).
+     (1366x768 ou maior), endereço da política de privacidade:
+     https://akauan.app/privacidade (na listagem em inglês: https://akauan.app/en/privacy).
+     Site: https://akauan.app. E-mail de suporte: support@akauan.app.
    - Notas para certificação: "Navegador baseado no Microsoft Edge WebView2 (Chromium).
      runFullTrust: aplicativo de área de trabalho Win32 (.NET Framework 4.8) empacotado.
      O link 'Apoie o Akauan' da janela Sobre abre uma página externa de doação voluntária;
@@ -77,21 +78,22 @@ O que já está pronto no código (versão 1.5.64)
    A capacidade runFullTrust é pedida em todo aplicativo de área de trabalho empacotado;
    a justificativa acima costuma bastar.
 
-8. Licença (GPL)
-   Quem baixa da Loja precisa ter acesso ao código-fonte. Antes de enviar, publique o código
-   (GitHub, por exemplo) e preencha Project.SourceUrl em About.cs: a janela Sobre passa a
-   mostrar o link "Código-fonte". Com o site no ar, preencha também Project.SiteUrl
-   ("https://akauan.app"): aparece o link "Site".
-   Com a página de doação no ar (por exemplo https://akauan.app/apoie), preencha
-   Project.SupportUrl: aparece o link "Apoie o Akauan", que abre a página numa aba. Os meios
-   de doação (GitHub Sponsors, Open Collective, Bitcoin) ficam só nessa página, nunca dentro
-   do programa: assim dá para mudá-los sem nova versão, e endereço de criptomoeda dentro do
+8. Licença (GPL) e endereços do projeto
+   Quem baixa da Loja precisa ter acesso ao código-fonte: torne público o repositório
+   github.com/akauan-dev/Akauan antes de enviar.
+   Os endereços já estão em About.cs (Project) desde a 1.5.65:
+   - SourceUrl = https://github.com/akauan-dev/Akauan (link "Código-fonte" no Sobre);
+   - SiteUrl = https://akauan.app (link "Site");
+   - SupportUrl = https://akauan.app/apoie (link "Apoie o Akauan", que abre a página numa aba);
+   - SupportEmail = support@akauan.app (as janelas de relatório, Diagnóstico desta página e
+     Picos de processador, dizem para onde a pessoa manda o relatório).
+   O site tem de estar no ar antes do envio: a Loja abre a política de privacidade, e os
+   links do Sobre levam para ele.
+   Os meios de doação (hoje, GitHub Sponsors) ficam só na página de apoio, nunca dentro do
+   programa: assim dá para mudá-los sem nova versão, e endereço de criptomoeda dentro do
    aplicativo poderia ser recusado pela Loja (políticas 10.8.2 e 10.8.3).
-   Preencha também Project.SupportEmail (o mesmo e-mail da política de privacidade): as
-   janelas de relatório (Diagnóstico desta página, Picos de processador) passam a dizer
-   para onde a pessoa manda o relatório quando precisa de ajuda.
 
 9. Versões seguintes
    Aumente a versão em Program.cs e em Version no manifesto (o último número fica 0, por
-   exemplo 1.5.65.0), gere o .msixupload de novo e faça um novo envio. A Loja atualiza quem
+   exemplo 1.5.66.0), gere o .msixupload de novo e faça um novo envio. A Loja atualiza quem
    já instalou.
