@@ -1,0 +1,63 @@
+# Akauan: textos do agent.js em inglês (o texto exato entre aspas no script[TAB]tradução)
+O Akauan não deixa sites prenderem o teclado na janela anônima.	Akauan does not let sites lock the keyboard in a private window.
+Clique no que quer esconder · ↑ seleciona o bloco maior · Esc cancela	Click what you want to hide · ↑ selects the larger block · Esc cancels
+▶  Carregar conteúdo de 	▶  Load content from 
+outro site	another site
+cartões: ligado · campos neste quadro: 	cards: on · fields in this frame: 
+ (quadro interno)	 (inner frame)
+voltou da memória, instantânea (	restored from memory, instantly (
+pré-montada no clique (apareceu 	prerendered on click (shown 
+ ms depois de começar a montar)	 ms after it started building)
+masked (o motor não revela)	masked (the engine does not say)
+veio do Voltar mas foi RECARREGADA	came from Back but was RELOADED
+ · motivos: 	 · reasons: 
+ · motor não informa o motivo	 · the engine gives no reason
+ · sem motivo informado	 · no reason given
+desligado	off
+ligado	on
+DESLIGADO	OFF
+ car.	 chars
+FORA DA PÁGINA	OUTSIDE THE PAGE
+ regras	 rules
+estilos: palavras 	styles: words 
+ · do site 	 · site 
+ · seus 	 · yours 
+ · genéricos 	 · generic 
+remover avisos de bloqueador: 	remove ad blocker warnings: 
+ · classes/ids: 	 · classes/ids: 
+comunicação com o Akauan: apresentação 	communication with Akauan: hello 
+enviada	sent
+NÃO enviada	NOT sent
+ · regras do site 	 · site rules 
+recebidas	received
+NÃO recebidas	NOT received
+ · motor visível para a página: 	 · engine visible to the page: 
+SIM	YES
+não	no
+aviso do Google (fc-ab-root): 	Google notice (fc-ab-root): 
+presente · marcado 	present · marked 
+ausente	absent
+googletag carregado de verdade: 	googletag really loaded: 
+anúncios do YouTube: 	YouTube ads: 
+ligado · tirados dos dados 	on · removed from data 
+ · acelerados 	 · sped up 
+ · pulados 	 · skipped 
+ · avisos removidos 	 · notices removed 
+ · "Enfrentando interrupções?" escondidos 	 · "Experiencing interruptions?" hidden 
+ (em 	 (at 
+ · procuras 	 · scans 
+ · erros 	 · errors 
+DESLIGADO (Configurações ou bloqueio do site)	OFF (Settings or blocking off for this site)
+YouTube mais leve: 	Lighter YouTube: 
+ligado · chaves internas 	on · internal flags 
+encontradas (desligadas 	found (turned off 
+NÃO encontradas	NOT found
+formato do vídeo agora: 	current video format: 
+sem vídeo	no video
+bloqueio de AV1: 	AV1 blocking: 
+cartões: desligado nesta página	cards: off on this page
+chegada desta página: 	how this page arrived: 
+golpes: comandos barrados na área de transferência 	scams: commands blocked on the clipboard 
+ · alertas em série barrados 	 · repeated alerts blocked 
+erros: 	errors: 
+nenhum	none

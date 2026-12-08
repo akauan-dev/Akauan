@@ -1,0 +1,878 @@
+# Akauan: textos da interface em inglês. Uma linha por texto: português[TAB]inglês (\n = quebra de linha).
+# O texto em português é o que está no código, entre L.T("..."). Texto sem linha aqui aparece em português.
+Sobre o 	About 
+. Software livre: você pode usar, estudar, modificar e 	. Free software: you can use, study, modify and 
+redistribuir o 	redistribute 
+ nos termos da Licença Pública Geral GNU (GPL), versão 3 ou posterior. 	 under the terms of the GNU General Public License (GPL), version 3 or later. 
+Ele vem sem garantia de qualquer tipo.	It comes with no warranty of any kind.
+Site	Website
+Licença	License
+Avisos de terceiros	Third-party notices
+Código-fonte	Source code
+Apoie o 	Support 
+O arquivo 	The file 
+ não está na pasta do 	 is not in the folder of 
+Conta principal	Main account
+Conta 	Account 
+Abrir este site com outra conta	Open this site with another account
+Nova aba com outra conta	New tab with another account
+, lado a lado	, side by side
+à espera do perfil principal (	waiting for the main profile (
+ainda não testado neste perfil	not tested in this profile yet
+ativo neste perfil: o motor bloqueia sozinho	on in this profile: the engine blocks by itself
+o motor não bloqueia neste perfil; quem bloqueia é o Akauan	the engine does not block in this profile; Akauan does the blocking
+regras instaladas; teste na próxima página	rules installed; tested on the next page
+Nova aba	New tab
+Cartão	Card
+Cartão preenchido. Digite o código de segurança (o Akauan não guarda esse código).	Card filled in. Type the security code (Akauan does not store that code).
+Preencher	Fill in
+Outro cartão…	Another card…
+Agora não	Not now
+Preencher com o cartão 	Fill in with card 
+? Os dados vão para 	? The details go to 
+O Akauan quer preencher o cartão 	Akauan wants to fill in card 
+ em 	 on 
+O Windows não tem PIN, digital ou reconhecimento facial configurado, então não dá para 	Windows has no PIN, fingerprint or face recognition set up, so it can't 
+confirmar que é você. Preencher o cartão em 	confirm it's you. Fill in the card on 
+ mesmo assim?	 anyway?
+A página mudou. Clique de novo no campo do cartão.	The page changed. Click the card field again.
+Guardar o cartão 	Save card 
+ no Akauan para as próximas compras? O código de segurança não é guardado.	 in Akauan for future purchases? The security code is not saved.
+Guardar	Save
+Nunca neste site	Never on this site
+Não deu para guardar o cartão.	Couldn't save the card.
+Cartão guardado. Para ver, editar ou apagar: menu (⋯) > Cartões…	Card saved. To view, edit or delete it: menu (⋯) > Cards…
+Cartões	Cards
+Nos campos de cartão de uma compra, o Akauan oferece o preenchimento numa barra acima da página e pede a 	In the card fields of a purchase, Akauan offers to fill them in from a bar above the page and asks for 
+confirmação do Windows (PIN, digital ou rosto). O código de segurança nunca é guardado: você digita na hora.	Windows confirmation (PIN, fingerprint or face). The security code is never stored: you type it each time.
+Nome no cartão	Name on card
+Validade	Expires
+Adicionar…	Add…
+Editar…	Edit…
+Apagar	Delete
+Fechar	Close
+Nenhum cartão guardado. Use "Adicionar…", ou guarde quando o Akauan oferecer depois de uma compra.	No cards saved. Use "Add…", or save one when Akauan offers after a purchase.
+Esse cartão já está guardado. Trocar pelos dados novos?	This card is already saved. Replace it with the new details?
+Apagar o cartão 	Delete card 
+ do Akauan?	 from Akauan?
+Não deu para apagar o cartão.	Couldn't delete the card.
+Adicionar cartão	Add card
+Editar cartão	Edit card
+Número do cartão:	Card number:
+Nome no cartão:	Name on card:
+Validade (mês/ano):	Expiration (month/year):
+Cancelar	Cancel
+Esse número de cartão não confere. Veja se não faltou ou sobrou algum dígito.	This card number doesn't check out. See if a digit is missing or extra.
+Escolha o mês e o ano da validade.	Choose the expiration month and year.
+Esse cartão está vencido. Guardar mesmo assim?	This card has expired. Save it anyway?
+ preço	 price
+página 	page 
+página sem aba (quadro de outro site, extensão ou pré-carga)	page without a tab (frame from another site, extension or preload)
+placa de vídeo (desenho das páginas e vídeo)	graphics card (page drawing and video)
+motor (processo principal)	engine (main process)
+serviço do motor (rede, áudio ou armazenamento)	engine service (network, audio or storage)
+o próprio Akauan (janela, abas, bloqueio)	Akauan itself (window, tabs, blocking)
+Gravação de picos de processador · 	Processor peak recording · 
+Gravação curta demais (menos de 15 segundos): não há o que mostrar.	Recording too short (under 15 seconds): nothing to show.
+De 	From 
+ leituras, uma a cada 	 readings, one every 
+ núcleos	 cores
+Porcentagens do processador inteiro, como no Gerenciador de Tarefas do Windows.	Percentages of the whole processor, as in Windows Task Manager.
+Akauan (todos os processos): média 	Akauan (all processes): average 
+ · o mais comum 	 · most common 
+ · máximo 	 · max 
+Windows inteiro (com o Akauan): média 	All of Windows (with Akauan): average 
+Quem mais gastou, na média da gravação:	Biggest users, on average over the recording:
+Nenhum pico: o gasto do Akauan ficou perto de 	No peaks: Akauan's usage stayed near 
+ o tempo todo.	 the whole time.
+Mas o Windows inteiro passou de 25% em 	But all of Windows went over 25% in 
+ leituras com o Akauan quieto: o pico vem de outro programa.	 readings with Akauan idle: the peak comes from another program.
+ de 	 of 
+ leituras acima de 	 readings above 
+você parado há 	you idle for 
+você mexendo	you active
+ · na tela: 	 · on screen: 
+Dos 	Of the 
+ picos, 	 peaks, 
+ aconteceram com você parado e 	 happened while you were idle and 
+ com você mexendo.	 while you were active.
+Gravando o uso do processador por 	Recording processor use for 
+ minutos. Use o Akauan como sempre; o relatório aparece 	 minutes. Use Akauan as usual; the report appears 
+no fim. Para ver antes: menu (⋯) > Mais ferramentas > Parar a gravação.	at the end. To see it sooner: menu (⋯) > More tools > Stop peak recording.
+Entendi	Got it
+ (anônima)	 (private)
+Picos de processador	Processor peaks
+Quanto o Akauan e o Windows gastaram de processador durante a gravação, com os picos em destaque.	How much processor Akauan and Windows used during the recording, with the peaks highlighted.
+Nova pasta	New folder
+Editar pasta	Edit folder
+Favorito adicionado	Bookmark added
+Editar favorito	Edit bookmark
+Nome	Name
+Endereço	Address
+Pasta	Folder
+Concluído	Done
+Salvar	Save
+Remover	Remove
+Importar dados de outro navegador	Import data from another browser
+De onde importar?	Import from where?
+(nenhum navegador encontrado)	(no browser found)
+O que importar	What to import
+Favoritos (com pastas)	Bookmarks (with folders)
+Histórico de navegação (melhora as sugestões da barra)	Browsing history (improves address bar suggestions)
+Ícones dos sites favoritos	Icons of bookmarked sites
+Buscador padrão (Google, Bing ou DuckDuckGo)	Default search engine (Google, Bing or DuckDuckGo)
+Senhas e logins não podem ser importados: entre uma vez em cada site e aceite salvar a senha.	Passwords and logins can't be imported: sign in once on each site and accept saving the password.
+Arquivo HTML…	HTML file…
+Importar	Import
+Escolha um navegador da lista.	Choose a browser from the list.
+Favoritos exportados (*.html;*.htm)|*.html;*.htm	Exported bookmarks (*.html;*.htm)|*.html;*.htm
+Arquivo de favoritos	Bookmarks file
+Importando…	Importing…
+ favoritos	 bookmarks
+ páginas do histórico	 history pages
+ ícones	 icons
+buscador	search engine
+Pronto: 	Done: 
+Nada foi importado.	Nothing was imported.
+Concluir	Finish
+Histórico	History
+Pesquisar no histórico	Search history
+Título	Title
+Última visita	Last visit
+Limpar todo o histórico	Clear all history
+Excluir selecionados	Delete selected
+Abrir	Open
+Apagar todo o histórico de navegação do Akauan (e os preços que ele anotou dos produtos que você abriu)?	Delete all of Akauan's browsing history (and the prices it noted for products you opened)?
+ Se precisar de ajuda, copie ou salve o relatório e envie para 	 If you need help, copy or save the report and send it to 
+ Se precisar de ajuda, copie ou salve o relatório para mandar junto com a sua dúvida.	 If you need help, copy or save the report to send along with your question.
+Salvar…	Save…
+Copiar	Copy
+Copiado	Copied
+Não copiou	Couldn't copy
+Texto (*.txt)|*.txt	Text (*.txt)|*.txt
+Salvo	Saved
+Não deu para salvar: 	Couldn't save: 
+bloqueia sites maliciosos	blocks malicious sites
+da Cisco	from Cisco
+sem filtro	no filtering
+foco em privacidade	privacy focused
+AdGuard sem filtro	AdGuard unfiltered
+não bloqueia nada	blocks nothing
+bloqueia anúncios no PC todo	blocks ads on the whole PC
+ (atual)	 (current)
+Atual	Current
+o roteador repassa ao DNS da operadora	the router passes lookups to your provider's DNS
+Medindo o tempo de resposta de cada DNS…	Measuring each DNS response time…
+Medindo a distância até os servidores de vídeo e imagens…	Measuring the distance to video and image servers…
+Não foi possível descobrir o DNS que o computador usa hoje, então não há com o que comparar.	Couldn't find out which DNS the computer uses now, so there is nothing to compare.
+Mantenha o DNS atual: nenhum dos outros respondeu de forma confiável daqui.	Keep the current DNS: none of the others answered reliably from here.
+Nenhum DNS respondeu de forma confiável. Confira a conexão com a internet e teste de novo.	No DNS answered reliably. Check the internet connection and test again.
+O DNS atual falhou em 	The current DNS failed 
+ das consultas. Troque para o 	 of lookups. Switch to 
+: respondeu em 	: it answered in 
+ sem falhas.	 with no failures.
+Vale trocar para o 	Worth switching to 
+: responde 	: it answers 
+ mais rápido que o atual	 faster than the current one
+ e ainda indica servidores de conteúdo mais perto de você.	 and also points to content servers closer to you.
+, sem afastar os servidores de vídeo.	, without moving the video servers farther away.
+Mantenha o DNS atual. O 	Keep the current DNS. 
+ responde 	 answers 
+ mais rápido, mas manda você para servidores de 	 faster, but sends you to 
+vídeo e imagens 	video and image servers 
+ mais longe: o que se ganha na consulta, perde-se em cada vídeo.	 farther away: what you gain on the lookup, you lose on every video.
+Mantenha o DNS atual: está entre os mais rápidos daqui (	Keep the current DNS: it is among the fastest from here (
+). Trocar ganharia, no máximo, 	). Switching would save at most 
+ na primeira visita a cada site.	 on the first visit to each site.
+Testar DNS	Test DNS
+Compara o DNS que o computador usa hoje com dez DNS públicos: quanto cada um demora para responder e 	Compares the DNS the computer uses now with ten public DNS servers: how long each takes to answer and 
+quão perto ficam os servidores de vídeo e imagens que ele indica. Leva poucos segundos e não muda nada sozinho.	how close the video and image servers it points to are. It takes a few seconds and changes nothing by itself.
+Testar	Test
+Resposta	Response
+Falhas	Failures
+Até o vídeo	To video
+Observação	Note
+Copiar endereços	Copy addresses
+Endereços copiados.	Addresses copied.
+Teste feito em 	Test done in 
+O teste falhou: 	The test failed: 
+não responde	no response
+não conecta	no connection
+): o resultado vale para a VPN. Para decidir sobre a sua internet, teste com ela desligada.	): the result applies to the VPN. To decide about your own internet, test with it turned off.
+Como trocar no Windows (vale para o computador todo):\r\n	How to change it in Windows (applies to the whole computer):\r\n
+1. Tecla Windows + R, digite ncpa.cpl e Enter.\r\n	1. Press Windows + R, type ncpa.cpl and press Enter.\r\n
+2. Botão direito na conexão que você usa (Wi-Fi ou Ethernet) > Propriedades.\r\n	2. Right-click the connection you use (Wi-Fi or Ethernet) > Properties.\r\n
+3. "Protocolo IP Versão 4 (TCP/IPv4)" > Propriedades > "Usar os seguintes endereços de servidor DNS".\r\n	3. "Internet Protocol Version 4 (TCP/IPv4)" > Properties > "Use the following DNS server addresses".\r\n
+4. Preferencial: 	4. Preferred: 
+    Alternativo: 	    Alternate: 
+ > OK.\r\n	 > OK.\r\n
+Para desfazer, volte para "Obter o endereço dos servidores DNS automaticamente".	To undo, go back to "Obtain DNS server address automatically".
+ativo (testado na abertura anterior; conferindo de novo)	on (tested at the previous start; checking again)
+ativo (testado numa abertura anterior, com estas mesmas regras e esta versão do motor)	on (tested at an earlier start, with these same rules and this engine version)
+ainda não testado	not tested yet
+não foi possível instalar as regras no motor (	couldn't install the rules in the engine (
+ativo: o motor bloqueia sozinho, sem consultar o Akauan a cada pedido	on: the engine blocks by itself, without asking Akauan for each request
+o motor não bloqueou no teste; usando o bloqueio do Akauan	the engine didn't block in the test; using Akauan's blocking
+a loja não tem essa extensão para este navegador	the store doesn't have this extension for this browser
+a loja não entregou o pacote (a extensão pode ter sido retirada)	the store didn't deliver the package (the extension may have been removed)
+o arquivo baixado não é um pacote de extensão	the downloaded file is not an extension package
+pacote corrompido	corrupted package
+a assinatura do pacote não confere	the package signature doesn't match
+formato de pacote desconhecido (	unknown package format (
+o pacote não traz a chave da extensão	the package doesn't include the extension key
+o pacote não é da extensão pedida	the package is not from the requested extension
+pacote grande demais	package too large
+o pacote não tem manifest.json	the package has no manifest.json
+Essa extensão já está instalada.	This extension is already installed.
+Baixando a extensão da loja…	Downloading the extension from the store…
+Não deu para instalar: 	Couldn't install: 
+" foi baixada. O motor precisa ser reaberto para ligar as extensões.	" was downloaded. The engine needs to be reopened to turn extensions on.
+Reabrir agora	Reopen now
+Abra uma página e tente de novo.	Open a page and try again.
+O motor recusou a extensão: 	The engine refused the extension: 
+" instalada. Ela vale nas páginas abertas a partir de agora (ou recarregadas).	" installed. It works on pages opened from now on (or reloaded).
+Opções	Options
+Extensões ocultas	Hidden extensions
+ (reabra o Akauan para ligar)	 (reopen Akauan to turn it on)
+ · botão direito: opções	 · right-click: options
+" liga na próxima abertura do Akauan.	" turns on the next time Akauan starts.
+" não tem janela nem opções: ela age sozinha nas páginas.	" has no window or options: it works on pages by itself.
+Ocultar extensão	Hide extension
+Gerenciar extensões…	Manage extensions…
+Mostrar na barra	Show on the toolbar
+Instalar esta extensão no Akauan?	Install this extension in Akauan?
+Instalar	Install
+Extensões	Extensions
+Cole o link de uma extensão da Chrome Web Store (ou dos Complementos do Edge). Também dá para abrir a 	Paste the link of an extension from the Chrome Web Store (or Edge Add-ons). You can also open the 
+página da extensão na loja aqui no Akauan: aparece "Instalar" no alto da página.	extension's store page here in Akauan: "Install" appears at the top of the page.
+Esse link não é da página de uma extensão na loja.	This link is not an extension page in the store.
+Abrir a Chrome Web Store	Open the Chrome Web Store
+Ligar e desligar vale na hora; páginas já abertas pegam a mudança ao recarregar. Versões novas são 	Turning extensions on and off works right away; pages already open pick up the change when reloaded. New versions are 
+baixadas uma vez por semana e entram na próxima abertura do Akauan. Extensões do formato antigo 	downloaded once a week and take effect the next time Akauan starts. Extensions in the old format 
+(Manifest V2, como o uBlock Origin clássico) não funcionam mais no motor.	(Manifest V2, such as classic uBlock Origin) no longer work in the engine.
+Nenhuma extensão instalada.	No extensions installed.
+ na próxima abertura)	 at the next start)
+Ocultar da barra	Hide from the toolbar
+Loja	Store
+Remover "	Remove "
+"? As configurações dela se perdem.	"? Its settings will be lost.
+(pasta)	(folder)
+Barra de favoritos	Bookmarks bar
+Outros favoritos	Other bookmarks
+Para salvar um site aqui, clique na estrela da barra de endereço ou tecle Ctrl+D. 	To save a site here, click the star in the address bar or press Ctrl+D. 
+Para trazer os favoritos de outro navegador: menu ⋯ > Importar dados.	To bring bookmarks from another browser: menu ⋯ > Import data.
+Mais favoritos	More bookmarks
+Abrir em nova aba	Open in new tab
+Excluir	Delete
+Mover para cima	Move up
+Mover para a esquerda	Move left
+Mover para baixo	Move down
+Mover para a direita	Move right
+Adicionar a página atual	Add the current page
+Nova pasta…	New folder…
+Ocultar a barra de favoritos (Ctrl+Shift+B)	Hide the bookmarks bar (Ctrl+Shift+B)
+lidas do cache em 	read from the cache in 
+interpretadas em 	parsed in 
+; domínios só quando o bloqueio do Akauan precisar	; domains only when Akauan's own blocking needs them
+exceção 	exception 
+liberado: a página inteira foi liberada por uma regra das listas (	allowed: the whole page was allowed by a list rule (
+bloqueado (lista fixa do Akauan: 	blocked (Akauan's fixed list: 
+LIBERADO por exceção das listas (	ALLOWED by a list exception (
+bloqueado (	blocked (
+não está nas listas	not in the lists
+página liberada por regra $document (	page allowed by a $document rule (
+regras genéricas de ocultação desligadas ($generichide)	generic hiding rules turned off ($generichide)
+todas as regras de ocultação desligadas ($elemhide)	all hiding rules turned off ($elemhide)
+nenhuma exceção para este site	no exceptions for this site
+O Akauan impediu que esta aba fosse trocada por outro site logo depois de um pop-up (truque de propaganda).	Akauan stopped this tab from being swapped for another site right after a pop-up (an advertising trick).
+" começou sem você clicar em nada nesta página.	" started without you clicking anything on this page.
+Baixar mesmo assim	Download anyway
+Este site quer baixar um arquivo compactado:	This site wants to download a compressed file:
+Este site quer baixar um programa:	This site wants to download a program:
+\n(em 	\n(on 
+\n\nVídeos e fotos não precisam de programa nenhum para abrir. "Atualize o seu player", "instale o codec" e 	\n\nVideos and photos don't need any program to open. "Update your player", "install the codec" and 
+"seu computador está infectado" são golpes conhecidos.\n\nBaixar mesmo assim?	"your computer is infected" are known scams.\n\nDownload anyway?
+ · janela anônima	 · private window
+Bloqueado: este site tentou colocar um comando do Windows na sua área de transferência. Se ele pediu 	Blocked: this site tried to put a Windows command on your clipboard. If it asked you 
+para você apertar Win+R (ou Win+X) e colar alguma coisa, é golpe: não cole nada.	to press Win+R (or Win+X) and paste something, it's a scam: don't paste anything.
+Copiar mesmo assim	Copy anyway
+Esta página tentou abrir vários alertas seguidos, truque das páginas de "vírus detectado". 	This page tried to open several alerts in a row, a trick used by "virus detected" pages. 
+Os próximos foram bloqueados. Não ligue para nenhum número nem instale nada.	The next ones were blocked. Don't call any number or install anything.
+Fechar esta aba	Close this tab
+Perfil principal	Main profile
+ está usando os arquivos. Feche o 	 is using the files. Close 
+ e tente de novo.	 and try again.
+Lendo favoritos…	Reading bookmarks…
+Favoritos: 	Bookmarks: 
+Lendo histórico…	Reading history…
+Histórico: 	History: 
+Copiando ícones dos sites…	Copying site icons…
+Ícones: 	Icons: 
+Menu de favoritos	Bookmarks menu
+o site do Detran do seu estado (termina em .gov.br)	your state's Detran website (it ends in .gov.br)
+⚠ Atenção: este	⚠ Warning: this
+Este	This
+ site (	 site (
+imita o nome "	imitates the name "
+usa o nome "	uses the name "
+", mas não é o site oficial (	", but it is not the official site (
+ e foi registrado 	 and was registered 
+Não digite senha, CPF nem dados de cartão aqui.	Don't type passwords, ID numbers or card details here.
+Se você esperava o site oficial, não digite seus dados aqui.	If you expected the official site, don't type your details here.
+Abrir o site oficial	Open the official site
+Confio neste site	I trust this site
+ (anônimo)	 (private)
+Voltar (Alt+←)	Back (Alt+←)
+Avançar (Alt+→)	Forward (Alt+→)
+Recarregar (F5)	Reload (F5)
+Bloqueio de anúncios	Ad blocking
+Menu	Menu
+Modo leitura (F9)	Reader mode (F9)
+Salvar a página em PDF	Save the page as PDF
+Dividir a tela	Split screen
+Abrir a pasta de downloads (botão direito: mais opções)	Open the downloads folder (right-click: more options)
+Nova janela anônima	New private window
+Reabrir aba fechada	Reopen closed tab
+Mostrar barra de favoritos	Show bookmarks bar
+Mostrar botões ocultos	Show hidden buttons
+Importar dados de outro navegador…	Import data from another browser…
+Esconder elemento…	Hide element…
+Mostrar conteúdo oculto nesta página	Show hidden content on this page
+Bloqueio neste site	Blocking on this site
+Mais ferramentas	More tools
+Gerenciador de tarefas	Task manager
+Testar DNS…	Test DNS…
+Diagnóstico desta página	Diagnostics for this page
+Gravar picos de processador (10 min)	Record processor peaks (10 min)
+Extensões…	Extensions…
+Senhas…	Passwords…
+Cartões…	Cards…
+Editar um PDF do computador…	Edit a PDF from the computer…
+Atualizar listas de bloqueio	Update block lists
+Configurações	Settings
+Sobre o Akauan	About Akauan
+Sair do Akauan	Quit Akauan
+Desfazer a tela dividida	Undo split screen
+Parar a gravação de picos e ver o relatório	Stop peak recording and see the report
+O componente WebView2 do Windows não foi encontrado.\n\n	The Windows WebView2 component was not found.\n\n
+Instale o "Microsoft Edge WebView2 Runtime" pelo site da Microsoft e abra o Akauan de novo.	Install the "Microsoft Edge WebView2 Runtime" from the Microsoft website and open Akauan again.
+Não foi possível iniciar o motor do navegador.\n\n	Couldn't start the browser engine.\n\n
+\n\nSe outra janela do Akauan estiver aberta com configurações diferentes, feche-a e tente de novo.	\n\nIf another Akauan window is open with different settings, close it and try again.
+Quer trazer seus favoritos e o histórico do 	Do you want to bring your bookmarks and history from 
+ para o Akauan?\n\n	 to Akauan?\n\n
+Dá para fazer isso depois pelo menu ⋯ > Importar dados de outro navegador.	You can do this later from the menu ⋯ > Import data from another browser.
+Quer comparar o preço deste produto em outras lojas?	Do you want to compare this product's price in other stores?
+Comparar preço	Compare price
+Não mostrar nesta loja	Don't show on this store
+Não mostrar mais este aviso	Don't show this notice again
+Pronto. A comparação continua na etiqueta da barra de endereço e no botão direito.	Done. Price comparison stays available on the tag in the address bar and in the right-click menu.
+Comparar preço em outras lojas	Compare price in other stores
+Ver histórico	See history
+Preços que você viu deste produto	Prices you've seen for this product
+Nenhum ainda	None yet
+Preço de hoje anotado: 	Today's price noted: 
+. Nas próximas visitas, o Akauan compara com ele.\nClique: comparar preço em outras lojas	. On your next visits, Akauan will compare against it.\nClick: compare price in other stores
+Comparar preço deste produto (botão direito: não mostrar nesta loja)	Compare this product's price (right-click: don't show on this store)
+Menor preço que você viu: 	Lowest price you've seen: 
+ · hoje: 	 · today: 
+\nClique: preços que você viu e comparar em outras lojas	\nClick: prices you've seen and compare in other stores
+Pesquisar na web por "	Search the web for "
+Salvar página em PDF…	Save page as PDF…
+Mostrar o original	Show the original
+Traduzir página (Google Tradutor)	Translate page (Google Translate)
+Comparar preço deste produto	Compare this product's price
+Esconder este elemento	Hide this element
+Salvar página em PDF	Save page as PDF
+Gerando o PDF…	Creating the PDF…
+Não foi possível salvar o PDF desta página.	Couldn't save this page as PDF.
+PDF salvo: 	PDF saved: 
+Abrir pasta	Open folder
+Não perguntar de novo	Don't ask again
+Pronto: os próximos PDFs vão direto para 	Done: the next PDFs go straight to 
+Escolher a pasta de novo	Choose the folder again
+PDF salvo em 	PDF saved to 
+Pronto: o próximo PDF pergunta onde salvar.	Done: the next PDF will ask where to save.
+% do processador, escondida há 	% of the processor, hidden for 
+congelou mais cedo 	froze early 
+não conseguiu congelar 	couldn't freeze 
+); o motor recusou	); the engine refused
+ min 	 min 
+Parar	Stop
+Editar este PDF: marcar texto, escrever, desenhar	Edit this PDF: highlight text, write, draw
+Sair do modo leitura (F9)	Exit reader mode (F9)
+atualizando as regras	updating the rules
+reinstalando as regras	reinstalling the rules
+erro ao gerar as regras: 	error building the rules: 
+o teste não conseguiu concluir; usando o bloqueio do Akauan	the test couldn't finish; using Akauan's blocking
+Conexão segura · site protegido (o Akauan não interfere nesta página)	Secure connection · protected site (Akauan does not interfere on this page)
+Conexão segura	Secure connection
+Não seguro	Not secure
+A conexão com este site não é criptografada. Não digite senhas nem dados de cartão aqui.	The connection to this site is not encrypted. Don't type passwords or card details here.
+Endereço suspeito	Suspicious address
+Este endereço usa letras de outro alfabeto que imitam as nossas (	This address uses letters from another alphabet that imitate ours (
+Pode ser um site falso imitando outro. Confira antes de digitar qualquer dado.	It may be a fake site imitating another one. Check before typing anything.
+Arquivo do seu computador	File on your computer
+Endereço local	Local address
+Pop-up bloqueado	Pop-up blocked
+ pop-ups bloqueados	 pop-ups blocked
+Conexão segura (criptografada)	Secure connection (encrypted)
+Conexão NÃO criptografada: não digite senhas aqui	Connection NOT encrypted: don't type passwords here
+Endereço com letras de outro alfabeto: 	Address with letters from another alphabet: 
+Site protegido (o Akauan não interfere)	Protected site (Akauan does not interfere)
+Permitir pop-ups	Allow pop-ups
+Configurações de segurança…	Security settings…
+O site tentou abrir sem você clicar:	The site tried to open without you clicking:
+Abrir 	Open 
+Sempre permitir pop-ups em 	Always allow pop-ups on 
+Site protegido: o Akauan não interfere em 	Protected site: Akauan does not interfere on 
+ (sem bloqueio)	 (no blocking)
+Bloqueio desativado em 	Blocking off on 
+\nClique para ativar	\nClick to turn it on
+Bloqueio ativo em 	Blocking on for 
+ (feito pelo motor)	 (done by the engine)
+\nClique para desativar neste site	\nClick to turn it off on this site
+Editar favorito (Ctrl+D)	Edit bookmark (Ctrl+D)
+Adicionar aos favoritos (Ctrl+D)	Add to bookmarks (Ctrl+D)
+Importado de arquivo	Imported from file
+Importado do 	Imported from 
+Tela cheia  ·  aperte F11 para sair	Full screen  ·  press F11 to exit
+ está em tela cheia  ·  aperte Esc para sair	 is in full screen  ·  press Esc to exit
+Listas atualizadas. 	Lists updated. 
+ domínios bloqueados.	 domains blocked.
+As listas já estavam em dia (nenhuma mudou desde a última vez).	The lists were already up to date (none changed since last time).
+Não foi possível baixar as listas agora (sem internet ou atualização já em andamento).	Couldn't download the lists now (no internet or an update already running).
+Site: 	Site: 
+ · Conta 	 · Account 
+ (perfil separado)	 (separate profile)
+ · PROTEGIDO	 · PROTECTED
+ · bloqueio DESLIGADO	 · blocking OFF
+ · bloqueio ligado	 · blocking on
+ · filtro de pedidos 	 · request filter 
+ativo	on
+inativo	off
+ · bloqueados: 	 · blocked: 
+Listas: 	Lists: 
+ domínios · 	 domains · 
+ regras de endereço	 address rules
+regras de endereço ainda não carregadas	address rules not loaded yet
+Bloqueio dentro do motor: 	Blocking inside the engine: 
+desligado nas Configurações	off in Settings
+ (a lista de pedidos abaixo fica vazia: o Akauan não os vê mais)	 (the request list below stays empty: Akauan no longer sees them)
+Exceções das listas para este site: 	List exceptions for this site: 
+Regras de ocultação enviadas: 	Hiding rules sent: 
+ caracteres	 characters
+Regras +js (scriptlets) para este site: 	+js rules (scriptlets) for this site: 
+ (não aplicadas: bloqueio desligado)	 (not applied: blocking off)
+ · ATENÇÃO: as regras +js não foram para as páginas (dados fora do formato; veja erros.log)	 · WARNING: the +js rules did not reach the pages (data in the wrong format; see erros.log)
+ · total nas listas: 	 · total in the lists: 
+Limpeza de links: 	Link cleaning: 
+ligada	on
+desligada	off
+ · scripts do Akauan registrados nesta aba: 	 · Akauan scripts registered in this tab: 
+ (deveria ser 1)	 (should be 1)
+Pedidos de notificação feitos sem clique, negados nesta aba: 	Notification requests made without a click, denied in this tab: 
+Montagem da página no clique: 	Building the page on click: 
+desligada (pré-busca desligada nas Configurações)	off (prefetch off in Settings)
+DESLIGADA (o motor não pôs o script do Akauan numa página montada)	OFF (the engine didn't put Akauan's script in a prerendered page)
+ · janela minimizada esconde a página: sim	 · minimized window hides the page: yes
+Extensões instaladas: 	Installed extensions: 
+nenhuma	none
+ · motor sem extensões nesta abertura	 · engine without extensions in this session
+Página escondida quando outra janela cobre o Akauan: 	Page hidden when another window covers Akauan: 
+ligado (	on (
+escondeu 	hidden 
+x desde que abriu	 times since it opened
+o Windows não aceitou o aviso	Windows didn't accept the notification
+desligado	off
+Acessibilidade das páginas: 	Page accessibility: 
+LIGADA (havia leitor de tela ao abrir)	ON (a screen reader was running at start)
+desligada (economia de CPU)	off (saves CPU)
+ligada (Configurações)	on (Settings)
+Otimizador automático: 	Automatic optimizer: 
+indisponível neste motor (vale só o congelamento por tempo)	not available in this engine (only time-based freezing applies)
+ligado	on
+  Última medição (	  Last measurement (
+), processador por aba nos 30 s anteriores:	), processor per tab in the previous 30 s:
+ (aba atual)	 (current tab)
+  Nenhuma medição recente (só mede quando há abas escondidas acordadas).	  No recent measurement (it only measures when there are hidden tabs awake).
+Scripts de outros sites que PASSARAM:	Scripts from other sites that got THROUGH:
+  (nenhum)	  (none)
+Bloqueados (últimos): 	Blocked (latest): 
+(nenhum)	(none)
+Regras de endereço que decidiram (últimas):	Address rules that decided (latest):
+não foi possível consultar: 	couldn't check: 
+Dentro da página:	Inside the page:
+(sem resposta)	(no response)
+O que o Akauan fez nesta página: bloqueio, regras aplicadas e o que passou.	What Akauan did on this page: blocking, rules applied and what got through.
+Esta página não tem um texto principal para o modo leitura.	This page has no main text for reader mode.
+Esta página é grande demais para o modo leitura.	This page is too large for reader mode.
+Depois	Later
+Atualização de segurança do motor pronta. Reabra o Akauan para usar (as abas voltam como estão).	Engine security update ready. Reopen Akauan to use it (tabs come back as they are).
+Motor: Microsoft Edge WebView2 	Engine: Microsoft Edge WebView2 
+ (versão 	 (version 
+ instalada: reabra o Akauan para usar)	 installed: reopen Akauan to use it)
+ (atualizado sozinho pelo Windows, junto com o Edge)	 (updated automatically by Windows, along with Edge)
+Listas de bloqueio: 	Block lists: 
+ domínios	 domains
+, atualizadas em 	, updated on 
+Seus dados ficam em:\n	Your data is in:\n
+Anterior	Previous
+Voltar ao começo	Back to the start
+Pausar	Pause
+Tocar	Play
+Próxima	Next
+Próxima (este site não tem)	Next (this site has none)
+Tocando som	Playing sound
+ (botões ainda não criados)	 (buttons not created yet)
+ · avisos de som: 	 · sound notices: 
+ · atualizações da barra: 	 · taskbar updates: 
+ · a mais lenta: 	 · slowest: 
+o motor passou a proteger as senhas de outro jeito	the engine started protecting passwords in a different way
+chave do motor num formato novo	engine key in a new format
+sem chave	no key
+senha curta demais	password too short
+formato de senha desconhecido (	unknown password format (
+Senhas	Passwords
+Procurar:	Search:
+Usuário	Username
+Senha	Password
+Mostrar senhas	Show passwords
+Copiar usuário	Copy username
+Copiar senha	Copy password
+Abrir site	Open site
+Exportar…	Export…
+Lendo as senhas…	Reading passwords…
+O motor mudou a forma de guardar as senhas. Mostrando a cópia do Akauan: senhas salvas depois de 	The engine changed how it stores passwords. Showing Akauan's copy: passwords saved after 
+ não aparecem aqui.	 don't appear here.
+ senha salva	 saved password
+ senhas salvas	 saved passwords
+. Exporte de vez em quando como cópia de segurança.	. Export them now and then as a backup.
+Nenhuma senha salva ainda.	No saved passwords yet.
+Nada encontrado.	Nothing found.
+Ocultar senhas	Hide passwords
+confirmar que é você. Mostrar as senhas mesmo assim?	confirm it's you. Show the passwords anyway?
+O Akauan quer mostrar as senhas salvas.	Akauan wants to show the saved passwords.
+O Akauan quer copiar uma senha salva.	Akauan wants to copy a saved password.
+Apagar a senha de 	Delete the password for 
+?\n\nEla some daqui agora e do motor na próxima 	?\n\nIt disappears from here now and from the engine the next 
+vez que o Akauan abrir. Não dá para desfazer.	time Akauan opens. This can't be undone.
+O Akauan quer exportar as senhas salvas.	Akauan wants to export the saved passwords.
+Exportar senhas	Export passwords
+Senhas do Akauan 	Akauan passwords 
+Senhas exportadas.\n\nAtenção: o arquivo não é protegido. Guarde num lugar seguro (um pendrive, 	Passwords exported.\n\nWarning: the file is not protected. Keep it somewhere safe (a USB drive, 
+por exemplo) ou importe num gerenciador de senhas e apague-o depois.	for example) or import it into a password manager and delete it afterwards.
+Não deu para exportar: 	Couldn't export: 
+telefone 	phone 
+e-mail 	email 
+chave aleatória	random key
+cobrança gerada por 	charge generated by 
+chave em formato desconhecido	key in an unknown format
+O código não confere com o próprio verificador: foi alterado ou copiado pela metade. Não pague com ele.	The code doesn't match its own check digits: it was altered or copied only in part. Don't pay with it.
+A chave é um CPF: quem recebe é uma pessoa, não uma empresa. Loja de verdade costuma receber por CNPJ ou por cobrança gerada pelo banco.	The key is a CPF (personal ID): the recipient is a person, not a company. Real stores usually receive through a CNPJ (company ID) or a charge generated by the bank.
+telefone	phone number
+A chave é um 	The key is a 
+e-mail	email address
+, comum em conta pessoal. Numa compra em loja, desconfie.	, common for personal accounts. For a store purchase, be suspicious.
+A moeda do código não é o real (código 	The code's currency is not the Brazilian real (code 
+): o valor mostrado em R$ pode não ser o cobrado.	): the amount shown in R$ may not be what is charged.
+O país do recebedor no código não é o Brasil (	The recipient's country in the code is not Brazil (
+⚠ Atenção neste Pix: 	⚠ Watch out with this Pix: 
+valor a digitar	amount to be typed
+ para "	 to "
+. Confira o nome no app do banco antes de confirmar.	. Check the name in your bank app before confirming.
+ATENÇÃO	WARNING
+O que está escrito no código Pix	What the Pix code says
+ mostrado por 	 shown by 
+Valor: 	Amount: 
+não definido (quem paga digita)	not set (the payer types it)
+Recebedor informado: 	Stated recipient: 
+(em branco)	(blank)
+Chave: 	Key: 
+Cobrança gerada por: 	Charge generated by: 
+Identificador: 	Identifier: 
+Verificador do código: 	Code check: 
+confere	matches
+NÃO confere	does NOT match
+O nome dentro do código é escrito por quem o gerou. Quem mostra o nome de verdade é o aplicativo do seu banco, 	The name inside the code is written by whoever generated it. The real name is shown by your bank app 
+na tela de confirmar: se for diferente do que você espera, não confirme.	on the confirmation screen: if it differs from what you expect, don't confirm.
+banco 	bank 
+prefeitura	city hall
+água e saneamento	water and sanitation
+energia elétrica ou gás	electricity or gas
+telefone e internet	phone and internet
+órgão do governo	government agency
+multa de trânsito	traffic fine
+conta ou carnê	bill or installment
+⚠ Atenção: a linha digitável deste boleto não confere com os próprios verificadores. Pode ter sido alterada: não pague.	⚠ Warning: this boleto's payment line doesn't match its own check digits. It may have been altered: don't pay.
+Boleto do 	Boleto from 
+valor não definido na linha	amount not set in the line
+ · vence em 	 · due 
+. Confira se o banco e o valor são os que você espera.	. Check that the bank and the amount are what you expect.
+• Os dígitos verificadores da linha digitável não conferem. Ela foi alterada ou copiada errado. Não pague com ela: 	• The payment line's check digits don't match. It was altered or copied wrong. Don't pay with it: 
+peça uma segunda via pelo site ou aplicativo oficial de quem cobra.	request a new copy from the biller's official website or app.
+O que está escrito na linha digitável	What the boleto payment line says
+ mostrada por 	 shown by 
+Tipo: conta de consumo ou tributo (	Type: utility bill or tax (
+Banco que emitiu: 	Issuing bank: 
+ (código 	 (code 
+não definido na linha	not set in the line
+Vencimento: 	Due date: 
+Dígitos verificadores: 	Check digits: 
+conferem	match
+NÃO conferem	do NOT match
+A linha digitável não traz o nome de quem recebe. Golpe comum: boleto com o banco ou o valor trocados. Se o banco 	The payment line doesn't include the recipient's name. A common scam: a boleto with the bank or the amount swapped. If the bank 
+acima não é o que a empresa costuma usar, ou o valor é diferente, não pague. O nome do beneficiário aparece no 	above is not the one the company usually uses, or the amount is different, don't pay. The beneficiary's name appears in 
+aplicativo do seu banco antes de confirmar: confira.	your bank app before you confirm: check it.
+Ver detalhes	See details
+Conferir antes de pagar	Check before paying
+página	page
+Dá para marcar texto e escrever neste PDF (depois, também pelo lápis na barra de ferramentas).	You can highlight text and write on this PDF (later, also through the pencil on the toolbar).
+Editar este PDF	Edit this PDF
+Não mostrar mais	Don't show again
+O editor de PDF não está na pasta do Akauan (falta a pasta "pdfjs"). Baixe o Akauan de novo.	The PDF editor is not in Akauan's folder (the "pdfjs" folder is missing). Download Akauan again.
+documento	document
+a página não respondeu	the page didn't respond
+o PDF tem mais de 200 MB	the PDF is larger than 200 MB
+o site recusou (	the site refused (
+o site não devolveu o PDF de novo (alguns sistemas geram o arquivo uma vez só)	the site didn't return the PDF again (some systems generate the file only once)
+Não consegui pegar este PDF para editar: 	I couldn't get this PDF to edit: 
+.\n\nSalve o PDF (botão de salvar do próprio leitor) e 	.\n\nSave the PDF (the viewer's own save button) and 
+abra o arquivo salvo pelo clique direito no botão PDF > "Editar um PDF do computador…".	open the saved file by right-clicking the PDF button > "Edit a PDF from the computer…".
+Editar um PDF	Edit a PDF
+Não deu para abrir o arquivo: 	Couldn't open the file: 
+Você viu este produto por 	You saw this product for 
+ (hoje: 	 (today: 
+Baixou: você viu este produto por 	Price drop: you saw this product for 
+hoje	today
+ontem (	yesterday (
+d 'de' MMM	MMM d
+d 'de' MMM 'de' yyyy	MMM d, yyyy
+Janela anônima: o histórico, os cookies e os logins desta janela somem quando a última janela anônima 	Private window: the history, cookies and logins of this window disappear when the last private window 
+fechar. Downloads e favoritos que você criar continuam salvos.	closes. Downloads and bookmarks you create stay saved.
+Abrir link numa janela anônima	Open link in a private window
+Abrir link na	Open link in
+Algo deu errado no Akauan:\n\n	Something went wrong in Akauan:\n\n
+\n\nOs detalhes foram salvos em:\n	\n\nThe details were saved to:\n
+aguardando teste (motor reaberto)	waiting for the test (engine reopened)
+Não foi possível abrir o motor do navegador.\n\n	Couldn't open the browser engine.\n\n
+ min de leitura	 min read
+ · modo leitura</div>	 · reader mode</div>
+</article><footer>Modo leitura do Akauan · <a href="	</article><footer>Akauan reader mode · <a href="
+">Abrir a página original</a> · F9 volta</footer></main></body></html>	">Open the original page</a> · F9 goes back</footer></main></body></html>
+Configurações do Akauan	Akauan settings
+Geral	General
+Navegador padrão	Default browser
+Buscador da barra de endereço	Address bar search engine
+Mostrar sugestões de pesquisa enquanto digito	Show search suggestions as I type
+O que você digita na barra vai para o buscador a cada letra, como no Edge e no Chrome. 	What you type in the bar goes to the search engine with each letter, as in Edge and Chrome. 
+Endereços de sites (inclusive sistemas internos) nunca são enviados.	Site addresses (including internal systems) are never sent.
+Mostrar a barra de favoritos (Ctrl+Shift+B)	Show the bookmarks bar (Ctrl+Shift+B)
+Normal	Normal
+Média (mais estreitos)	Medium (narrower)
+Estreita (cabem ainda mais)	Narrow (fits even more)
+Só o ícone	Icon only
+Largura dos favoritos na barra:	Width of bookmarks on the bar:
+Ao salvar em PDF, perguntar onde salvar	When saving as PDF, ask where to save
+Desmarcado, o PDF vai direto para 	When unchecked, the PDF goes straight to 
+, com o título da página como nome.	, named after the page title.
+Música na barra de tarefas	Music on the taskbar
+Botões de música (anterior, tocar/pausar, próxima) na miniatura do Akauan na barra de tarefas	Music buttons (previous, play/pause, next) on Akauan's taskbar thumbnail
+Com som tocando numa aba, passe o mouse no ícone do Akauan na barra de tarefas para controlar a música 	With sound playing in a tab, hover over the Akauan icon on the taskbar to control the music 
+sem abrir a janela. O ícone ganha um sinal verde enquanto toca.	without opening the window. The icon gets a green mark while it plays.
+Tradução	Translation
+Oferecer tradução de páginas em outros idiomas (botão na barra de endereço)	Offer to translate pages in other languages (button in the address bar)
+A página abre pelo Google Tradutor (o mesmo do Chrome), já em português; os links clicados lá 	The page opens through Google Translate (the same one as Chrome), already in English; links clicked there 
+continuam traduzidos. O Google vê a página traduzida. Não funciona em páginas que pedem login. 	stay translated. Google sees the translated page. It doesn't work on pages that require a login. 
+Também fica no botão direito da página. Idiomas que abrem traduzidos sozinhos (um código por 	It's also in the page's right-click menu. Languages that open translated automatically (one code per 
+linha: en = inglês, es = espanhol, fr = francês, de = alemão, it = italiano):	line: pt = Portuguese, es = Spanish, fr = French, de = German, it = Italian):
+Compras	Shopping
+Na página de um produto, oferecer "Comparar preço"	On a product page, offer "Compare price"
+Mostrar um aviso acima da página na primeira vez em cada loja	Show a notice above the page the first time on each store
+Lembrar os preços dos produtos que abro e avisar se eu já vi mais barato (fica só neste computador)	Remember the prices of products I open and tell me if I've seen it cheaper (stays on this computer only)
+Apagar os preços anotados	Delete the noted prices
+Apagar todos os preços que o Akauan anotou?	Delete all the prices Akauan has noted?
+Avisar quando a loja foi criada há pouco tempo (menos de 90 dias): golpe comum de loja falsa	Warn when the store was created recently (less than 90 days ago): a common fake-store scam
+Conferir Pix e boleto antes de pagar: mostra quem recebe, o valor, o tipo da chave e o banco	Check Pix and boleto before paying: shows who receives, the amount, the key type and the bank
+Avisar quando o endereço usa o nome de um banco, do gov.br, dos Correios ou de uma loja conhecida sem ser o site oficial	Warn when the address uses the name of a bank, gov.br, Correios or a well-known store without being the official site
+Sites em que você clicou "Confio neste site" (o aviso não aparece neles; apague a linha para voltar a avisar):	Sites where you clicked "I trust this site" (the warning doesn't appear on them; delete the line to be warned again):
+O Akauan consulta a data de registro do site no Registro.br (sites .br) ou no registro oficial da 	Akauan checks the site's registration date at Registro.br (.br sites) or at the official registry for the 
+terminação (.com, .shop...). Só o nome do site é enviado, só em página de produto ou na hora de 	ending (.com, .shop...). Only the site name is sent, only on a product page or at checkout, 
+pagar, e a resposta fica guardada neste computador.	and the answer is kept on this computer.
+Na página de um produto aparece uma etiqueta na barra de 	On a product page, a tag appears in the 
+endereço (e a opção no botão direito). O botão busca o produto na aba de compras do buscador acima, 	address bar (and the option in the right-click menu). The button searches for the product in the shopping tab of the search engine above, 
+numa aba nova: o Akauan não consulta nada sozinho e não tem parceria com nenhum site. 	in a new tab: Akauan doesn't check anything by itself and has no partnership with any site. 
+Lojas onde isso não aparece (uma por linha):	Stores where this doesn't appear (one per line):
+Nos campos de cartão de uma compra, oferecer preencher com um cartão guardado no Akauan	In the card fields of a purchase, offer to fill in with a card saved in Akauan
+Ao digitar um cartão novo numa compra, oferecer guardar no Akauan	When typing a new card in a purchase, offer to save it in Akauan
+O motor do Edge, usado pelo Akauan, não guarda cartões; o Akauan guarda, protegido pela sua conta do 	The Edge engine used by Akauan doesn't store cards; Akauan does, protected by your 
+Windows, e pede o PIN, a digital ou o rosto a cada preenchimento. O código de segurança nunca é 	Windows account, and asks for your PIN, fingerprint or face each time it fills one in. The security code is never 
+guardado. Os cartões ficam em menu (⋯) > Cartões…. Sites onde o Akauan não oferece guardar (um por linha):	stored. Cards are in menu (⋯) > Cards…. Sites where Akauan doesn't offer to save (one per line):
+Ao abrir o Akauan	When Akauan opens
+Continuar de onde parei (as abas da última vez; só carregam quando você clica nelas)	Continue where I left off (last session's tabs; they only load when you click them)
+Página em branco (a abertura mais leve)	Blank page (the lightest start)
+Uma página específica:	A specific page:
+Página de nova aba	New tab page
+Deixe em branco para abrir uma página vazia (a opção mais leve).	Leave blank to open an empty page (the lightest option).
+Senhas e logins	Passwords and logins
+O Akauan oferece salvar a senha quando você entra em um site e preenche sozinho nas próximas vezes. 	Akauan offers to save the password when you sign in to a site and fills it in automatically next time. 
+Os dados ficam no seu computador, na pasta 	The data stays on your computer, in the folder 
+Tornar o 	Make 
+ o navegador padrão	 the default browser
+Tirar o 	Remove 
+ da lista de navegadores do Windows	 from the Windows list of browsers
+ é o navegador padrão: links de outros programas abrem aqui.	 is the default browser: links from other programs open here.
+Links de outros programas (e-mail, WhatsApp, documentos) abrem em outro navegador.	Links from other programs (email, WhatsApp, documents) open in another browser.
+Não deu para registrar o 	Couldn't register 
+ no Windows. Detalhes no registro de erros.	 in Windows. Details in the error log.
+Na janela do Windows que abriu, escolha o 	In the Windows window that opened, choose 
+ em "Navegador da Web" 	 under "Web browser" 
+(no Windows 11, clique em "Definir padrão" no alto da página).	(in Windows 11, click "Set default" at the top of the page).
+Palavras filtradas	Filtered words
+Blocos que contêm estas palavras somem das páginas	Blocks containing these words disappear from pages
+Uma palavra ou expressão por linha. Maiúsculas e acentos não importam.\n	One word or phrase per line. Capital letters and accents don't matter.\n
+Termine com * para pegar também as derivadas: "câncer*" esconde "cancerígeno"; 	End with * to also catch related words: "cancer*" hides "cancerous"; 
+"câncer" sozinho esconde só a palavra exata.	"cancer" alone hides only the exact word.
+Segurança	Security
+Sites protegidos	Protected sites
+Bancos, governo e sistemas sensíveis. Nesses sites o Akauan não interfere em nada: 	Banks, government and sensitive systems. On these sites Akauan doesn't interfere at all: 
+sem bloqueio, sem filtro de palavras, sem pré-busca, sem nenhum script. 	no blocking, no word filter, no prefetch, no script. 
+Vale também para os subdomínios ("gov.br" inclui "sispmgo.pm.go.gov.br"). Um por linha.	Also applies to subdomains ("gov.br" includes "sispmgo.pm.go.gov.br"). One per line.
+Bloquear janelas que o site abre sem você clicar	Block windows that the site opens without you clicking
+Quando algo é bloqueado, aparece um ícone vermelho na barra de endereço para abrir mesmo assim. 	When something is blocked, a red icon appears in the address bar so you can open it anyway. 
+Sites onde pop-ups são sempre permitidos (um por linha):	Sites where pop-ups are always allowed (one per line):
+Bloqueio	Blocking
+Listas de bloqueio	Block lists
+Anúncios (EasyList e AdGuard DNS)	Ads (EasyList and AdGuard DNS)
+Incômodos: avisos de cookies, pop-ups e chats de atendimento	Annoyances: cookie notices, pop-ups and support chats
+Lista regional (português e espanhol)	Regional list (Portuguese and Spanish)
+Sites maliciosos e mineradores de criptomoeda (URLhaus, NoCoin)	Malicious sites and cryptocurrency miners (URLhaus, NoCoin)
+Listas do uBlock Origin: regras extras, consertos rápidos e desbloqueios de sites	uBlock Origin lists: extra rules, quick fixes and site unbreaks
+ domínios bloqueados	 domains blocked
+ · listas de 	 · lists from 
+ · baixando listas…	 · downloading lists…
+. Atualização automática semanal.	. Updated automatically every week.
+Bloquear dentro do motor (mais leve; vale ao reabrir o Akauan)	Block inside the engine (lighter; applies after reopening Akauan)
+O próprio motor bloqueia, sem consultar o Akauan a cada pedido. Se o teste ao abrir falhar, 	The engine itself blocks, without asking Akauan for each request. If the test at start fails, 
+o Akauan volta sozinho ao bloqueio antigo. Desmarque só se algum site se comportar de forma estranha.	Akauan goes back to the old blocking by itself. Uncheck only if some site behaves strangely.
+Limpar links de rastreio (utm_, fbclid, gclid; pula redirecionamentos do Google e do Facebook)	Clean tracking links (utm_, fbclid, gclid; skips Google and Facebook redirects)
+Bloquear anúncios do YouTube (pula ou acelera o que escapar)	Block YouTube ads (skips or speeds up whatever gets through)
+Também no YouTube embutido em outros sites. Se o YouTube mudar algo e um vídeo travar, 	Also on YouTube embedded in other sites. If YouTube changes something and a video gets stuck, 
+desligue o bloqueio só no YouTube pelo escudo da barra.	turn blocking off just on YouTube with the shield in the bar.
+Sites sem bloqueio	Sites without blocking
+Um por linha (ex.: meubanco.com.br). Também dá para alternar pelo escudo na barra.	One per line (e.g. mybank.com). You can also toggle it with the shield in the bar.
+Vídeo	Video
+Impedir vídeos de começarem sozinhos	Stop videos from starting by themselves
+Sites onde vídeos podem tocar sozinhos (um por linha):	Sites where videos can play by themselves (one per line):
+Bloquear AV1 (vídeos vêm em VP9/H.264, decodificados pela placa de vídeo)	Block AV1 (videos come in VP9/H.264, decoded by the graphics card)
+Carregar vídeos e posts embutidos só ao clicar (YouTube, redes sociais, mapas)	Load embedded videos and posts only on click (YouTube, social networks, maps)
+YouTube mais leve: desligar o modo ambiente (o brilho em volta do vídeo) e as animações dos botões	Lighter YouTube: turn off ambient mode (the glow around the video) and button animations
+Controle de velocidade	Speed control
+Em qualquer vídeo: S diminui, D aumenta, R volta ao normal, Z volta 10 s, X avança 10 s. 	In any video: S slows down, D speeds up, R back to normal, Z back 10 s, X forward 10 s. 
+A velocidade fica salva por site.	The speed is saved per site.
+Esquecer velocidades salvas (	Forget saved speeds (
+ sites)	 sites)
+Velocidades serão esquecidas ao salvar	Speeds will be forgotten when you save
+Desempenho	Performance
+Links do mesmo site: baixar ao passar o mouse e montar ao clicar (desligado na bateria)	Links on the same site: download on hover and build on click (off on battery)
+Adiantar a conexão com o site que estou digitando e com os favoritos	Get a head start connecting to the site I'm typing and to bookmarks
+Congelar abas paradas	Freeze idle tabs
+A aba congelada não usa CPU nem placa de vídeo e volta na hora, sem recarregar. 	A frozen tab uses no CPU or graphics card and comes back instantly, without reloading. 
+Abas tocando áudio nunca são congeladas.	Tabs playing audio are never frozen.
+Na tomada, após	Plugged in, after
+minutos	minutes
+Na bateria, após	On battery, after
+Otimizador automático: congelar já as abas escondidas que continuam gastando processador	Automatic optimizer: freeze right away hidden tabs that keep using the processor
+A cada 30 segundos, se houver abas escondidas acordadas, o Akauan mede quanto cada uma gasta. 	Every 30 seconds, if there are hidden tabs awake, Akauan measures how much each one uses. 
+As que passam de 10% de um núcleo (ou de 3% por um minuto) congelam sem esperar o tempo acima. 	Those above 10% of a core (or 3% for a minute) freeze without waiting for the time above. 
+O que ele fez aparece em menu (⋯) > Mais ferramentas > Diagnóstico desta página.	What it did appears in menu (⋯) > More tools > Diagnostics for this page.
+Abertura	Startup
+Inicialização rápida: o Akauan fica pronto, escondido, desde que o Windows liga e depois de fechado	Quick start: Akauan stays ready, hidden, from when Windows starts and after it's closed
+Para o Akauan esperar pronto desde que o Windows liga: ligue-o em Configurações do Windows > Aplicativos > Inicialização	For Akauan to wait ready from when Windows starts: turn it on in Windows Settings > Apps > Startup
+A janela abre quase na hora (uns 0,3 s), mesmo logo depois de ligar o computador ou de fechá-la. 	The window opens almost instantly (about 0.3 s), even right after turning on the computer or closing it. 
+Fechar esconde o Akauan e abre o motor de novo, limpo: abas, cookies de sessão e logins que valem 	Closing hides Akauan and opens the engine again, clean: tabs, session cookies and logins that last 
+até fechar o navegador somem, como num fechamento de verdade. Custo: uns 100 a 150 MB de memória 	until the browser closes are gone, as in a real close. Cost: about 100 to 150 MB of memory 
+enquanto o Akauan espera, e quase nada de CPU. Para encerrar de vez: menu (⋯) > Sair do Akauan.	while Akauan waits, and almost no CPU. To quit for real: menu (⋯) > Quit Akauan.
+Motor (vale ao reabrir o Akauan)	Engine (applies after reopening Akauan)
+Pedir aos sites menos animações	Ask sites for fewer animations
+Rolagem sem animação	Scrolling without animation
+Rasterização zero-copy (desmarque se aparecerem falhas visuais)	Zero-copy rasterization (uncheck if visual glitches appear)
+Imagens animadas (GIF e afins) tocam uma vez só e param	Animated images (GIF and the like) play once and stop
+Esconder a página quando outra janela cobrir o Akauan inteiro (jogo ou vídeo em tela cheia)	Hide the page when another window covers all of Akauan (a game or full-screen video)
+Como ao minimizar: a página para de desenhar e o processador e a placa de vídeo ficam para o que 	As when minimized: the page stops drawing and the processor and graphics card are left for what's 
+está na frente. O som continua. Volta na hora quando o Akauan aparece de novo.	in front. Sound keeps playing. It comes back instantly when Akauan shows up again.
+Desligar o suporte a leitores de tela nas páginas (economiza CPU)	Turn off screen reader support in pages (saves CPU)
+Outros programas (lupa, controle por voz, utilitários que leem a tela) às vezes ligam esse suporte 	Other programs (magnifier, voice control, screen-reading utilities) sometimes turn this support on 
+sem precisar, e o motor passa a gastar CPU montando uma cópia de cada página. Se o Windows 	without needing it, and the engine starts using CPU to build a copy of each page. If Windows 
+informar um leitor de tela ativo (NVDA, JAWS, Narrador) ao abrir o Akauan, o suporte fica ligado 	reports an active screen reader (NVDA, JAWS, Narrator) when Akauan opens, the support stays on 
+sozinho. Os sites e o modo leitura não mudam.	by itself. Sites and reader mode don't change.
+Cache em disco:	Disk cache:
+MB (maior = menos CPU ao revisitar sites; 0 = padrão)	MB (larger = less CPU when revisiting sites; 0 = default)
+Elementos escondidos	Hidden elements
+Elementos que você escondeu com o botão direito ou com "Esconder elemento…".	Elements you hid with the right-click menu or with "Hide element…".
+Mostrar de novo (remover regra)	Show again (remove rule)
+Desfazer a tela dividida (botão direito: mais opções)	Undo split screen (right-click: more options)
+Dividir a tela (botão direito: mais opções)	Split screen (right-click: more options)
+Trocar os lados	Swap sides
+Mostrar ao lado da aba atual	Show next to the current tab
+Dividir a tela com uma aba nova	Split screen with a new tab
+Fechar aba	Close tab
+Abrir link na outra metade da tela	Open link in the other half of the screen
+Abrir link na tela dividida	Open link in split screen
+Esta abertura: janela em 	This start: window in 
+, primeira página carregada em 	, first page loaded in 
+Histórico das aberturas: 	Start history: 
+ontem	yesterday
+há 	
+ dias	 days ago
+ (em 	 (on 
+⚠ Atenção: o site 	⚠ Warning: the site 
+ foi registrado 	 was registered 
+. Lojas criadas há pouco tempo são comuns em golpes: confira o CNPJ e a reputação antes de pagar.	. Stores created recently are common in scams: check the company and its reputation before paying.
+Pesquisar a reputação	Look up its reputation
+ reclame aqui golpe	 scam reviews
+⚠ Este site (	⚠ This site (
+) foi registrado 	) was registered 
+: lojas novas demais são comuns em golpes. 	: very new stores are common in scams. 
+Voltar e avançar	Back and forward
+Recarregar	Reload
+Salvar em PDF	Save as PDF
+Modo leitura	Reader mode
+Tela dividida	Split screen
+Downloads	Downloads
+Barra de endereço com a largura toda	Address bar with full width
+Restaurar a barra como era originalmente	Restore the toolbar to how it was originally
+Mostrar o botão 	Show the button 
+Abrir a pasta de downloads	Open the downloads folder
+Ver os downloads recentes	See recent downloads
+Ocultar os botões voltar e avançar	Hide the back and forward buttons
+Ocultar este botão	Hide this button
+Para mostrar de novo: menu (⋯) > Mostrar botões ocultos	To show it again: menu (⋯) > Show hidden buttons
+Esta página não pode ser traduzida (endereço local ou sem domínio).	This page can't be translated (local address or no domain).
+Traduzindo pelo Google Tradutor…	Translating with Google Translate…
+Sempre traduzir 	Always translate 
+Páginas em 	Pages in 
+ vão abrir traduzidas. Para mudar: Configurações > Geral.	 will open translated. To change it: Settings > General.
+Traduzir para o português pelo Google Tradutor (	Translate into English with Google Translate (
+Comparar preço e procurar cupom	Compare price and look for a coupon
+Traduzir página para o português	Translate page into English
+Nova aba (Ctrl+T)	New tab (Ctrl+T)
+Minimizar	Minimize
+motor (	engine (
+ (pico 	 (peak 
+O 	
+O novo idioma vale ao reabrir o Akauan. Reabrir agora? As abas voltam como estão.	The new language takes effect when Akauan reopens. Reopen now? Tabs come back as they are.
+Conta (	Bill (
+Idioma	Language
+Automático (o idioma do Windows)	Automatic (the Windows language)
+Vale ao reabrir o Akauan.	Takes effect when Akauan reopens.
+ a 	 to 
+Picos (	Peaks (
+ [congelada]	 [frozen]
+ [escondida]	 [hidden]
+  (reabra o Akauan)	  (reopen Akauan)
+Download barrado: "	Download blocked: "
+\nVPN ligada (	\nVPN on (
+Navegador leve para Windows	Lightweight browser for Windows
+Página da web do 	Web page from 
+Leia-me	Read me
+os autores do Akauan	the Akauan authors
