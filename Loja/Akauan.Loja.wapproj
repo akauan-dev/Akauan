@@ -42,6 +42,9 @@
       <SubType>Designer</SubType>
     </AppxManifest>
     <Content Include="Images\*.png" />
+    <!-- Textos do manifesto em português e inglês (o Windows escolhe pelo idioma da pessoa). -->
+    <PRIResource Include="Strings\pt-BR\Resources.resw" />
+    <PRIResource Include="Strings\en-US\Resources.resw" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Akauan.csproj" />

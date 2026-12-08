@@ -1,6 +1,6 @@
 AKAUAN NA MICROSOFT STORE · PASSO A PASSO
 
-O que já está pronto no código (versão 1.5.65)
+O que já está pronto no código (versão 1.5.66)
 - Pasta Loja: o projeto do pacote MSIX (Akauan.Loja.wapproj), o manifesto
   (Package.appxmanifest) e as imagens. Akauan.sln, na pasta de cima, junta o Akauan e o pacote.
   O ícone em alta está em akauan-icone.png (1024 x 1024); as imagens PNG da pasta Images e o
@@ -15,6 +15,9 @@ O que já está pronto no código (versão 1.5.65)
   · não tem o bloqueio próprio de anúncios do YouTube nem as regras próprias da Netflix.
     Ficam as listas gerais (EasyList, AdGuard, uBlock e as demais).
 - Fora da Loja (zip), nada muda.
+- Idiomas (desde a 1.5.66): português e inglês. O manifesto declara pt-BR e en-US, e a descrição e o
+  nome "Página da web" vêm de Strings\pt-BR\Resources.resw e Strings\en-US\Resources.resw (o Windows
+  mostra conforme o idioma da pessoa). A interface do Akauan segue o idioma do Windows.
 
 1. Conta de desenvolvedor (grátis para pessoa física)  [FEITO em 07/12/2026]
    storedeveloper.microsoft.com > "Get started for free" > Individual developer.
@@ -28,7 +31,7 @@ O que já está pronto no código (versão 1.5.65)
    [FEITO em 07/12/2026: "Akauan", Store ID 9MZDKS61C53P. A reserva vale 3 meses: envie o
    primeiro pacote até o início de março de 2027, ou o nome é liberado.]
 
-3. Visual Studio 2022
+3. Visual Studio 2022 ou mais novo (2026 serve)
    No Instalador do Visual Studio: carga "Desenvolvimento para desktop com .NET" e, em
    Componentes individuais, "Ferramentas de empacotamento MSIX" e um "SDK do Windows 11".
    Abra Akauan.sln. Se o projeto Akauan.Loja reclamar da versão do SDK, ajuste
