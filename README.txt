@@ -138,14 +138,6 @@ Only one Akauan: opening it again while it is open (or clicking a link in
 another program) brings up the window that is already open, with the link in a
 new tab.
 
-NETFLIX WITHOUT AD BREAKS
-On the plan with ads, Akauan removes the ad breaks from the response the Netflix
-player receives, and the episode goes straight on; the pause-screen ad also
-disappears. These are the same rules uBlock Origin uses. It goes with the Ads
-category of the block lists. If Netflix changes how it sends ads, the rule needs
-to be updated in a new version of Akauan. Removing ads from the plan with ads
-may go against Netflix's terms of use.
-
 BACKGROUND TASKS WITHOUT PEAKS
 Updating the block lists, reading the history, checking extensions and passwords
 and building the engine rules run in a single queue, one task at a time, with
@@ -239,26 +231,6 @@ CLEAN LINKS AND DEFENSES AGAINST AD BLOCKER DETECTION (ideas from Brave)
   bar), the version without tracking is copied. Copying just part of it changes
   nothing.
 To turn off link cleaning: Settings > Blocking.
-
-YOUTUBE ADS
-YouTube video ads come from the same servers as the videos, so the lists don't
-catch them. Akauan acts inside the page, in three layers:
-- it removes the ads from the video data before the player reads it;
-- it hides the ads on the home page, search, sidebar and Shorts, and the notice
-  "ad blockers violate the Terms" (the video keeps playing);
-- if an ad starts anyway, Akauan presses "Skip" or speeds it up to the maximum,
-  muted, until it ends. Then the sound and the speed you were using come back.
-On accounts without Premium, YouTube sometimes punishes blocking: it holds the
-video a few seconds with a black screen and shows "Experiencing
-interruptions?". That wait comes from YouTube and no blocker avoids it; Akauan
-only hides the notice.
-It also works on YouTube embedded in other sites. Premium subscribers see no
-difference. YouTube changes how it works often to break blockers: if a video
-gets stuck, turn blocking off just on YouTube with the shield on the bar (next
-to the ⋯ menu), or for good in Settings > Blocking > "Block YouTube ads". The
-"Diagnostics for this page" show how many ads were removed, sped up and
-skipped. Blocking ads violates YouTube's terms of use; the official alternative
-is YouTube Premium.
 
 NOTIFICATIONS
 A site that asks to send notifications by itself, when the page opens or

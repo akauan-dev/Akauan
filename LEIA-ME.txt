@@ -132,14 +132,6 @@ antes "Sair do Akauan" (o Windows não deixa substituir um programa que está ro
 Um Akauan só: abrir de novo com ele aberto (ou clicar num link de outro programa)
 traz a janela que já está aberta, com o link numa aba nova.
 
-NETFLIX SEM INTERVALO COMERCIAL
-No plano com anúncios, o Akauan tira os intervalos comerciais da resposta que o player
-da Netflix recebe, e o episódio segue direto; o anúncio da tela de pausa também some.
-São as mesmas regras que o uBlock Origin usa. Vai junto com a categoria Anúncios das
-listas de bloqueio. Se a Netflix mudar o jeito de mandar os anúncios, a regra precisa
-ser atualizada numa versão nova do Akauan. Tirar os anúncios do plano com anúncios
-pode ir contra os termos de uso da Netflix.
-
 TAREFAS DE FUNDO SEM PICO
 Atualizar as listas de bloqueio, ler o histórico, conferir extensões e senhas e
 montar as regras do motor rodam numa fila só, uma tarefa por vez, com a prioridade
@@ -229,26 +221,6 @@ LINKS LIMPOS E DEFESAS CONTRA DETECTOR DE BLOQUEADOR (ideias do Brave)
 - Ao copiar um link (clique direito > Copiar link, ou o endereço inteiro da
   barra), vai a versão sem rastreio. Copiar só um pedaço não muda nada.
 Desligar a limpeza de links: Configurações > Bloqueio.
-
-ANÚNCIOS DO YOUTUBE
-Os anúncios em vídeo do YouTube vêm dos mesmos servidores dos vídeos, por isso as
-listas não os pegam. O Akauan age por dentro da página, em três camadas:
-- tira os anúncios dos dados do vídeo antes de o player lê-los;
-- esconde os anúncios da página inicial, da busca, da coluna lateral e dos Shorts,
-  e o aviso "bloqueadores de anúncios violam os Termos" (o vídeo continua);
-- se um anúncio começar mesmo assim, o Akauan aperta "Pular" ou o acelera ao máximo,
-  sem som, até acabar. Depois volta o som e a velocidade que você usava.
-Em contas sem Premium, o YouTube às vezes pune quem bloqueia: segura o vídeo alguns
-segundos com a tela preta e mostra "Enfrentando interrupções?". Essa espera é do
-YouTube e nenhum bloqueador a evita; o Akauan só esconde o aviso.
-Vale também no YouTube embutido em outros sites. Quem assina o Premium não vê
-diferença. O YouTube muda o funcionamento com frequência para quebrar bloqueadores:
-se algum vídeo travar, desligue o bloqueio só no YouTube pelo escudo da barra
-(ao lado do menu ⋯), ou de vez em Configurações > Bloqueio > "Bloquear anúncios
-do YouTube". O
-"Diagnóstico desta página" mostra quantos anúncios foram tirados, acelerados e
-pulados. Bloquear anúncios viola os termos de uso do YouTube; a alternativa
-oficial é o YouTube Premium.
 
 NOTIFICAÇÕES
 Site que pede para mandar notificações sozinho, ao abrir ou rolar a página,

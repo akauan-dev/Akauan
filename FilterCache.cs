@@ -39,6 +39,7 @@ namespace Pluma
             newest = DateTime.MinValue;
             var sb = new StringBuilder();
             sb.Append("leitor ").Append(ParserVersion).Append('|').Append(Format);
+            if (Packaged.Yes) sb.Append("|loja"); // a versão da Loja lê as listas sem as regras de StoreServices
             foreach (var f in files)
             {
                 sb.Append('|').Append(Path.GetFileName(f)).Append(':');

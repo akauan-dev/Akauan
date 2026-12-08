@@ -2136,7 +2136,7 @@
         ' · motor visível para a página: ' + (window.chrome && window.chrome.webview ? 'SIM' : 'não'),
       'aviso do Google (fc-ab-root): ' + (fc ? 'presente · marcado ' + fc.hasAttribute(HID) + ' · display ' + getComputedStyle(fc).display + ' · style="' + (fc.getAttribute('style') || '') + '"' : 'ausente'),
       'googletag carregado de verdade: ' + !!(window.googletag && window.googletag.apiReady),
-      ...(/(^|\.)(youtube\.com|youtube-nocookie\.com)$/.test(location.hostname) ? ['anúncios do YouTube: ' + (P.yt ?
+      ...(P.yt ? ['anúncios do YouTube: ' + (P.yt ?
         'ligado · tirados dos dados ' + P.yt.pruned + ' · acelerados ' + P.yt.ads + ' · pulados ' + P.yt.skipped +
         ' · avisos removidos ' + P.yt.popups + ' · "Enfrentando interrupções?" escondidos ' + P.yt.toasts +
         (P.yt.toastAt ? ' (em ' + P.yt.toastAt + ')' : '') + ' · procuras ' + P.yt.scans + (P.yt.errors ? ' · erros ' + P.yt.errors : '') : 'DESLIGADO (Configurações ou bloqueio do site)')] : []),

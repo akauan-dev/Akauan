@@ -14,6 +14,7 @@ O que já está pronto no código (versão 1.5.66)
     de Configurações do Akauan mostra um link para lá);
   · não tem o bloqueio próprio de anúncios do YouTube nem as regras próprias da Netflix.
     Ficam as listas gerais (EasyList, AdGuard, uBlock e as demais).
+    Delas, saem as regras feitas para o YouTube e a Netflix (StoreServices, em FilterEngine.cs).
 - Fora da Loja (zip), nada muda.
 - Idiomas (desde a 1.5.66): português e inglês. O manifesto declara pt-BR e en-US, e a descrição e o
   nome "Página da web" vêm de Strings\pt-BR\Resources.resw e Strings\en-US\Resources.resw (o Windows

@@ -71,6 +71,8 @@ namespace Pluma
         public List<string> PopupRules = new List<string>();
         /// <summary>Regras desligadas por "$badfilter" (só durante a interpretação).</summary>
         internal HashSet<string> BadFilters;
+        /// <summary>Lendo uma lista de que as regras dos serviços de StoreServices ficam de fora (só durante a interpretação).</summary>
+        internal bool SkipServices;
 
         volatile UrlMatchers _url;
         internal int UrlBuildStarted;
@@ -140,6 +142,72 @@ namespace Pluma
     }
 
     sealed class UrlMatchers { public UrlMatcher Block, Except, Popup; }
+
+    /// <summary>
+    /// Versão da Loja: as regras que as listas trazem para estes serviços de vídeo (esconder elementos, "+js" e
+    /// endereços) ficam de fora. Continuam valendo neles as listas de rastreadores e de sites perigosos e as regras
+    /// gerais, que não são feitas para um serviço específico. Fora da Loja, nada muda.
+    /// </summary>
+    static class StoreServices
+    {
+        static readonly HashSet<string> Hosts = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "youtube.com", "youtube-nocookie.com", "youtubekids.com", "youtu.be", "youtubei.googleapis.com", "googlevideo.com", "ytimg.com",
+            "netflix.com", "netflix.net", "nflxvideo.net", "nflxext.com", "nflxso.net", "nflximg.com", "nflximg.net",
+        };
+
+        /// <summary>A lista perde as regras desses serviços? (As de rastreadores e de sites perigosos ficam inteiras.)</summary>
+        public static bool AppliesTo(FilterList list) => Packaged.Yes && list.Category != "trackers" && list.Category != "malware";
+
+        /// <summary>"youtube.com", "m.youtube.com" ou "youtube.*".</summary>
+        public static bool Is(string host)
+        {
+            var h = host.EndsWith(".*", StringComparison.Ordinal) ? host.Substring(0, host.Length - 1) + "com" : host;
+            while (true)
+            {
+                if (Hosts.Contains(h)) return true;
+                int dot = h.IndexOf('.');
+                if (dot < 0) return false;
+                h = h.Substring(dot + 1);
+            }
+        }
+
+        static readonly string[] Prefixes = { "||", "|", "*", "https", "http", "://", "." };
+        static readonly char[] HostEnd = { '/', '^', '$', '?', ':', '|' };
+
+        /// <summary>
+        /// A regra de endereço sem esses serviços: a mesma, se não os cita; sem eles em "domain=", se vale também para
+        /// outros sites; null, se é só para eles (ou para o endereço deles, sem dizer em que site). Exceções ("@@") não passam por aqui: só liberam.
+        /// </summary>
+        public static string Trim(string line)
+        {
+            if (line.IndexOf("youtu", StringComparison.OrdinalIgnoreCase) < 0 && line.IndexOf("netflix", StringComparison.OrdinalIgnoreCase) < 0 &&
+                line.IndexOf("nflx", StringComparison.OrdinalIgnoreCase) < 0 && line.IndexOf("googlevideo", StringComparison.OrdinalIgnoreCase) < 0 &&
+                line.IndexOf("ytimg", StringComparison.OrdinalIgnoreCase) < 0) return line;
+            int at = 0;
+            foreach (var x in Prefixes)
+                if (string.CompareOrdinal(line, at, x, 0, x.Length) == 0) at += x.Length;
+            int end = line.IndexOfAny(HostEnd, at);
+            bool own = Is(line.Substring(at, (end < 0 ? line.Length : end) - at).ToLowerInvariant());
+
+            int dollar = line.LastIndexOf('$');
+            if (dollar < 0) return own ? null : line;
+            var opts = line.Substring(dollar + 1).Split(',');
+            for (int i = 0; i < opts.Length; i++)
+            {
+                int eq = opts[i].IndexOf('=');
+                if (eq < 0 || (opts[i].Substring(0, eq) != "domain" && opts[i].Substring(0, eq) != "from")) continue;
+                var all = opts[i].Substring(eq + 1).Split('|');
+                if (all.Any(d => d.Length > 0 && d[0] != '~' && !Is(d.Trim().ToLowerInvariant()))) own = false; // vídeo de propaganda em outro site
+                var keep = all.Where(d => d.StartsWith("~", StringComparison.Ordinal) || !Is(d.Trim().ToLowerInvariant())).ToArray();
+                if (keep.Length == all.Length) continue;
+                // Só sobraram negações ("~site"): sem os sites, a regra passaria a valer para a internet toda.
+                if (keep.All(d => d.StartsWith("~", StringComparison.Ordinal))) return null;
+                opts[i] = opts[i].Substring(0, eq + 1) + string.Join("|", keep);
+            }
+            return own ? null : line.Substring(0, dollar + 1) + string.Join(",", opts);
+        }
+    }
 
     /// <summary>
     /// "!#if condição / !#else / !#endif" das listas do uBlock, avaliados como o uBlock completo num Chromium de
@@ -701,6 +769,7 @@ namespace Pluma
                         var file = files[fi];
                         if (!File.Exists(file)) continue;
                         var dir = enabled[fi].Ubo ? new ListDirectives() : null;
+                        set.SkipServices = StoreServices.AppliesTo(enabled[fi]);
                         using (var r = new StreamReader(file, Encoding.UTF8, false, 1 << 16))
                         {
                             string line;
@@ -714,8 +783,9 @@ namespace Pluma
                         }
                     }
                     // As próprias só sem as listas do uBlock, que já trazem as mesmas regras (e as mantêm em dia).
-                    // Regras próprias para um serviço específico: fora da versão da Loja, que fica só com as listas
-                    // gerais mantidas pela comunidade (as do uBlock já trazem o equivalente).
+                    // Regras próprias para um serviço específico: fora da versão da Loja (e as equivalentes das listas
+                    // também: ver StoreServices).
+                    set.SkipServices = false;
                     if (cfg.ListAds && !cfg.ListUBlock && !Packaged.Yes) foreach (var line in OwnRules) ParseLine(line, set);
                     // "$badfilter": a lista desliga uma regra de outra lista.
                     if (set.BadFilters != null)
@@ -807,7 +877,8 @@ namespace Pluma
             if (line.StartsWith("0.0.0.0 ", StringComparison.Ordinal) || line.StartsWith("127.0.0.1 ", StringComparison.Ordinal))
             {
                 var parts = line.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
-                if (parts.Length >= 2 && IsDomain(parts[1]) && parts[1] != "localhost") set.Blocked.Add(parts[1].ToLowerInvariant());
+                if (parts.Length >= 2 && IsDomain(parts[1]) && parts[1] != "localhost" &&
+                    !(set.SkipServices && StoreServices.Is(parts[1].ToLowerInvariant()))) set.Blocked.Add(parts[1].ToLowerInvariant());
                 return;
             }
 
@@ -821,7 +892,14 @@ namespace Pluma
                     // Em qualquer posição ("$badfilter,third-party"): a regra desligada é a mesma sem essa opção.
                     var others = bopts.Where(o => o != "badfilter").ToArray();
                     var orig = line.Substring(0, dl) + (others.Length > 0 ? "$" + string.Join(",", others) : "");
-                    if (orig.Length > 0) (set.BadFilters ?? (set.BadFilters = new HashSet<string>(StringComparer.Ordinal))).Add(orig);
+                    if (orig.Length > 0)
+                    {
+                        if (set.BadFilters == null) set.BadFilters = new HashSet<string>(StringComparer.Ordinal);
+                        set.BadFilters.Add(orig);
+                        // Versão da Loja: a regra desligada pode ter sido guardada sem os serviços de StoreServices.
+                        var trimmed = Packaged.Yes ? StoreServices.Trim(orig) : null;
+                        if (trimmed != null) set.BadFilters.Add(trimmed);
+                    }
                     return;
                 }
             }
@@ -829,6 +907,11 @@ namespace Pluma
             string full = line;
             bool exception = line.StartsWith("@@", StringComparison.Ordinal);
             if (exception) line = line.Substring(2);
+            else if (set.SkipServices)
+            {
+                full = line = StoreServices.Trim(line);
+                if (line == null) return;
+            }
             int caret = line.StartsWith("||", StringComparison.Ordinal) ? line.IndexOf('^') : -1;
             var dom = caret >= 3 ? line.Substring(2, caret - 2).ToLowerInvariant() : "";
             if (caret < 3 || !IsDomain(dom)) { AddUrlRule(full, set); return; } // regra com caminho ou curinga
@@ -934,7 +1017,7 @@ namespace Pluma
             foreach (var d0 in domains.Split(','))
             {
                 var d = d0.Trim().ToLowerInvariant();
-                if (d.Length == 0 || d[0] == '~' || d.IndexOf('/') >= 0) continue;
+                if (d.Length == 0 || d[0] == '~' || d.IndexOf('/') >= 0 || (set.SkipServices && StoreServices.Is(d))) continue;
                 if (!set.Cosmetic.TryGetValue(d, out var list)) set.Cosmetic[d] = list = new List<string>();
                 if (list.Count < 2000 && !list.Contains(sel)) list.Add(sel);
             }
@@ -947,7 +1030,7 @@ namespace Pluma
             foreach (var d0 in domains.Split(','))
             {
                 var d = d0.Trim().ToLowerInvariant();
-                if (d.Length == 0 || d[0] == '~' || d.IndexOf('/') >= 0) continue;
+                if (d.Length == 0 || d[0] == '~' || d.IndexOf('/') >= 0 || (set.SkipServices && StoreServices.Is(d))) continue;
                 if (!set.Scriptlets.TryGetValue(d, out var list)) set.Scriptlets[d] = list = new List<string>();
                 if (list.Count < 100 && !list.Contains(sel)) list.Add(sel);
             }
