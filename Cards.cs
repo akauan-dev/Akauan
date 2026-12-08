@@ -150,7 +150,7 @@ namespace Pluma
         public static string BrandOf(string number)
         {
             var n = Digits(number);
-            if (n.Length < 4) return "Cartão";
+            if (n.Length < 4) return L.T("Cartão");
             // Elo e Hipercard antes dos outros: alguns começam igual a Visa/Mastercard/Discover.
             string[] elo = { "401178", "401179", "431274", "438935", "451416", "457393", "457631", "457632", "504175", "627780", "636297", "636368" };
             if (n.Length >= 6 && (elo.Contains(n.Substring(0, 6)) || StartsIn(n, 6, 506699, 506778) || StartsIn(n, 6, 509000, 509999) ||
@@ -165,7 +165,7 @@ namespace Pluma
             if (StartsIn(n, 2, 36, 36) || StartsIn(n, 3, 300, 305) || StartsIn(n, 2, 38, 39)) return "Diners";
             if (n.StartsWith("6011") || n.StartsWith("65") || StartsIn(n, 3, 644, 649)) return "Discover";
             if (StartsIn(n, 4, 3528, 3589)) return "JCB";
-            return "Cartão";
+            return L.T("Cartão");
         }
     }
 }

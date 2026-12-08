@@ -147,7 +147,7 @@ namespace Pluma
                     _pendingExtensionsDone = false;
                     _listsGate = null;
                     ResetAltEngines();
-                    _engine.Deactivate("aguardando teste (motor reaberto)");
+                    _engine.Deactivate(L.T("aguardando teste (motor reaberto)"));
                     _engine.RuntimeVersion = env.BrowserVersionString;
                     fresh.TrySetResult(env);
                     WatchEngineUpdates();
@@ -241,7 +241,7 @@ namespace Pluma
             catch (Exception ex)
             {
                 Log.Write("Reabrir o motor: " + ex);
-                MessageBox.Show(this, "Não foi possível abrir o motor do navegador.\n\n" + ex.Message, "Akauan", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(this, L.T("Não foi possível abrir o motor do navegador.\n\n") + ex.Message, L.T("Akauan"), MessageBoxButtons.OK, MessageBoxIcon.Error);
                 _exitRequested = true;
                 Close();
                 return;

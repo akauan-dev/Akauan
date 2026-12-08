@@ -385,12 +385,12 @@ namespace Pluma
             Box.BorderStyle = BorderStyle.None;
             Box.Font = Fonts.Get("Segoe UI", 11f);
             // Tudo precisa existir antes: adicionar controles já dispara o cálculo de layout.
-            Star = new IconButton(Glyph.Star, "Adicionar aos favoritos (Ctrl+D)", tip);
-            Popup = new IconButton(Glyph.Popup, "Pop-up bloqueado", tip) { Visible = false };
-            Shop = new IconButton(Glyph.Tag, "Comparar preço e procurar cupom", tip) { Visible = false };
+            Star = new IconButton(Glyph.Star, L.T("Adicionar aos favoritos (Ctrl+D)"), tip);
+            Popup = new IconButton(Glyph.Popup, L.T("Pop-up bloqueado"), tip) { Visible = false };
+            Shop = new IconButton(Glyph.Tag, L.T("Comparar preço e procurar cupom"), tip) { Visible = false };
             Controls.Add(Chip);
             Controls.Add(Shop);
-            Translate = new IconButton(Glyph.Globe, "Traduzir página para o português", tip) { Visible = false };
+            Translate = new IconButton(Glyph.Globe, L.T("Traduzir página para o português"), tip) { Visible = false };
             Controls.Add(Translate);
             Controls.Add(Box);
             Controls.Add(Popup);
@@ -841,7 +841,7 @@ namespace Pluma
                 if (hmin != _hoverMin) Invalidate(CaptionRect(0));
                 if (hwc != _hoverWinClose) Invalidate(CaptionRect(2));
                 _hoverIndex = h; _hoverClose = hc; _hoverPlus = hp; _hoverMin = hmin; _hoverWinClose = hwc;
-                var tip = h >= 0 ? Tabs[h].DisplayTitle : hp ? "Nova aba (Ctrl+T)" : hmin ? "Minimizar" : hwc ? "Fechar" : null;
+                var tip = h >= 0 ? Tabs[h].DisplayTitle : hp ? L.T("Nova aba (Ctrl+T)") : hmin ? L.T("Minimizar") : hwc ? L.T("Fechar") : null;
                 if (tip != _tipText) { _tipText = tip; _tip.SetToolTip(this, tip); }
             }
             base.OnMouseMove(e);

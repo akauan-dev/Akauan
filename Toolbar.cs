@@ -31,13 +31,13 @@ namespace Pluma
         {
             switch (key)
             {
-                case "nav": return "Voltar e avançar";
-                case "recarregar": return "Recarregar";
-                case "pdf": return "Salvar em PDF";
-                case "leitura": return "Modo leitura";
-                case "dividir": return "Tela dividida";
-                case "downloads": return "Downloads";
-                case "bloqueio": return "Bloqueio de anúncios";
+                case "nav": return L.T("Voltar e avançar");
+                case "recarregar": return L.T("Recarregar");
+                case "pdf": return L.T("Salvar em PDF");
+                case "leitura": return L.T("Modo leitura");
+                case "dividir": return L.T("Tela dividida");
+                case "downloads": return L.T("Downloads");
+                case "bloqueio": return L.T("Bloqueio de anúncios");
             }
             return key;
         }
@@ -186,14 +186,14 @@ namespace Pluma
             {
                 if (e.Button != MouseButtons.Right) return;
                 var m = new ContextMenuStrip { ShowImageMargin = false, Renderer = _menuRenderer };
-                var w = new ToolStripMenuItem("Barra de endereço com a largura toda") { ForeColor = _theme.Text, Enabled = _cfg.AddressWidth > 0 };
+                var w = new ToolStripMenuItem(L.T("Barra de endereço com a largura toda")) { ForeColor = _theme.Text, Enabled = _cfg.AddressWidth > 0 };
                 w.Click += (a, b) => FullWidthAddress();
-                var r = new ToolStripMenuItem("Restaurar a barra como era originalmente") { ForeColor = _theme.Text };
+                var r = new ToolStripMenuItem(L.T("Restaurar a barra como era originalmente")) { ForeColor = _theme.Text };
                 r.Click += (a, b) => ResetToolbar();
                 foreach (var k in Hideable.Where(IsHidden))
                 {
                     var key = k;
-                    var sh = new ToolStripMenuItem("Mostrar o botão " + ItemName(key)) { ForeColor = _theme.Text };
+                    var sh = new ToolStripMenuItem(L.T("Mostrar o botão ") + ItemName(key)) { ForeColor = _theme.Text };
                     sh.Click += (a, b) => ShowHiddenItem(key);
                     m.Items.Add(sh);
                 }
@@ -222,25 +222,25 @@ namespace Pluma
             }
             if (key == "dividir" && InSplit)
             {
-                Add("Trocar os lados", SwapSides);
-                Add("Desfazer a tela dividida", Unsplit);
+                Add(L.T("Trocar os lados"), SwapSides);
+                Add(L.T("Desfazer a tela dividida"), Unsplit);
             }
             else if (key == "dividir" && _active != null && !IsPaired(_active))
-                Add("Dividir a tela com uma aba nova", () => _ = SplitNew());
+                Add(L.T("Dividir a tela com uma aba nova"), () => _ = SplitNew());
             if (key == "pdf")
             {
-                if (_active != null && _active.IsPdf) Add("Editar este PDF", () => _ = EditPdfOfTab(_active));
-                else if (_active != null && !_pdf.Inactive) Add("Salvar a página em PDF", () => _ = SavePdf(_active));
-                Add("Editar um PDF do computador…", EditPdfFromDisk);
+                if (_active != null && _active.IsPdf) Add(L.T("Editar este PDF"), () => _ = EditPdfOfTab(_active));
+                else if (_active != null && !_pdf.Inactive) Add(L.T("Salvar a página em PDF"), () => _ = SavePdf(_active));
+                Add(L.T("Editar um PDF do computador…"), EditPdfFromDisk);
             }
             if (key == "downloads")
             {
-                Add("Abrir a pasta de downloads", OpenDownloadsFolder);
-                Add("Ver os downloads recentes", () => { try { _active?.View?.CoreWebView2?.OpenDefaultDownloadDialog(); } catch { } });
+                Add(L.T("Abrir a pasta de downloads"), OpenDownloadsFolder);
+                Add(L.T("Ver os downloads recentes"), () => { try { _active?.View?.CoreWebView2?.OpenDefaultDownloadDialog(); } catch { } });
             }
             if (m.Items.Count > 0) m.Items.Add(new ToolStripSeparator());
-            Add(key == "nav" ? "Ocultar os botões voltar e avançar" : "Ocultar este botão", () => HideItem(key));
-            m.Items.Add(new ToolStripMenuItem("Para mostrar de novo: menu (⋯) > Mostrar botões ocultos") { Enabled = false });
+            Add(key == "nav" ? L.T("Ocultar os botões voltar e avançar") : L.T("Ocultar este botão"), () => HideItem(key));
+            m.Items.Add(new ToolStripMenuItem(L.T("Para mostrar de novo: menu (⋯) > Mostrar botões ocultos")) { Enabled = false });
             m.Closed += (s, e) => BeginInvoke((Action)m.Dispose);
             m.Show(anchorCtl, new Point(0, anchorCtl.Height + Dpi.S(this, 2)));
         }

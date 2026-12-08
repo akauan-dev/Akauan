@@ -263,7 +263,7 @@ namespace Pluma
             if (row.Empty) { text = "(vazia)"; color = _theme.SubText; }
             else if (row.Node.IsFolder)
             {
-                text = string.IsNullOrWhiteSpace(row.Node.Title) ? "(pasta)" : row.Node.Title;
+                text = string.IsNullOrWhiteSpace(row.Node.Title) ? L.T("(pasta)") : row.Node.Title;
                 TextRenderer.DrawText(g, "", icons, ir, _theme.Dark ? Color.FromArgb(0xe8, 0xc4, 0x6a) : Color.FromArgb(0xc9, 0x9a, 0x2e),
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
                 TextRenderer.DrawText(g, "", icons, new Rectangle(r.Right - Dpi.S(this, 26), r.Y, Dpi.S(this, 20), r.Height), _theme.SubText,

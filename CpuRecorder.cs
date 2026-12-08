@@ -68,18 +68,18 @@ namespace Pluma
                         switch (info.ProcessInfo.Kind)
                         {
                             case CoreWebView2ProcessKind.Renderer:
-                                name = pages.TryGetValue(pid, out var p) ? "página " + p : "página sem aba (quadro de outro site, extensão ou pré-carga)";
+                                name = pages.TryGetValue(pid, out var p) ? L.T("página ") + p : L.T("página sem aba (quadro de outro site, extensão ou pré-carga)");
                                 break;
-                            case CoreWebView2ProcessKind.Gpu: name = "placa de vídeo (desenho das páginas e vídeo)"; break;
-                            case CoreWebView2ProcessKind.Browser: name = "motor (processo principal)"; break;
-                            case CoreWebView2ProcessKind.Utility: name = "serviço do motor (rede, áudio ou armazenamento)"; break;
-                            default: name = "motor (" + info.ProcessInfo.Kind + ")"; break;
+                            case CoreWebView2ProcessKind.Gpu: name = L.T("placa de vídeo (desenho das páginas e vídeo)"); break;
+                            case CoreWebView2ProcessKind.Browser: name = L.T("motor (processo principal)"); break;
+                            case CoreWebView2ProcessKind.Utility: name = L.T("serviço do motor (rede, áudio ou armazenamento)"); break;
+                            default: name = L.T("motor (") + info.ProcessInfo.Kind + ")"; break;
                         }
                         now[pid] = name;
                     }
                     catch { }
                 }
-                now[System.Diagnostics.Process.GetCurrentProcess().Id] = "o próprio Akauan (janela, abas, bloqueio)";
+                now[System.Diagnostics.Process.GetCurrentProcess().Id] = L.T("o próprio Akauan (janela, abas, bloqueio)");
 
                 long tick = System.Diagnostics.Stopwatch.GetTimestamp();
                 double wallMs = _lastTick == 0 ? 0 : (tick - _lastTick) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
@@ -140,21 +140,21 @@ namespace Pluma
         {
             var sb = new StringBuilder();
             var list = _samples;
-            sb.AppendLine("Gravação de picos de processador · " + Channel.Name + " " + Application.ProductVersion);
-            if (list.Count < 3) { sb.AppendLine("Gravação curta demais (menos de 15 segundos): não há o que mostrar."); return sb.ToString(); }
+            sb.AppendLine(L.T("Gravação de picos de processador · ") + Channel.Name + " " + Application.ProductVersion);
+            if (list.Count < 3) { sb.AppendLine(L.T("Gravação curta demais (menos de 15 segundos): não há o que mostrar.")); return sb.ToString(); }
             var totals = list.Select(x => x.Pluma).OrderBy(x => x).ToList();
             double median = totals[totals.Count / 2], max = totals[totals.Count - 1], avg = totals.Average();
-            sb.AppendLine("De " + list[0].At.ToString("HH:mm:ss") + " a " + list[list.Count - 1].At.ToString("HH:mm:ss") + " · " + list.Count +
-                          " leituras, uma a cada " + Seconds + " s · " + Environment.ProcessorCount + " núcleos");
-            sb.AppendLine("Porcentagens do processador inteiro, como no Gerenciador de Tarefas do Windows.");
-            sb.AppendLine("Akauan (todos os processos): média " + F(avg) + " · o mais comum " + F(median) + " · máximo " + F(max));
-            sb.AppendLine("Windows inteiro (com o Akauan): média " + F(list.Average(x => x.System)) + " · máximo " + F(list.Max(x => x.System)));
+            sb.AppendLine(L.T("De ") + list[0].At.ToString("HH:mm:ss") + L.T(" a ") + list[list.Count - 1].At.ToString("HH:mm:ss") + " · " + list.Count +
+                          L.T(" leituras, uma a cada ") + Seconds + " s · " + Environment.ProcessorCount + L.T(" núcleos"));
+            sb.AppendLine(L.T("Porcentagens do processador inteiro, como no Gerenciador de Tarefas do Windows."));
+            sb.AppendLine(L.T("Akauan (todos os processos): média ") + F(avg) + L.T(" · o mais comum ") + F(median) + L.T(" · máximo ") + F(max));
+            sb.AppendLine(L.T("Windows inteiro (com o Akauan): média ") + F(list.Average(x => x.System)) + L.T(" · máximo ") + F(list.Max(x => x.System)));
             sb.AppendLine();
-            sb.AppendLine("Quem mais gastou, na média da gravação:");
+            sb.AppendLine(L.T("Quem mais gastou, na média da gravação:"));
             foreach (var g in list.SelectMany(x => x.Parts).GroupBy(p => p.Name)
                                   .Select(g => new { g.Key, Avg = g.Sum(p => p.Percent) / list.Count, Max = g.Max(p => p.Percent) })
                                   .OrderByDescending(g => g.Avg).Take(8))
-                sb.AppendLine("  " + F(g.Avg).PadLeft(6) + " (pico " + F(g.Max) + ")  " + g.Key);
+                sb.AppendLine("  " + F(g.Avg).PadLeft(6) + L.T(" (pico ") + F(g.Max) + ")  " + g.Key);
             sb.AppendLine();
 
             // Pico: bem acima do normal desta gravação (o dobro do mais comum e pelo menos 3 pontos a mais).
@@ -162,23 +162,23 @@ namespace Pluma
             var peaks = list.Where(x => x.Pluma >= limit).ToList();
             if (peaks.Count == 0)
             {
-                sb.AppendLine("Nenhum pico: o gasto do Akauan ficou perto de " + F(median) + " o tempo todo.");
+                sb.AppendLine(L.T("Nenhum pico: o gasto do Akauan ficou perto de ") + F(median) + L.T(" o tempo todo."));
                 var sys = list.Where(x => x.System >= Math.Max(25, x.Pluma * 3)).ToList();
                 if (sys.Count > 0)
-                    sb.AppendLine("Mas o Windows inteiro passou de 25% em " + sys.Count + " leituras com o Akauan quieto: o pico vem de outro programa.");
+                    sb.AppendLine(L.T("Mas o Windows inteiro passou de 25% em ") + sys.Count + L.T(" leituras com o Akauan quieto: o pico vem de outro programa."));
                 return sb.ToString();
             }
-            sb.AppendLine("Picos (" + peaks.Count + " de " + list.Count + " leituras acima de " + F(limit) + "):");
+            sb.AppendLine(L.T("Picos (") + peaks.Count + L.T(" de ") + list.Count + L.T(" leituras acima de ") + F(limit) + "):");
             foreach (var x in peaks.OrderByDescending(p => p.Pluma).Take(20).OrderBy(p => p.At))
             {
                 sb.AppendLine(x.At.ToString("HH:mm:ss") + "  Akauan " + F(x.Pluma) + " · Windows " + F(x.System) +
-                              " · " + (x.IdleSeconds >= Seconds ? "você parado há " + x.IdleSeconds + " s" : "você mexendo") +
-                              (x.Active.Length > 0 ? " · na tela: " + x.Active : ""));
+                              " · " + (x.IdleSeconds >= Seconds ? L.T("você parado há ") + x.IdleSeconds + " s" : L.T("você mexendo")) +
+                              (x.Active.Length > 0 ? L.T(" · na tela: ") + x.Active : ""));
                 foreach (var p in x.Parts.Take(4)) sb.AppendLine("      " + F(p.Percent).PadLeft(6) + "  " + p.Name);
             }
             int idlePeaks = peaks.Count(x => x.IdleSeconds >= Seconds);
             sb.AppendLine();
-            sb.AppendLine("Dos " + peaks.Count + " picos, " + idlePeaks + " aconteceram com você parado e " + (peaks.Count - idlePeaks) + " com você mexendo.");
+            sb.AppendLine(L.T("Dos ") + peaks.Count + L.T(" picos, ") + idlePeaks + L.T(" aconteceram com você parado e ") + (peaks.Count - idlePeaks) + L.T(" com você mexendo."));
             return sb.ToString();
         }
 
@@ -244,8 +244,8 @@ namespace Pluma
             root._cpuRecTimer.Start();
             root.CpuRecorderTick(); // a primeira leitura é o ponto de partida
             Log.Write("Gravador de picos: começou");
-            ShowNotice("Gravando o uso do processador por " + CpuRecorder.Minutes + " minutos. Use o Akauan como sempre; o relatório aparece " +
-                       "no fim. Para ver antes: menu (⋯) > Mais ferramentas > Parar a gravação.", 12, ("Entendi", null));
+            ShowNotice(L.T("Gravando o uso do processador por ") + CpuRecorder.Minutes + L.T(" minutos. Use o Akauan como sempre; o relatório aparece ") +
+                       L.T("no fim. Para ver antes: menu (⋯) > Mais ferramentas > Parar a gravação."), 12, (L.T("Entendi"), null));
         }
 
         void CpuRecorderTick()
@@ -256,7 +256,7 @@ namespace Pluma
             var windows = AllWindows().ToList();
             var front = windows.FirstOrDefault(w => w.ContainsFocus) ?? windows.FirstOrDefault(w => w.Visible) ?? this;
             string active = "";
-            try { active = front._active != null ? "\"" + Short(front._active.DisplayTitle) + "\"" + (front._private ? " (anônima)" : "") : ""; } catch { }
+            try { active = front._active != null ? "\"" + Short(front._active.DisplayTitle) + "\"" + (front._private ? L.T(" (anônima)") : "") : ""; } catch { }
             _ = rec.TickAsync(_env, infos =>
             {
                 // De que aba é cada processo de página (o quadro de cima de cada um), em todas as janelas.
@@ -268,8 +268,8 @@ namespace Pluma
                         {
                             var c = t.View?.CoreWebView2;
                             if (c == null) continue;
-                            byFrame[c.FrameId] = "\"" + Short(t.DisplayTitle) + "\"" + (w._private ? " (anônima)" : "") +
-                                                 (w.OnScreen(t) && w.Visible ? "" : c.IsSuspended ? " [congelada]" : " [escondida]");
+                            byFrame[c.FrameId] = "\"" + Short(t.DisplayTitle) + "\"" + (w._private ? L.T(" (anônima)") : "") +
+                                                 (w.OnScreen(t) && w.Visible ? "" : c.IsSuspended ? L.T(" [congelada]") : L.T(" [escondida]"));
                         }
                         catch { }
                     }
@@ -306,8 +306,8 @@ namespace Pluma
             var text = rec.Report();
             Log.Write("Gravador de picos: terminou\r\n" + text);
             var owner = asker != null && !asker.IsDisposed ? asker : AllWindows().FirstOrDefault(w => w.Visible) ?? this;
-            using (var f = new ReportForm("Picos de processador",
-                "Quanto o Akauan e o Windows gastaram de processador durante a gravação, com os picos em destaque.", text, ReportForm.FileNameFor("picos")))
+            using (var f = new ReportForm(L.T("Picos de processador"),
+                L.T("Quanto o Akauan e o Windows gastaram de processador durante a gravação, com os picos em destaque."), text, ReportForm.FileNameFor("picos")))
                 f.ShowDialog(owner.Visible ? (IWin32Window)owner : null);
         }
     }

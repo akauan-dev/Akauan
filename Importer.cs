@@ -72,7 +72,7 @@ namespace Pluma
                 foreach (var d in dirs)
                 {
                     var key = Path.GetFileName(d);
-                    var pname = names.TryGetValue(key, out var n) ? n : (key == "Default" ? "Perfil principal" : key);
+                    var pname = names.TryGetValue(key, out var n) ? n : (key == "Default" ? L.T("Perfil principal") : key);
                     list.Add(new ImportSource { Name = display + " · " + pname, Browser = browser, Kind = "chromium", Dir = d });
                 }
             }
@@ -135,7 +135,7 @@ namespace Pluma
             catch (IOException)
             {
                 Cleanup(tmp);
-                throw new IOException("O " + browser + " está usando os arquivos. Feche o " + browser + " e tente de novo.");
+                throw new IOException(L.T("O ") + browser + L.T(" está usando os arquivos. Feche o ") + browser + L.T(" e tente de novo."));
             }
         }
 
@@ -151,7 +151,7 @@ namespace Pluma
             // Favoritos: arquivo JSON "Bookmarks".
             if (favorites)
             {
-                progress("Lendo favoritos…");
+                progress(L.T("Lendo favoritos…"));
                 try
                 {
                     var file = Path.Combine(src.Dir, "Bookmarks");
@@ -163,13 +163,13 @@ namespace Pluma
                         r.Other = Items(Get(Get(roots, "other"), "children")).Select(ConvertChromium).Where(n => n != null).ToList();
                     }
                 }
-                catch (Exception ex) { r.Problems.Add("Favoritos: " + ex.Message); }
+                catch (Exception ex) { r.Problems.Add(L.T("Favoritos: ") + ex.Message); }
             }
 
             // Histórico: banco SQLite "History".
             if (history)
             {
-                progress("Lendo histórico…");
+                progress(L.T("Lendo histórico…"));
                 var file = Path.Combine(src.Dir, "History");
                 if (File.Exists(file))
                 {
@@ -189,7 +189,7 @@ namespace Pluma
                             }
                         r.History = hist.Merge(items);
                     }
-                    catch (Exception ex) { r.Problems.Add("Histórico: " + ex.Message); }
+                    catch (Exception ex) { r.Problems.Add(L.T("Histórico: ") + ex.Message); }
                     finally { if (tmp != null) Cleanup(tmp); }
                 }
             }
@@ -197,7 +197,7 @@ namespace Pluma
             // Ícones: banco SQLite "Favicons" (só dos sites que estão nos favoritos).
             if (icons)
             {
-                progress("Copiando ícones dos sites…");
+                progress(L.T("Copiando ícones dos sites…"));
                 var file = Path.Combine(src.Dir, "Favicons");
                 var wanted = HostsOf(r.Bar.Concat(r.Other));
                 if (File.Exists(file) && wanted.Count > 0)
@@ -215,7 +215,7 @@ namespace Pluma
                         foreach (var kv in best)
                             if (FaviconCache.Save("https://" + kv.Key + "/", kv.Value.Value)) r.Icons++;
                     }
-                    catch (Exception ex) { r.Problems.Add("Ícones: " + ex.Message); }
+                    catch (Exception ex) { r.Problems.Add(L.T("Ícones: ") + ex.Message); }
                     finally { if (tmp != null) Cleanup(tmp); }
                 }
             }
@@ -263,7 +263,7 @@ namespace Pluma
                 {
                     if (favorites)
                     {
-                        progress("Lendo favoritos…");
+                        progress(L.T("Lendo favoritos…"));
                         var nodes = new Dictionary<long, FavNode>();
                         var parentOf = new Dictionary<long, long>();
                         var order = new List<long>();
@@ -290,12 +290,12 @@ namespace Pluma
                         foreach (var id in order)
                             if (nodes.TryGetValue(parentOf[id], out var p) && p.IsFolder) p.Children.Add(nodes[id]);
                         if (nodes.TryGetValue(toolbar, out var tb)) r.Bar = tb.Children;
-                        if (nodes.TryGetValue(menu, out var mn) && mn.Children.Count > 0) r.Other.Add(Rename(mn, "Menu de favoritos"));
+                        if (nodes.TryGetValue(menu, out var mn) && mn.Children.Count > 0) r.Other.Add(Rename(mn, L.T("Menu de favoritos")));
                         if (nodes.TryGetValue(unfiled, out var un)) r.Other.AddRange(un.Children);
                     }
                     if (history)
                     {
-                        progress("Lendo histórico…");
+                        progress(L.T("Lendo histórico…"));
                         var items = new List<HistEntry>();
                         using (var st = db.Prepare("SELECT url, title, visit_count, typed, last_visit_date FROM moz_places " +
                                                    "WHERE hidden = 0 AND visit_count > 0 ORDER BY last_visit_date DESC LIMIT 100000"))
@@ -318,7 +318,7 @@ namespace Pluma
                 var wanted = HostsOf(r.Bar.Concat(r.Other));
                 if (File.Exists(file) && wanted.Count > 0)
                 {
-                    progress("Copiando ícones dos sites…");
+                    progress(L.T("Copiando ícones dos sites…"));
                     string t2 = null;
                     try
                     {
@@ -332,7 +332,7 @@ namespace Pluma
                         foreach (var kv in best)
                             if (FaviconCache.Save("https://" + kv.Key + "/", kv.Value.Value)) r.Icons++;
                     }
-                    catch (Exception ex) { r.Problems.Add("Ícones: " + ex.Message); }
+                    catch (Exception ex) { r.Problems.Add(L.T("Ícones: ") + ex.Message); }
                     finally { if (t2 != null) Cleanup(t2); }
                 }
             }

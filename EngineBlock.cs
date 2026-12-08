@@ -107,7 +107,7 @@ namespace Pluma
         {
             Active = true;
             PreactivatedStamp = stamp;
-            Status = "ativo (testado na abertura anterior; conferindo de novo)";
+            Status = L.T("ativo (testado na abertura anterior; conferindo de novo)");
         }
 
         public string PreactivatedStamp { get; private set; }
@@ -125,13 +125,13 @@ namespace Pluma
         /// <summary>Começou ativo, a extensão está lá como esperado e o teste é recente: dispensa repetir.</summary>
         public void ConfirmPreactivated()
         {
-            Status = "ativo (testado numa abertura anterior, com estas mesmas regras e esta versão do motor)";
+            Status = L.T("ativo (testado numa abertura anterior, com estas mesmas regras e esta versão do motor)");
         }
 
         /// <summary>O motor está bloqueando (autoteste passou). Enquanto false, vale o bloqueio antigo.</summary>
         public bool Active { get; private set; }
         public bool Installed { get; private set; }
-        public string Status { get; private set; } = "ainda não testado";
+        public string Status { get; private set; } = L.T("ainda não testado");
 
         static readonly string[] AllButPage =
         {
@@ -377,7 +377,7 @@ namespace Pluma
             {
                 Installed = false;
                 Active = false;
-                Status = "não foi possível instalar as regras no motor (" + ex.Message + ")";
+                Status = L.T("não foi possível instalar as regras no motor (") + ex.Message + ")";
                 Log.Write("Bloqueio no motor: " + ex.Message);
                 return true;
             }
@@ -455,7 +455,7 @@ namespace Pluma
         {
             Active = ok;
             PreactivatedStamp = null;
-            Status = ok ? "ativo: o motor bloqueia sozinho, sem consultar o Akauan a cada pedido" : (why ?? "o motor não bloqueou no teste; usando o bloqueio do Akauan");
+            Status = ok ? L.T("ativo: o motor bloqueia sozinho, sem consultar o Akauan a cada pedido") : (why ?? L.T("o motor não bloqueou no teste; usando o bloqueio do Akauan"));
             try
             {
                 if (ok && _installedStamp != null && !string.IsNullOrEmpty(RuntimeVersion)) File.WriteAllText(TestedFile, _installedStamp + "|" + RuntimeVersion);

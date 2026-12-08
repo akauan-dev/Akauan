@@ -85,7 +85,7 @@ namespace Pluma
             int otherW = 0;
             var font = Fonts.Get("Segoe UI", 9f);
             {
-                if (hasOther) otherW = Measure("Outros favoritos", font) + Dpi.S(this, 16 + 6 + 16);
+                if (hasOther) otherW = Measure(L.T("Outros favoritos"), font) + Dpi.S(this, 16 + 6 + 16);
                 int right = Width - Dpi.S(this, 8) - (hasOther ? otherW + Gap : 0);
                 int x = Dpi.S(this, 8);
                 var items = Store.Data.Bar.Children;
@@ -168,7 +168,7 @@ namespace Pluma
                     if (_dragging && _dropFolder == Store.Data.Other) FillDrop(g, _otherRect);
                     else if (_hoverOther && !_dragging) FillHover(g, _otherRect);
                     // Um só, reaproveitado (antes: um novo a cada desenho).
-                    var folder = _otherNode ?? (_otherNode = new FavNode { Title = "Outros favoritos" });
+                    var folder = _otherNode ?? (_otherNode = new FavNode { Title = L.T("Outros favoritos") });
                     folder.Children = Store.Data.Other.Children;
                     DrawItem(g, folder, _otherRect, false, font, icons);
                 }
@@ -193,8 +193,8 @@ namespace Pluma
             }
             if (Store.Data.Bar.Children.Count == 0 && Store.Data.Other.Children.Count == 0)
             {
-                TextRenderer.DrawText(g, "Para salvar um site aqui, clique na estrela da barra de endereço ou tecle Ctrl+D. " +
-                                             "Para trazer os favoritos de outro navegador: menu ⋯ > Importar dados.",
+                TextRenderer.DrawText(g, L.T("Para salvar um site aqui, clique na estrela da barra de endereço ou tecle Ctrl+D. ") +
+                                             L.T("Para trazer os favoritos de outro navegador: menu ⋯ > Importar dados."),
                         font, new Rectangle(Dpi.S(this, 12), 0, Width - Dpi.S(this, 24), Height), Theme.SubText,
                         TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
             }
@@ -479,7 +479,7 @@ namespace Pluma
                     var n = _laid[h].node;
                     tip = n.IsFolder ? n.Title : (string.IsNullOrEmpty(n.Title) ? n.Url : n.Title + "\n" + n.Url);
                 }
-                else if (ho) tip = "Mais favoritos";
+                else if (ho) tip = L.T("Mais favoritos");
                 if (tip != _tipText) { _tipText = tip; _tip.SetToolTip(this, tip); }
             }
             base.OnMouseMove(e);
@@ -620,22 +620,22 @@ namespace Pluma
             {
                 if (!node.IsFolder)
                 {
-                    Add("Abrir em nova aba", () => Open?.Invoke(node.Url, true));
+                    Add(L.T("Abrir em nova aba"), () => Open?.Invoke(node.Url, true));
                     m.Items.Add(new ToolStripSeparator());
                 }
-                Add("Editar…", () => Edit?.Invoke(node));
-                Add("Excluir", () => { Store.Remove(node); Store.Commit(); });
+                Add(L.T("Editar…"), () => Edit?.Invoke(node));
+                Add(L.T("Excluir"), () => { Store.Remove(node); Store.Commit(); });
                 m.Items.Add(new ToolStripSeparator());
-                Add(inList ? "Mover para cima" : "Mover para a esquerda", () => { Store.Shift(node, -1); Store.Commit(); });
-                Add(inList ? "Mover para baixo" : "Mover para a direita", () => { Store.Shift(node, 1); Store.Commit(); });
+                Add(inList ? L.T("Mover para cima") : L.T("Mover para a esquerda"), () => { Store.Shift(node, -1); Store.Commit(); });
+                Add(inList ? L.T("Mover para baixo") : L.T("Mover para a direita"), () => { Store.Shift(node, 1); Store.Commit(); });
                 m.Items.Add(new ToolStripSeparator());
             }
             if (!inList)
             {
-                Add("Adicionar a página atual", () => AddCurrent?.Invoke());
-                Add("Nova pasta…", () => NewFolder?.Invoke());
+                Add(L.T("Adicionar a página atual"), () => AddCurrent?.Invoke());
+                Add(L.T("Nova pasta…"), () => NewFolder?.Invoke());
                 m.Items.Add(new ToolStripSeparator());
-                Add("Ocultar a barra de favoritos (Ctrl+Shift+B)", () => HideBar?.Invoke());
+                Add(L.T("Ocultar a barra de favoritos (Ctrl+Shift+B)"), () => HideBar?.Invoke());
             }
             else if (m.Items.Count > 0 && m.Items[m.Items.Count - 1] is ToolStripSeparator) m.Items.RemoveAt(m.Items.Count - 1);
             m.Show(host, at);

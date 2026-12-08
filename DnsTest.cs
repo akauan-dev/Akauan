@@ -86,15 +86,15 @@ namespace Pluma
         {
             new DnsCandidate { Name = "Cloudflare", Primary = Ip("1.1.1.1"), Secondary = Ip("1.0.0.1") },
             new DnsCandidate { Name = "Google", Primary = Ip("8.8.8.8"), Secondary = Ip("8.8.4.4") },
-            new DnsCandidate { Name = "Quad9", Primary = Ip("9.9.9.9"), Secondary = Ip("149.112.112.112"), Note = "bloqueia sites maliciosos" },
-            new DnsCandidate { Name = "OpenDNS", Primary = Ip("208.67.222.222"), Secondary = Ip("208.67.220.220"), Note = "da Cisco" },
-            new DnsCandidate { Name = "Control D", Primary = Ip("76.76.2.0"), Secondary = Ip("76.76.10.0"), Note = "sem filtro" },
-            new DnsCandidate { Name = "DNS.SB", Primary = Ip("185.222.222.222"), Secondary = Ip("45.11.45.11"), Note = "foco em privacidade" },
-            new DnsCandidate { Name = "AdGuard sem filtro", Primary = Ip("94.140.14.140"), Secondary = Ip("94.140.14.141"), Note = "não bloqueia nada" },
-            new DnsCandidate { Name = "CleanBrowsing", Primary = Ip("185.228.168.9"), Secondary = Ip("185.228.169.9"), Note = "bloqueia sites maliciosos" },
-            new DnsCandidate { Name = "Comodo", Primary = Ip("8.26.56.26"), Secondary = Ip("8.20.247.20"), Note = "bloqueia sites maliciosos" },
+            new DnsCandidate { Name = "Quad9", Primary = Ip("9.9.9.9"), Secondary = Ip("149.112.112.112"), Note = L.T("bloqueia sites maliciosos") },
+            new DnsCandidate { Name = "OpenDNS", Primary = Ip("208.67.222.222"), Secondary = Ip("208.67.220.220"), Note = L.T("da Cisco") },
+            new DnsCandidate { Name = "Control D", Primary = Ip("76.76.2.0"), Secondary = Ip("76.76.10.0"), Note = L.T("sem filtro") },
+            new DnsCandidate { Name = "DNS.SB", Primary = Ip("185.222.222.222"), Secondary = Ip("45.11.45.11"), Note = L.T("foco em privacidade") },
+            new DnsCandidate { Name = L.T("AdGuard sem filtro"), Primary = Ip("94.140.14.140"), Secondary = Ip("94.140.14.141"), Note = L.T("não bloqueia nada") },
+            new DnsCandidate { Name = "CleanBrowsing", Primary = Ip("185.228.168.9"), Secondary = Ip("185.228.169.9"), Note = L.T("bloqueia sites maliciosos") },
+            new DnsCandidate { Name = "Comodo", Primary = Ip("8.26.56.26"), Secondary = Ip("8.20.247.20"), Note = L.T("bloqueia sites maliciosos") },
             new DnsCandidate { Name = "AdGuard", Primary = Ip("94.140.14.14"), Secondary = Ip("94.140.15.15"),
-                               Note = "bloqueia anúncios no PC todo", Recommendable = false },
+                               Note = L.T("bloqueia anúncios no PC todo"), Recommendable = false },
         };
 
         /// <summary>Servidores de DNS que o Windows usa agora (das conexões ativas).</summary>
@@ -273,15 +273,15 @@ namespace Pluma
                 {
                     // Já usa um dos públicos: ele mesmo é o "atual".
                     var same = list.FirstOrDefault(c => sys.Contains(c.Primary) || (c.Secondary != null && sys.Contains(c.Secondary)));
-                    if (same != null) { same.IsCurrent = true; same.Name += " (atual)"; }
+                    if (same != null) { same.IsCurrent = true; same.Name += L.T(" (atual)"); }
                     else
                     {
                         var local = IsPrivate(sys[0]);
                         list.Insert(0, new DnsCandidate
                         {
-                            Name = "Atual" + (local ? " (roteador)" : ""),
+                            Name = L.T("Atual") + (local ? " (roteador)" : ""),
                             Primary = sys[0], Secondary = sys.Count > 1 ? sys[1] : null,
-                            Note = local ? "o roteador repassa ao DNS da operadora" : "",
+                            Note = local ? L.T("o roteador repassa ao DNS da operadora") : "",
                             IsCurrent = true,
                         });
                     }
@@ -291,7 +291,7 @@ namespace Pluma
             rep.Current = list.FirstOrDefault(c => c.IsCurrent);
 
             // 1) Tempo de resposta. Cada DNS em paralelo; dentro de cada um, uma pergunta por vez.
-            progress?.Report("Medindo o tempo de resposta de cada DNS…");
+            progress?.Report(L.T("Medindo o tempo de resposta de cada DNS…"));
             await Task.WhenAll(list.Select(c => Task.Run(async () =>
             {
                 int inARow = 0;
@@ -324,7 +324,7 @@ namespace Pluma
             ct.ThrowIfCancellationRequested();
 
             // 2) Distância até os servidores de conteúdo indicados (cada endereço medido uma vez só).
-            progress?.Report("Medindo a distância até os servidores de vídeo e imagens…");
+            progress?.Report(L.T("Medindo a distância até os servidores de vídeo e imagens…"));
             var ips = list.SelectMany(c => c.Cdn.Values).Distinct().ToList();
             var connect = new Dictionary<IPAddress, double>();
             using (var gate = new SemaphoreSlim(4))
@@ -371,20 +371,20 @@ namespace Pluma
 
             if (cur == null)
             {
-                rep.Verdict = "Não foi possível descobrir o DNS que o computador usa hoje, então não há com o que comparar.";
+                rep.Verdict = L.T("Não foi possível descobrir o DNS que o computador usa hoje, então não há com o que comparar.");
                 return;
             }
             if (best == null)
             {
-                rep.Verdict = cur.Usable ? "Mantenha o DNS atual: nenhum dos outros respondeu de forma confiável daqui."
-                                         : "Nenhum DNS respondeu de forma confiável. Confira a conexão com a internet e teste de novo.";
+                rep.Verdict = cur.Usable ? L.T("Mantenha o DNS atual: nenhum dos outros respondeu de forma confiável daqui.")
+                                         : L.T("Nenhum DNS respondeu de forma confiável. Confira a conexão com a internet e teste de novo.");
                 return;
             }
             if (!cur.Usable)
             {
                 rep.Recommended = best;
-                rep.Verdict = "O DNS atual falhou em " + Pct(cur.FailRate) + " das consultas. Troque para o " + best.Name +
-                              ": respondeu em " + Ms(best.Median) + " sem falhas.";
+                rep.Verdict = L.T("O DNS atual falhou em ") + Pct(cur.FailRate) + L.T(" das consultas. Troque para o ") + best.Name +
+                              L.T(": respondeu em ") + Ms(best.Median) + L.T(" sem falhas.");
                 return;
             }
             Func<DnsCandidate, double> worseOf = c => double.IsNaN(c.CdnMs) || double.IsNaN(cur.CdnMs) ? 0 : c.CdnMs - cur.CdnMs;
@@ -397,16 +397,16 @@ namespace Pluma
             if (gain >= 25 && worse <= 3)
             {
                 rep.Recommended = best;
-                rep.Verdict = "Vale trocar para o " + best.Name + ": responde " + Ms(gain) + " mais rápido que o atual" +
-                              (worse <= -3 ? " e ainda indica servidores de conteúdo mais perto de você." : ", sem afastar os servidores de vídeo.");
+                rep.Verdict = L.T("Vale trocar para o ") + best.Name + L.T(": responde ") + Ms(gain) + L.T(" mais rápido que o atual") +
+                              (worse <= -3 ? L.T(" e ainda indica servidores de conteúdo mais perto de você.") : L.T(", sem afastar os servidores de vídeo."));
                 return;
             }
             if (gain >= 25)
-                rep.Verdict = "Mantenha o DNS atual. O " + best.Name + " responde " + Ms(gain) + " mais rápido, mas manda você para servidores de " +
-                              "vídeo e imagens " + Ms(worse) + " mais longe: o que se ganha na consulta, perde-se em cada vídeo.";
+                rep.Verdict = L.T("Mantenha o DNS atual. O ") + best.Name + L.T(" responde ") + Ms(gain) + L.T(" mais rápido, mas manda você para servidores de ") +
+                              L.T("vídeo e imagens ") + Ms(worse) + L.T(" mais longe: o que se ganha na consulta, perde-se em cada vídeo.");
             else
-                rep.Verdict = "Mantenha o DNS atual: está entre os mais rápidos daqui (" + Ms(cur.Median) + "). Trocar ganharia, no máximo, " +
-                              Ms(Math.Max(0, gain)) + " na primeira visita a cada site.";
+                rep.Verdict = L.T("Mantenha o DNS atual: está entre os mais rápidos daqui (") + Ms(cur.Median) + L.T("). Trocar ganharia, no máximo, ") +
+                              Ms(Math.Max(0, gain)) + L.T(" na primeira visita a cada site.");
         }
 
         internal static string Ms(double v) => double.IsNaN(v) ? "—" : Math.Round(v).ToString("0", CultureInfo.InvariantCulture) + " ms";
@@ -425,7 +425,7 @@ namespace Pluma
 
         public DnsTestForm()
         {
-            Text = "Testar DNS";
+            Text = L.T("Testar DNS");
             Font = new Font("Segoe UI", 9f);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = MinimizeBox = false;
@@ -436,11 +436,11 @@ namespace Pluma
 
             Controls.Add(new Label
             {
-                Text = "Compara o DNS que o computador usa hoje com dez DNS públicos: quanto cada um demora para responder e " +
-                       "quão perto ficam os servidores de vídeo e imagens que ele indica. Leva poucos segundos e não muda nada sozinho.",
+                Text = L.T("Compara o DNS que o computador usa hoje com dez DNS públicos: quanto cada um demora para responder e ") +
+                       L.T("quão perto ficam os servidores de vídeo e imagens que ele indica. Leva poucos segundos e não muda nada sozinho."),
                 Location = new Point(S(14), S(12)), Size = new Size(S(672), S(52)),
             });
-            _run = new Button { Text = "Testar", Location = new Point(S(14), S(70)), Size = new Size(S(100), S(30)) };
+            _run = new Button { Text = L.T("Testar"), Location = new Point(S(14), S(70)), Size = new Size(S(100), S(30)) };
             _run.Click += async (s, e) => await RunAsync();
             Controls.Add(_run);
             _status = new Label { Location = new Point(S(124), S(76)), Size = new Size(S(560), S(20)), ForeColor = SystemColors.GrayText };
@@ -452,11 +452,11 @@ namespace Pluma
                 Location = new Point(S(14), S(110)), Size = new Size(S(672), S(260)),
             };
             _table.Columns.Add("DNS", S(120));
-            _table.Columns.Add("Endereço", S(112));
-            _table.Columns.Add("Resposta", S(72), HorizontalAlignment.Right);
-            _table.Columns.Add("Falhas", S(54), HorizontalAlignment.Right);
-            _table.Columns.Add("Até o vídeo", S(78), HorizontalAlignment.Right);
-            _table.Columns.Add("Observação", S(230));
+            _table.Columns.Add(L.T("Endereço"), S(112));
+            _table.Columns.Add(L.T("Resposta"), S(72), HorizontalAlignment.Right);
+            _table.Columns.Add(L.T("Falhas"), S(54), HorizontalAlignment.Right);
+            _table.Columns.Add(L.T("Até o vídeo"), S(78), HorizontalAlignment.Right);
+            _table.Columns.Add(L.T("Observação"), S(230));
             Controls.Add(_table);
 
             _verdict = new Label { Location = new Point(S(14), S(380)), Size = new Size(S(672), S(88)), Font = new Font("Segoe UI", 9.5f, FontStyle.Bold) };
@@ -467,15 +467,15 @@ namespace Pluma
                 Location = new Point(S(14), S(472)), Size = new Size(S(672), S(118)), BackColor = SystemColors.Window,
             };
             Controls.Add(_how);
-            _copy = new Button { Text = "Copiar endereços", Visible = false, Location = new Point(S(14), S(602)), Size = new Size(S(130), S(30)) };
+            _copy = new Button { Text = L.T("Copiar endereços"), Visible = false, Location = new Point(S(14), S(602)), Size = new Size(S(130), S(30)) };
             _copy.Click += (s, e) =>
             {
                 var r = _report?.Recommended;
                 if (r == null) return;
-                try { Clipboard.SetText(r.Primary + (r.Secondary != null ? "\r\n" + r.Secondary : "")); _status.Text = "Endereços copiados."; } catch { }
+                try { Clipboard.SetText(r.Primary + (r.Secondary != null ? "\r\n" + r.Secondary : "")); _status.Text = L.T("Endereços copiados."); } catch { }
             };
             Controls.Add(_copy);
-            var close = new Button { Text = "Fechar", DialogResult = DialogResult.Cancel, Location = new Point(S(586), S(602)), Size = new Size(S(100), S(30)) };
+            var close = new Button { Text = L.T("Fechar"), DialogResult = DialogResult.Cancel, Location = new Point(S(586), S(602)), Size = new Size(S(100), S(30)) };
             Controls.Add(close);
             CancelButton = close;
             FormClosing += (s, e) => { try { _cts?.Cancel(); } catch { } };
@@ -495,13 +495,13 @@ namespace Pluma
                 _report = await DnsBench.RunAsync(progress, _cts.Token);
                 if (IsDisposed) return;
                 ShowReport(_report);
-                _status.Text = "Teste feito em " + (sw.ElapsedMilliseconds / 1000.0).ToString("0.0", CultureInfo.GetCultureInfo("pt-BR")) + " s.";
+                _status.Text = L.T("Teste feito em ") + (sw.ElapsedMilliseconds / 1000.0).ToString("0.0", L.Culture) + " s.";
             }
             catch (OperationCanceledException) { }
             catch (Exception ex)
             {
                 Log.Write("Teste de DNS: " + ex);
-                if (!IsDisposed) _status.Text = "O teste falhou: " + ex.Message;
+                if (!IsDisposed) _status.Text = L.T("O teste falhou: ") + ex.Message;
             }
             finally { if (!IsDisposed) _run.Enabled = true; }
         }
@@ -513,9 +513,9 @@ namespace Pluma
             {
                 var it = new ListViewItem(c.Name);
                 it.SubItems.Add(c.Primary.ToString());
-                it.SubItems.Add(c.GaveUp || c.Times.Count == 0 ? "não responde" : DnsBench.Ms(c.Median));
+                it.SubItems.Add(c.GaveUp || c.Times.Count == 0 ? L.T("não responde") : DnsBench.Ms(c.Median));
                 it.SubItems.Add(c.Queries == 0 ? "—" : c.Failures + "/" + c.Queries);
-                it.SubItems.Add(c.CdnMs >= DnsBench.TimeoutMs ? "não conecta" : DnsBench.Ms(c.CdnMs));
+                it.SubItems.Add(c.CdnMs >= DnsBench.TimeoutMs ? L.T("não conecta") : DnsBench.Ms(c.CdnMs));
                 it.SubItems.Add(c.Note);
                 if (c == rep.Recommended) it.Font = new Font(_table.Font, FontStyle.Bold);
                 if (c.IsCurrent) it.BackColor = Color.FromArgb(235, 243, 252);
@@ -525,19 +525,19 @@ namespace Pluma
 
             var v = rep.Verdict;
             if (rep.VpnActive)
-                v += "\nVPN ligada (" + rep.VpnName + "): o resultado vale para a VPN. Para decidir sobre a sua internet, teste com ela desligada.";
+                v += L.T("\nVPN ligada (") + rep.VpnName + L.T("): o resultado vale para a VPN. Para decidir sobre a sua internet, teste com ela desligada.");
             _verdict.Text = v;
 
             var r = rep.Recommended;
             if (r != null)
             {
                 _how.Text =
-                    "Como trocar no Windows (vale para o computador todo):\r\n" +
-                    "1. Tecla Windows + R, digite ncpa.cpl e Enter.\r\n" +
-                    "2. Botão direito na conexão que você usa (Wi-Fi ou Ethernet) > Propriedades.\r\n" +
-                    "3. \"Protocolo IP Versão 4 (TCP/IPv4)\" > Propriedades > \"Usar os seguintes endereços de servidor DNS\".\r\n" +
-                    "4. Preferencial: " + r.Primary + (r.Secondary != null ? "    Alternativo: " + r.Secondary : "") + " > OK.\r\n" +
-                    "Para desfazer, volte para \"Obter o endereço dos servidores DNS automaticamente\".";
+                    L.T("Como trocar no Windows (vale para o computador todo):\r\n") +
+                    L.T("1. Tecla Windows + R, digite ncpa.cpl e Enter.\r\n") +
+                    L.T("2. Botão direito na conexão que você usa (Wi-Fi ou Ethernet) > Propriedades.\r\n") +
+                    L.T("3. \"Protocolo IP Versão 4 (TCP/IPv4)\" > Propriedades > \"Usar os seguintes endereços de servidor DNS\".\r\n") +
+                    L.T("4. Preferencial: ") + r.Primary + (r.Secondary != null ? L.T("    Alternativo: ") + r.Secondary : "") + L.T(" > OK.\r\n") +
+                    L.T("Para desfazer, volte para \"Obter o endereço dos servidores DNS automaticamente\".");
                 _how.Visible = _copy.Visible = true;
             }
         }

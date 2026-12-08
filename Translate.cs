@@ -36,12 +36,21 @@ namespace Pluma
             { "id", "indonésio" }, { "vi", "vietnamita" }, { "th", "tailandês" }, { "ca", "catalão" }, { "la", "latim" },
         };
 
-        static string LangName(string code) =>
-            LangNames.TryGetValue(LangBase(code), out var n) ? n : "\"" + code + "\"";
+        static string LangName(string code)
+        {
+            if (!L.Pt)
+            {
+                // Inglês: o nome do idioma que o próprio Windows conhece ("French", "Japanese").
+                try { var c = System.Globalization.CultureInfo.GetCultureInfo(LangBase(code)); if (!string.IsNullOrEmpty(c.EnglishName) && !c.EnglishName.StartsWith("Unknown")) return c.EnglishName; }
+                catch { }
+                return "\"" + code + "\"";
+            }
+            return LangNames.TryGetValue(LangBase(code), out var n) ? n : "\"" + code + "\"";
+        }
 
         /// <summary>Página em outro idioma (pelo que ela declara)?</summary>
         static bool ForeignPage(BrowserTab t) =>
-            t != null && t.PageLang.Length > 0 && t.PageLang != "pt";
+            t != null && t.PageLang.Length > 0 && t.PageLang != L.TranslateTarget;
 
         static bool IsTranslatedUrl(string url) =>
             Url.Host(url ?? "").EndsWith(TranslateSuffix, StringComparison.OrdinalIgnoreCase);
@@ -60,7 +69,7 @@ namespace Pluma
             var enc = host.Replace("-", "--").Replace('.', '-');
             var q = u.Query.Length > 1 ? u.Query + "&" : "?";
             return "https://" + enc + TranslateSuffix + u.AbsolutePath + q +
-                   "_x_tr_sl=auto&_x_tr_tl=pt&_x_tr_hl=pt-BR&_x_tr_pto=wapp" + u.Fragment;
+                   "_x_tr_sl=auto&_x_tr_tl=" + L.TranslateTarget + "&_x_tr_hl=" + (L.Pt ? "pt-BR" : "en") + "&_x_tr_pto=wapp" + u.Fragment;
         }
 
         /// <summary>Volta do endereço do tradutor para o do site.</summary>
@@ -89,17 +98,17 @@ namespace Pluma
                 return;
             }
             var tr = TranslatedUrl(t.Url);
-            if (tr == null) { if (t == _active) ShowNotice("Esta página não pode ser traduzida (endereço local ou sem domínio).", 5); return; }
+            if (tr == null) { if (t == _active) ShowNotice(L.T("Esta página não pode ser traduzida (endereço local ou sem domínio)."), 5); return; }
             var lang = t.PageLang;
             try { core.Navigate(tr); } catch (Exception ex) { Log.Write("Traduzir: " + ex.Message); return; }
             if (t != _active) return;
             var name = lang.Length > 0 ? LangName(lang) : "";
             if (lang.Length > 0 && ForeignPage(t) && !_cfg.AutoTranslateLangs.Contains(lang))
-                ShowNotice("Traduzindo pelo Google Tradutor…", 8, ("Sempre traduzir " + name, () =>
+                ShowNotice(L.T("Traduzindo pelo Google Tradutor…"), 8, (L.T("Sempre traduzir ") + name, () =>
                 {
                     _cfg.AutoTranslateLangs.Add(lang);
                     ScheduleConfigSave();
-                    ShowNotice("Páginas em " + name + " vão abrir traduzidas. Para mudar: Configurações > Geral.", 6);
+                    ShowNotice(L.T("Páginas em ") + name + L.T(" vão abrir traduzidas. Para mudar: Configurações > Geral."), 6);
                 }));
         }
 
@@ -125,7 +134,7 @@ namespace Pluma
             if (_address.Translate.Visible != show) { _address.Translate.Visible = show; _address.PerformLayout(); }
             if (!show) return;
             _address.Translate.GlyphColor = on ? _theme.Accent : (Color?)null;
-            _address.Translate.SetTip(on ? "Mostrar o original" : "Traduzir para o português pelo Google Tradutor (" + LangName(t.PageLang) + ")");
+            _address.Translate.SetTip(on ? L.T("Mostrar o original") : L.T("Traduzir para o português pelo Google Tradutor (") + LangName(t.PageLang) + ")");
             _address.Translate.Invalidate();
         }
     }

@@ -750,8 +750,8 @@ namespace Pluma
                 // As conferidas sem mudança (.meta) ficam para quando alguém pedir a data: 11 leituras a menos na abertura.
                 if (newest > _lastUpdate) _lastUpdate = newest;
                 _metaFiles = files;
-                LastLoadInfo = (fromCache ? "lidas do cache em " : "interpretadas em ") + sw.ElapsedMilliseconds + " ms" +
-                               (set.DomainsLoaded ? "" : "; domínios só quando o bloqueio do Akauan precisar");
+                LastLoadInfo = (fromCache ? L.T("lidas do cache em ") : L.T("interpretadas em ")) + sw.ElapsedMilliseconds + " ms" +
+                               (set.DomainsLoaded ? "" : L.T("; domínios só quando o bloqueio do Akauan precisar"));
                 Startup.Mark("listas " + (fromCache ? "(cache)" : "(texto)"));
                 lock (_cssCache) _cssCache.Clear();
                 _ready.TrySetResult(true);
@@ -1161,7 +1161,7 @@ namespace Pluma
                 if (FindSuffix(StarterSet, reqHost) != null) return true; // a lista fixa vence as exceções (como no motor)
                 var ex = m.Except.Find(url, reqHost, pageHost, type, ref party);
                 if (ex == null) return true;
-                rule = "exceção " + ex.Text;
+                rule = L.T("exceção ") + ex.Text;
                 return false;
             }
             var b = m.Block.Find(url, reqHost, pageHost, type, ref party);
@@ -1191,14 +1191,14 @@ namespace Pluma
             EnsureDomains();
             var set = _set;
             var pa = FindSuffix(set.PageAllowed, pageHost, true);
-            if (pa != null) return "liberado: a página inteira foi liberada por uma regra das listas (" + pa + ")";
+            if (pa != null) return L.T("liberado: a página inteira foi liberada por uma regra das listas (") + pa + ")";
             var st = FindSuffix(StarterSet, reqHost);
-            if (st != null) return "bloqueado (lista fixa do Akauan: " + st + ")";
+            if (st != null) return L.T("bloqueado (lista fixa do Akauan: ") + st + ")";
             var al = FindSuffix(set.Allowed, reqHost);
-            if (al != null) return "LIBERADO por exceção das listas (" + al + ")";
+            if (al != null) return L.T("LIBERADO por exceção das listas (") + al + ")";
             var bl = FindSuffix(set.Blocked, reqHost);
-            if (bl != null) return "bloqueado (" + bl + ")";
-            return "não está nas listas";
+            if (bl != null) return L.T("bloqueado (") + bl + ")";
+            return L.T("não está nas listas");
         }
 
         /// <summary>Situação do site nas listas. Para o diagnóstico.</summary>
@@ -1207,10 +1207,10 @@ namespace Pluma
             var set = _set;
             var parts = new List<string>();
             var pa = FindSuffix(set.PageAllowed, host, true);
-            if (pa != null) parts.Add("página liberada por regra $document (" + pa + ")");
-            if (InSites(set.GenericHideSites, host)) parts.Add("regras genéricas de ocultação desligadas ($generichide)");
-            if (InSites(set.ElemHideSites, host)) parts.Add("todas as regras de ocultação desligadas ($elemhide)");
-            return parts.Count == 0 ? "nenhuma exceção para este site" : string.Join("; ", parts);
+            if (pa != null) parts.Add(L.T("página liberada por regra $document (") + pa + ")");
+            if (InSites(set.GenericHideSites, host)) parts.Add(L.T("regras genéricas de ocultação desligadas ($generichide)"));
+            if (InSites(set.ElemHideSites, host)) parts.Add(L.T("todas as regras de ocultação desligadas ($elemhide)"));
+            return parts.Count == 0 ? L.T("nenhuma exceção para este site") : string.Join("; ", parts);
         }
 
         static bool IsPageAllowed(string host, FilterSet set)

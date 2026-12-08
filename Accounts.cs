@@ -18,7 +18,7 @@ namespace Pluma
     /// </summary>
     partial class MainForm
     {
-        static string AccountName(string id) => id == null ? "Conta principal" : "Conta " + id;
+        static string AccountName(string id) => id == null ? L.T("Conta principal") : L.T("Conta ") + id;
 
         /// <summary>Menu da aba: abrir o mesmo site com outra conta (numa aba ou lado a lado).</summary>
         void AddAccountItems(ContextMenuStrip menu, BrowserTab tab)
@@ -27,7 +27,7 @@ namespace Pluma
             string url = null;
             try { url = tab.ReaderOf ?? tab.View?.CoreWebView2?.Source ?? tab.Url; } catch { url = tab.Url; }
             bool web = Url.IsWeb(url);
-            var sub = new ToolStripMenuItem(web ? "Abrir este site com outra conta" : "Nova aba com outra conta") { ForeColor = _theme.Text };
+            var sub = new ToolStripMenuItem(web ? L.T("Abrir este site com outra conta") : L.T("Nova aba com outra conta")) { ForeColor = _theme.Text };
             void Add(string text, Action a)
             {
                 var it = new ToolStripMenuItem(text) { ForeColor = _theme.Text };
@@ -41,7 +41,7 @@ namespace Pluma
             {
                 var acc = id;
                 Add(AccountName(acc), () => _ = NewTab(web ? url : null, true, tab, acc));
-                if (web) Add(AccountName(acc) + ", lado a lado", async () => { await Activate(tab); await SplitNew(url, acc); });
+                if (web) Add(AccountName(acc) + L.T(", lado a lado"), async () => { await Activate(tab); await SplitNew(url, acc); });
             }
             if (sub.DropDown is ToolStripDropDownMenu dd) { dd.ShowImageMargin = false; dd.Renderer = _menuRenderer; dd.BackColor = _theme.Toolbar; }
             menu.Items.Add(sub);
@@ -147,11 +147,11 @@ namespace Pluma
         {
             var key = AltKey(t);
             if (key == null) return null;
-            if (!_root._engine.Active) return "à espera do perfil principal (" + _root._engine.Status + ")";
-            if (!AltEngines.TryGetValue(key, out var a) || a.Stamp != _root._engine.InstalledStamp) return "ainda não testado neste perfil";
-            return a.Active ? "ativo neste perfil: o motor bloqueia sozinho"
-                 : a.Failed ? "o motor não bloqueia neste perfil; quem bloqueia é o Akauan"
-                 : a.Installed ? "regras instaladas; teste na próxima página" : "ainda não testado neste perfil";
+            if (!_root._engine.Active) return L.T("à espera do perfil principal (") + _root._engine.Status + ")";
+            if (!AltEngines.TryGetValue(key, out var a) || a.Stamp != _root._engine.InstalledStamp) return L.T("ainda não testado neste perfil");
+            return a.Active ? L.T("ativo neste perfil: o motor bloqueia sozinho")
+                 : a.Failed ? L.T("o motor não bloqueia neste perfil; quem bloqueia é o Akauan")
+                 : a.Installed ? L.T("regras instaladas; teste na próxima página") : L.T("ainda não testado neste perfil");
         }
     }
 }

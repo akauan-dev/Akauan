@@ -273,7 +273,7 @@ namespace Pluma
         }
 
         public static string OfficialOf(Brand b) =>
-            b.Official.Length > 0 && b.Official[0].Length > 0 && b.Official[0].IndexOf('.') > 0 ? b.Official[0] : b.Name == "Detran" ? "o site do Detran do seu estado (termina em .gov.br)" : "gov.br";
+            b.Official.Length > 0 && b.Official[0].Length > 0 && b.Official[0].IndexOf('.') > 0 ? b.Official[0] : b.Name == "Detran" ? L.T("o site do Detran do seu estado (termina em .gov.br)") : "gov.br";
     }
 
     partial class MainForm
@@ -322,16 +322,16 @@ namespace Pluma
             var b = hit.Brand;
             string official = Lookalike.OfficialOf(b);
             bool strong = hit.Typo || b.Sensitive || newDays != null;
-            string text = (strong ? "⚠ Atenção: este" : "Este") + " site (" + hit.Domain + ") " +
-                          (hit.Typo ? "imita o nome \"" : "usa o nome \"") + b.Name + "\", mas não é o site oficial (" + official + ")" +
-                          (newDays != null ? " e foi registrado " + AgeText(newDays.Value, created.Value) : "") + ". " +
-                          (strong ? "Não digite senha, CPF nem dados de cartão aqui." : "Se você esperava o site oficial, não digite seus dados aqui.");
+            string text = (strong ? L.T("⚠ Atenção: este") : L.T("Este")) + L.T(" site (") + hit.Domain + ") " +
+                          (hit.Typo ? L.T("imita o nome \"") : L.T("usa o nome \"")) + b.Name + L.T("\", mas não é o site oficial (") + official + ")" +
+                          (newDays != null ? L.T(" e foi registrado ") + AgeText(newDays.Value, created.Value) : "") + ". " +
+                          (strong ? L.T("Não digite senha, CPF nem dados de cartão aqui.") : L.T("Se você esperava o site oficial, não digite seus dados aqui."));
             Log.Write("Endereço parecido com marca conhecida: " + hit.Domain + " (" + b.Name + ")");
             bool link = official.IndexOf(' ') < 0;
             var links = new List<(string, Action)>();
-            if (link) links.Add(("Abrir o site oficial", () => _ = NewTab("https://" + (official.Contains('/') ? official : (official.Split('.').Length == 2 || (official.Split('.').Length == 3 && official.EndsWith(".com.br")) ? "www." : "") + official), true, tab)));
-            links.Add(("Confio neste site", () => { if (!_cfg.LookalikeTrusted.Contains(hit.Domain)) _cfg.LookalikeTrusted.Add(hit.Domain); ScheduleConfigSave(); }));
-            links.Add(("Entendi", null));
+            if (link) links.Add((L.T("Abrir o site oficial"), () => _ = NewTab("https://" + (official.Contains('/') ? official : (official.Split('.').Length == 2 || (official.Split('.').Length == 3 && official.EndsWith(".com.br")) ? "www." : "") + official), true, tab)));
+            links.Add((L.T("Confio neste site"), () => { if (!_cfg.LookalikeTrusted.Contains(hit.Domain)) _cfg.LookalikeTrusted.Add(hit.Domain); ScheduleConfigSave(); }));
+            links.Add((L.T("Entendi"), null));
             ShowNotice(text, 0, links.ToArray());
         }
     }

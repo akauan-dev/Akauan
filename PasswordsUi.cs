@@ -108,7 +108,7 @@ namespace Pluma
         public PasswordsForm(Action<string> openInTab)
         {
             _open = openInTab;
-            Text = "Senhas";
+            Text = L.T("Senhas");
             Font = new Font("Segoe UI", 9f);
             StartPosition = FormStartPosition.CenterParent;
             ShowInTaskbar = false;
@@ -116,7 +116,7 @@ namespace Pluma
             ClientSize = new Size(S(720), S(500));
             MinimumSize = new Size(S(560), S(380));
 
-            var hint = new Label { Text = "Procurar:", AutoSize = true, Location = new Point(S(14), S(17)) };
+            var hint = new Label { Text = L.T("Procurar:"), AutoSize = true, Location = new Point(S(14), S(17)) };
             _search.SetBounds(S(80), S(13), S(300), S(24));
             _search.TextChanged += (s, e) => Fill();
             _status.SetBounds(S(390), S(10), S(316), S(34));
@@ -125,9 +125,9 @@ namespace Pluma
 
             _list.SetBounds(S(14), S(48), S(692), S(390));
             _list.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            _list.Columns.Add("Site", S(230));
-            _list.Columns.Add("Usuário", S(260));
-            _list.Columns.Add("Senha", S(180));
+            _list.Columns.Add(L.T("Site"), S(230));
+            _list.Columns.Add(L.T("Usuário"), S(260));
+            _list.Columns.Add(L.T("Senha"), S(180));
             _list.SelectedIndexChanged += (s, e) => UpdateButtons();
             _list.DoubleClick += async (s, e) => await CopyPassword();
 
@@ -138,12 +138,12 @@ namespace Pluma
                 b.Click += async (s, e) => await a();
                 Controls.Add(b); x += S(w) + S(6);
             }
-            Btn(_show, "Mostrar senhas", 120, ToggleShow);
-            Btn(_copyUser, "Copiar usuário", 110, () => { CopyText(Selected?.User, false); return Task.CompletedTask; });
-            Btn(_copyPass, "Copiar senha", 104, CopyPassword);
-            Btn(_openSite, "Abrir site", 84, () => { var l = Selected; if (l != null) { Close(); _open(l.Origin.Length > 0 ? l.Origin : "https://" + l.Site); } return Task.CompletedTask; });
-            Btn(_delete, "Apagar", 74, DeleteSelected);
-            _export.Text = "Exportar…"; _export.SetBounds(S(606), y, S(100), S(30)); _export.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+            Btn(_show, L.T("Mostrar senhas"), 120, ToggleShow);
+            Btn(_copyUser, L.T("Copiar usuário"), 110, () => { CopyText(Selected?.User, false); return Task.CompletedTask; });
+            Btn(_copyPass, L.T("Copiar senha"), 104, CopyPassword);
+            Btn(_openSite, L.T("Abrir site"), 84, () => { var l = Selected; if (l != null) { Close(); _open(l.Origin.Length > 0 ? l.Origin : "https://" + l.Site); } return Task.CompletedTask; });
+            Btn(_delete, L.T("Apagar"), 74, DeleteSelected);
+            _export.Text = L.T("Exportar…"); _export.SetBounds(S(606), y, S(100), S(30)); _export.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             _export.Click += async (s, e) => await ExportAll();
             Controls.AddRange(new Control[] { hint, _search, _status, _list, _export });
 
@@ -155,7 +155,7 @@ namespace Pluma
             };
             Shown += async (s, e) =>
             {
-                _status.Text = "Lendo as senhas…";
+                _status.Text = L.T("Lendo as senhas…");
                 await Task.Run(() => Passwords.Refresh());
                 _all = Passwords.Logins;
                 UpdateStatus();
@@ -180,13 +180,13 @@ namespace Pluma
             if (fail.HasValue)
             {
                 _status.ForeColor = Color.FromArgb(0xb0, 0x40, 0x00);
-                _status.Text = "O motor mudou a forma de guardar as senhas. Mostrando a cópia do Akauan: senhas salvas depois de " +
-                               fail.Value.ToString("dd/MM/yyyy") + " não aparecem aqui.";
+                _status.Text = L.T("O motor mudou a forma de guardar as senhas. Mostrando a cópia do Akauan: senhas salvas depois de ") +
+                               fail.Value.ToString("d", L.Culture) + L.T(" não aparecem aqui.");
             }
             else
             {
                 _status.ForeColor = SystemColors.GrayText;
-                _status.Text = _all.Count + (_all.Count == 1 ? " senha salva" : " senhas salvas") + ". Exporte de vez em quando como cópia de segurança.";
+                _status.Text = _all.Count + (_all.Count == 1 ? L.T(" senha salva") : L.T(" senhas salvas")) + L.T(". Exporte de vez em quando como cópia de segurança.");
             }
         }
 
@@ -203,7 +203,7 @@ namespace Pluma
             }
             _list.EndUpdate();
             if (_list.Items.Count == 0)
-                _list.Items.Add(new ListViewItem(new[] { _all.Count == 0 ? "Nenhuma senha salva ainda." : "Nada encontrado.", "", "" }) { ForeColor = SystemColors.GrayText });
+                _list.Items.Add(new ListViewItem(new[] { _all.Count == 0 ? L.T("Nenhuma senha salva ainda.") : L.T("Nada encontrado."), "", "" }) { ForeColor = SystemColors.GrayText });
             UpdateButtons();
         }
 
@@ -211,7 +211,7 @@ namespace Pluma
         {
             bool has = Selected != null;
             _copyUser.Enabled = _copyPass.Enabled = _openSite.Enabled = _delete.Enabled = has;
-            _show.Text = _unlocked ? "Ocultar senhas" : "Mostrar senhas";
+            _show.Text = _unlocked ? L.T("Ocultar senhas") : L.T("Mostrar senhas");
             _export.Enabled = _all.Count > 0;
         }
 
@@ -224,8 +224,8 @@ namespace Pluma
             if (r == WindowsVerify.Result.Unavailable)
             {
                 // Sem Windows Hello (PIN, digital ou rosto) configurado: o Windows não tem como confirmar.
-                var ok = MessageBox.Show(this, "O Windows não tem PIN, digital ou reconhecimento facial configurado, então não dá para " +
-                    "confirmar que é você. Mostrar as senhas mesmo assim?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes;
+                var ok = MessageBox.Show(this, L.T("O Windows não tem PIN, digital ou reconhecimento facial configurado, então não dá para ") +
+                    L.T("confirmar que é você. Mostrar as senhas mesmo assim?"), Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes;
                 if (ok) _unlocked = true;
                 return ok;
             }
@@ -235,14 +235,14 @@ namespace Pluma
         async Task ToggleShow()
         {
             if (_unlocked) { _unlocked = false; Fill(); return; }
-            if (await Unlock("O Akauan quer mostrar as senhas salvas.")) Fill();
+            if (await Unlock(L.T("O Akauan quer mostrar as senhas salvas."))) Fill();
         }
 
         async Task CopyPassword()
         {
             var l = Selected;
             if (l == null) return;
-            if (!await Unlock("O Akauan quer copiar uma senha salva.")) return;
+            if (!await Unlock(L.T("O Akauan quer copiar uma senha salva."))) return;
             CopyText(l.Password, true);
             UpdateButtons();
             Fill();
@@ -263,8 +263,8 @@ namespace Pluma
         {
             var l = Selected;
             if (l == null) return;
-            if (MessageBox.Show(this, "Apagar a senha de " + l.User + " em " + l.Site + "?\n\nEla some daqui agora e do motor na próxima " +
-                    "vez que o Akauan abrir. Não dá para desfazer.", Text, MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
+            if (MessageBox.Show(this, L.T("Apagar a senha de ") + l.User + L.T(" em ") + l.Site + L.T("?\n\nEla some daqui agora e do motor na próxima ") +
+                    L.T("vez que o Akauan abrir. Não dá para desfazer."), Text, MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
             await Task.Run(() => Passwords.Delete(l));
             _all = Passwords.Logins;
             UpdateStatus();
@@ -273,10 +273,10 @@ namespace Pluma
 
         async Task ExportAll()
         {
-            if (!await Unlock("O Akauan quer exportar as senhas salvas.")) return;
+            if (!await Unlock(L.T("O Akauan quer exportar as senhas salvas."))) return;
             using (var d = new SaveFileDialog
             {
-                Title = "Exportar senhas", FileName = "Senhas do Akauan " + DateTime.Now.ToString("yyyy-MM-dd") + ".csv",
+                Title = L.T("Exportar senhas"), FileName = L.T("Senhas do Akauan ") + DateTime.Now.ToString("yyyy-MM-dd") + ".csv",
                 Filter = "Planilha CSV (*.csv)|*.csv", InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
             })
             {
@@ -284,10 +284,10 @@ namespace Pluma
                 try
                 {
                     Passwords.Export(d.FileName, _all);
-                    MessageBox.Show(this, "Senhas exportadas.\n\nAtenção: o arquivo não é protegido. Guarde num lugar seguro (um pendrive, " +
-                        "por exemplo) ou importe num gerenciador de senhas e apague-o depois.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show(this, L.T("Senhas exportadas.\n\nAtenção: o arquivo não é protegido. Guarde num lugar seguro (um pendrive, ") +
+                        L.T("por exemplo) ou importe num gerenciador de senhas e apague-o depois."), Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
-                catch (Exception ex) { MessageBox.Show(this, "Não deu para exportar: " + ex.Message, Text); }
+                catch (Exception ex) { MessageBox.Show(this, L.T("Não deu para exportar: ") + ex.Message, Text); }
             }
             Fill();
         }

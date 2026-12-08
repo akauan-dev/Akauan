@@ -71,12 +71,12 @@ namespace Pluma
             {
                 var cu = Registry.CurrentUser;
                 var icon = "\"" + Exe + "\",0";
-                const string desc = "Navegador leve para Windows";
+                string desc = L.T("Navegador leve para Windows");
 
                 using (var k = cu.CreateSubKey(ClassKey))
                 {
-                    k.SetValue("", "Página da web do " + Name);
-                    k.SetValue("FriendlyTypeName", "Página da web do " + Name);
+                    k.SetValue("", L.T("Página da web do ") + Name);
+                    k.SetValue("FriendlyTypeName", L.T("Página da web do ") + Name);
                     k.SetValue("URL Protocol", "");
                     using (var a = k.CreateSubKey("Application"))
                     {

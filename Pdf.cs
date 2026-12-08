@@ -26,13 +26,13 @@ namespace Pluma
         {
             var name = (title ?? "").Trim();
             if (name.Length == 0) name = Url.SiteKey(Url.Host(url ?? ""));
-            if (name.Length == 0) name = "página";
+            if (name.Length == 0) name = L.T("página");
             const string bad = "\\/:*?\"<>|"; // os que o Windows recusa em nomes de arquivo
             var sb = new StringBuilder(name.Length);
             foreach (var c in name) sb.Append(bad.IndexOf(c) >= 0 || char.IsControl(c) ? ' ' : c);
             name = string.Join(" ", sb.ToString().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)).Trim(' ', '.');
             if (name.Length > 120) name = name.Substring(0, 120).TrimEnd(' ', '.');
-            if (name.Length == 0) name = "página";
+            if (name.Length == 0) name = L.T("página");
             // Nomes reservados do Windows (CON, PRN, AUX, NUL, COM1...).
             var upper = name.ToUpperInvariant();
             if (upper == "CON" || upper == "PRN" || upper == "AUX" || upper == "NUL" ||

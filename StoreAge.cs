@@ -27,7 +27,7 @@ namespace Pluma
         }
 
         static string AgeText(int days, DateTime created) =>
-            (days == 0 ? "hoje" : days == 1 ? "ontem" : "há " + days + " dias") + " (em " + created.ToString("dd/MM/yyyy") + ")";
+            (days == 0 ? L.T("hoje") : days == 1 ? L.T("ontem") : L.T("há ") + days + L.T(" dias")) + L.T(" (em ") + created.ToString("d", L.Culture) + ")";
 
         /// <summary>Página de produto: confere a idade da loja e avisa se ela é nova.</summary>
         async Task CheckStoreAgeAsync(BrowserTab tab, string url)
@@ -44,11 +44,11 @@ namespace Pluma
             // Este aviso vale mais que os de preço: eles não vêm por cima dele.
             _shopShown.Add(Url.Registrable(Url.Host(url)));
             if (tab.ShopKey.Length > 0) _priceShown.Add(tab.ShopKey);
-            ShowNotice("⚠ Atenção: o site " + domain + " foi registrado " + AgeText(days.Value, created.Value) +
-                       ". Lojas criadas há pouco tempo são comuns em golpes: confira o CNPJ e a reputação antes de pagar.", 0,
-                ("Pesquisar a reputação", () => _ = NewTab(_cfg.SearchUrl(domain + " reclame aqui golpe"), true, tab)),
-                ("Comparar preço em outras lojas", () => ComparePrice(tab)),
-                ("Entendi", null));
+            ShowNotice(L.T("⚠ Atenção: o site ") + domain + L.T(" foi registrado ") + AgeText(days.Value, created.Value) +
+                       L.T(". Lojas criadas há pouco tempo são comuns em golpes: confira o CNPJ e a reputação antes de pagar."), 0,
+                (L.T("Pesquisar a reputação"), () => _ = NewTab(_cfg.SearchUrl(domain + L.T(" reclame aqui golpe")), true, tab)),
+                (L.T("Comparar preço em outras lojas"), () => ComparePrice(tab)),
+                (L.T("Entendi"), null));
         }
 
         /// <summary>Para a oferta de cartão: um aviso no começo do texto, se a loja da página é nova (espera no máximo 1,5 s).</summary>
@@ -64,8 +64,8 @@ namespace Pluma
             DateTime? created;
             try { created = t.Result; } catch { return ""; }
             var days = NewSiteDays(created);
-            return days == null ? "" : "⚠ Este site (" + domain + ") foi registrado " + AgeText(days.Value, created.Value) +
-                                         ": lojas novas demais são comuns em golpes. ";
+            return days == null ? "" : L.T("⚠ Este site (") + domain + L.T(") foi registrado ") + AgeText(days.Value, created.Value) +
+                                         L.T(": lojas novas demais são comuns em golpes. ");
         }
     }
 }

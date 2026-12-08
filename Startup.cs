@@ -59,10 +59,10 @@ namespace Pluma
         /// <summary>Resumo para o "Sobre": quanto tempo levou esta abertura.</summary>
         public static string Summary()
         {
-            string S(int ms) => (ms / 1000.0).ToString("0.0", System.Globalization.CultureInfo.GetCultureInfo("pt-BR")) + " s";
+            string S(int ms) => (ms / 1000.0).ToString("0.0", L.Culture) + " s";
             if (WindowMs < 0) return "";
-            return "Esta abertura: janela em " + S(WindowMs) + (PageMs >= 0 ? ", primeira página carregada em " + S(PageMs) : "") + "\n" +
-                   "Histórico das aberturas: " + LogFile + "\n\n";
+            return L.T("Esta abertura: janela em ") + S(WindowMs) + (PageMs >= 0 ? L.T(", primeira página carregada em ") + S(PageMs) : "") + "\n" +
+                   L.T("Histórico das aberturas: ") + LogFile + "\n\n";
         }
 
         public static void Finish(string stage)

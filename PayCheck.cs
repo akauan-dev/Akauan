@@ -124,15 +124,15 @@ namespace Pluma
             {
                 case "cpf": return "CPF ***." + k.Substring(3, 3) + "." + k.Substring(6, 3) + "-**";
                 case "cnpj": return "CNPJ " + k.Substring(0, 2) + "." + k.Substring(2, 3) + "." + k.Substring(5, 3) + "/" + k.Substring(8, 4) + "-" + k.Substring(12, 2);
-                case "telefone": return "telefone " + (k.Length > 7 ? k.Substring(0, 5) + " ****-" + k.Substring(k.Length - 4) : k);
+                case "telefone": return L.T("telefone ") + (k.Length > 7 ? k.Substring(0, 5) + " ****-" + k.Substring(k.Length - 4) : k);
                 case "email":
                 {
                     int at = k.IndexOf('@');
-                    return "e-mail " + k.Substring(0, Math.Min(2, at)) + "***" + k.Substring(at);
+                    return L.T("e-mail ") + k.Substring(0, Math.Min(2, at)) + "***" + k.Substring(at);
                 }
-                case "aleatoria": return "chave aleatória";
-                case "": return p.Dynamic ? "cobrança gerada por " + HostOf(p.Url) : "sem chave";
-                default: return "chave em formato desconhecido";
+                case "aleatoria": return L.T("chave aleatória");
+                case "": return p.Dynamic ? L.T("cobrança gerada por ") + HostOf(p.Url) : L.T("sem chave");
+                default: return L.T("chave em formato desconhecido");
             }
         }
 
@@ -148,11 +148,11 @@ namespace Pluma
         public static List<string> PixWarnings(PixInfo p)
         {
             var w = new List<string>();
-            if (!p.CrcOk) w.Add("O código não confere com o próprio verificador: foi alterado ou copiado pela metade. Não pague com ele.");
-            if (p.KeyKind == "cpf") w.Add("A chave é um CPF: quem recebe é uma pessoa, não uma empresa. Loja de verdade costuma receber por CNPJ ou por cobrança gerada pelo banco.");
-            else if (p.KeyKind == "telefone" || p.KeyKind == "email") w.Add("A chave é um " + (p.KeyKind == "telefone" ? "telefone" : "e-mail") + ", comum em conta pessoal. Numa compra em loja, desconfie.");
-            if (p.Currency.Length > 0 && p.Currency != "986") w.Add("A moeda do código não é o real (código " + p.Currency + "): o valor mostrado em R$ pode não ser o cobrado.");
-            if (p.Country.Length > 0 && p.Country != "BR") w.Add("O país do recebedor no código não é o Brasil (" + p.Country + ").");
+            if (!p.CrcOk) w.Add(L.T("O código não confere com o próprio verificador: foi alterado ou copiado pela metade. Não pague com ele."));
+            if (p.KeyKind == "cpf") w.Add(L.T("A chave é um CPF: quem recebe é uma pessoa, não uma empresa. Loja de verdade costuma receber por CNPJ ou por cobrança gerada pelo banco."));
+            else if (p.KeyKind == "telefone" || p.KeyKind == "email") w.Add(L.T("A chave é um ") + (p.KeyKind == "telefone" ? L.T("telefone") : L.T("e-mail")) + L.T(", comum em conta pessoal. Numa compra em loja, desconfie."));
+            if (p.Currency.Length > 0 && p.Currency != "986") w.Add(L.T("A moeda do código não é o real (código ") + p.Currency + L.T("): o valor mostrado em R$ pode não ser o cobrado."));
+            if (p.Country.Length > 0 && p.Country != "BR") w.Add(L.T("O país do recebedor no código não é o Brasil (") + p.Country + ").");
             return w;
         }
 
@@ -160,27 +160,27 @@ namespace Pluma
 
         public static string PixShort(PixInfo p, bool warn)
         {
-            return (warn ? "⚠ Atenção neste Pix: " : "Pix: ") + (p.Amount > 0 ? Money(p.Amount) : "valor a digitar") +
-                   (p.Name.Length > 0 ? " para \"" + p.Name + "\"" : "") + " · " + KeyText(p) +
-                   (warn ? "." : ". Confira o nome no app do banco antes de confirmar.");
+            return (warn ? L.T("⚠ Atenção neste Pix: ") : "Pix: ") + (p.Amount > 0 ? Money(p.Amount) : L.T("valor a digitar")) +
+                   (p.Name.Length > 0 ? L.T(" para \"") + p.Name + "\"" : "") + " · " + KeyText(p) +
+                   (warn ? "." : L.T(". Confira o nome no app do banco antes de confirmar."));
         }
 
         public static string PixDetails(PixInfo p, string site)
         {
             var sb = new StringBuilder();
             var w = PixWarnings(p);
-            if (w.Count > 0) { sb.AppendLine("ATENÇÃO"); foreach (var x in w) sb.AppendLine("• " + x); sb.AppendLine(); }
-            sb.AppendLine("O que está escrito no código Pix" + (site.Length > 0 ? " mostrado por " + site : "") + ":");
+            if (w.Count > 0) { sb.AppendLine(L.T("ATENÇÃO")); foreach (var x in w) sb.AppendLine("• " + x); sb.AppendLine(); }
+            sb.AppendLine(L.T("O que está escrito no código Pix") + (site.Length > 0 ? L.T(" mostrado por ") + site : "") + ":");
             sb.AppendLine();
-            sb.AppendLine("Valor: " + (p.Amount > 0 ? Money(p.Amount) : "não definido (quem paga digita)"));
-            sb.AppendLine("Recebedor informado: " + (p.Name.Length > 0 ? p.Name : "(em branco)") + (p.City.Length > 0 ? " · " + p.City : ""));
-            sb.AppendLine("Chave: " + KeyText(p));
-            if (p.Dynamic && p.KeyKind.Length > 0) sb.AppendLine("Cobrança gerada por: " + HostOf(p.Url));
-            if (p.TxId.Length > 0 && p.TxId != "***") sb.AppendLine("Identificador: " + p.TxId);
-            sb.AppendLine("Verificador do código: " + (p.CrcOk ? "confere" : "NÃO confere"));
+            sb.AppendLine(L.T("Valor: ") + (p.Amount > 0 ? Money(p.Amount) : L.T("não definido (quem paga digita)")));
+            sb.AppendLine(L.T("Recebedor informado: ") + (p.Name.Length > 0 ? p.Name : L.T("(em branco)")) + (p.City.Length > 0 ? " · " + p.City : ""));
+            sb.AppendLine(L.T("Chave: ") + KeyText(p));
+            if (p.Dynamic && p.KeyKind.Length > 0) sb.AppendLine(L.T("Cobrança gerada por: ") + HostOf(p.Url));
+            if (p.TxId.Length > 0 && p.TxId != "***") sb.AppendLine(L.T("Identificador: ") + p.TxId);
+            sb.AppendLine(L.T("Verificador do código: ") + (p.CrcOk ? L.T("confere") : L.T("NÃO confere")));
             sb.AppendLine();
-            sb.AppendLine("O nome dentro do código é escrito por quem o gerou. Quem mostra o nome de verdade é o aplicativo do seu banco, " +
-                          "na tela de confirmar: se for diferente do que você espera, não confirme.");
+            sb.AppendLine(L.T("O nome dentro do código é escrito por quem o gerou. Quem mostra o nome de verdade é o aplicativo do seu banco, ") +
+                          L.T("na tela de confirmar: se for diferente do que você espera, não confirme."));
             return sb.ToString();
         }
 
@@ -228,7 +228,7 @@ namespace Pluma
             if (d.Length == 48 && d[0] == '8') return ParseUtility(d);
             if (d.Length != 47) return null;
             var b = new BoletoInfo { BankCode = d.Substring(0, 3) };
-            b.Bank = Banks.TryGetValue(b.BankCode, out var name) ? name : "banco " + b.BankCode;
+            b.Bank = Banks.TryGetValue(b.BankCode, out var name) ? name : L.T("banco ") + b.BankCode;
             string f1 = d.Substring(0, 9), f2 = d.Substring(10, 10), f3 = d.Substring(21, 10);
             bool fields = Mod10(f1) == d[9] - '0' && Mod10(f2) == d[20] - '0' && Mod10(f3) == d[31] - '0';
             // O código de barras por trás da linha: banco, moeda, verificador geral, vencimento, valor e o campo do banco.
@@ -275,13 +275,13 @@ namespace Pluma
             b.Valid = ok;
             switch (d[1])
             {
-                case '1': b.Segment = "prefeitura"; break;
-                case '2': b.Segment = "água e saneamento"; break;
-                case '3': b.Segment = "energia elétrica ou gás"; break;
-                case '4': b.Segment = "telefone e internet"; break;
-                case '5': b.Segment = "órgão do governo"; break;
-                case '7': b.Segment = "multa de trânsito"; break;
-                default: b.Segment = "conta ou carnê"; break;
+                case '1': b.Segment = L.T("prefeitura"); break;
+                case '2': b.Segment = L.T("água e saneamento"); break;
+                case '3': b.Segment = L.T("energia elétrica ou gás"); break;
+                case '4': b.Segment = L.T("telefone e internet"); break;
+                case '5': b.Segment = L.T("órgão do governo"); break;
+                case '7': b.Segment = L.T("multa de trânsito"); break;
+                default: b.Segment = L.T("conta ou carnê"); break;
             }
             if (kind == '6' || kind == '8') b.Amount = long.Parse(bar.ToString(4, 11), CultureInfo.InvariantCulture) / 100m;
             return b;
@@ -289,11 +289,11 @@ namespace Pluma
 
         public static string BoletoShort(BoletoInfo b)
         {
-            if (!b.Valid) return "⚠ Atenção: a linha digitável deste boleto não confere com os próprios verificadores. Pode ter sido alterada: não pague.";
-            return (b.Utility ? "Conta (" + b.Segment + ")" : "Boleto do " + b.Bank) + ": " +
-                   (b.Amount > 0 ? Money(b.Amount) : "valor não definido na linha") +
-                   (b.Due.HasValue ? " · vence em " + b.Due.Value.ToString("dd/MM/yyyy") : "") +
-                   ". Confira se o banco e o valor são os que você espera.";
+            if (!b.Valid) return L.T("⚠ Atenção: a linha digitável deste boleto não confere com os próprios verificadores. Pode ter sido alterada: não pague.");
+            return (b.Utility ? L.T("Conta (") + b.Segment + ")" : L.T("Boleto do ") + b.Bank) + ": " +
+                   (b.Amount > 0 ? Money(b.Amount) : L.T("valor não definido na linha")) +
+                   (b.Due.HasValue ? L.T(" · vence em ") + b.Due.Value.ToString("d", L.Culture) : "") +
+                   L.T(". Confira se o banco e o valor são os que você espera.");
         }
 
         public static string BoletoDetails(BoletoInfo b, string site)
@@ -301,22 +301,22 @@ namespace Pluma
             var sb = new StringBuilder();
             if (!b.Valid)
             {
-                sb.AppendLine("ATENÇÃO");
-                sb.AppendLine("• Os dígitos verificadores da linha digitável não conferem. Ela foi alterada ou copiada errado. Não pague com ela: " +
-                              "peça uma segunda via pelo site ou aplicativo oficial de quem cobra.");
+                sb.AppendLine(L.T("ATENÇÃO"));
+                sb.AppendLine(L.T("• Os dígitos verificadores da linha digitável não conferem. Ela foi alterada ou copiada errado. Não pague com ela: ") +
+                              L.T("peça uma segunda via pelo site ou aplicativo oficial de quem cobra."));
                 sb.AppendLine();
             }
-            sb.AppendLine("O que está escrito na linha digitável" + (site.Length > 0 ? " mostrada por " + site : "") + ":");
+            sb.AppendLine(L.T("O que está escrito na linha digitável") + (site.Length > 0 ? L.T(" mostrada por ") + site : "") + ":");
             sb.AppendLine();
-            if (b.Utility) sb.AppendLine("Tipo: conta de consumo ou tributo (" + b.Segment + ")");
-            else sb.AppendLine("Banco que emitiu: " + b.Bank + " (código " + b.BankCode + ")");
-            sb.AppendLine("Valor: " + (b.Amount > 0 ? Money(b.Amount) : "não definido na linha"));
-            if (b.Due.HasValue) sb.AppendLine("Vencimento: " + b.Due.Value.ToString("dd/MM/yyyy"));
-            sb.AppendLine("Dígitos verificadores: " + (b.Valid ? "conferem" : "NÃO conferem"));
+            if (b.Utility) sb.AppendLine(L.T("Tipo: conta de consumo ou tributo (") + b.Segment + ")");
+            else sb.AppendLine(L.T("Banco que emitiu: ") + b.Bank + L.T(" (código ") + b.BankCode + ")");
+            sb.AppendLine(L.T("Valor: ") + (b.Amount > 0 ? Money(b.Amount) : L.T("não definido na linha")));
+            if (b.Due.HasValue) sb.AppendLine(L.T("Vencimento: ") + b.Due.Value.ToString("d", L.Culture));
+            sb.AppendLine(L.T("Dígitos verificadores: ") + (b.Valid ? L.T("conferem") : L.T("NÃO conferem")));
             sb.AppendLine();
-            sb.AppendLine("A linha digitável não traz o nome de quem recebe. Golpe comum: boleto com o banco ou o valor trocados. Se o banco " +
-                          "acima não é o que a empresa costuma usar, ou o valor é diferente, não pague. O nome do beneficiário aparece no " +
-                          "aplicativo do seu banco antes de confirmar: confira.");
+            sb.AppendLine(L.T("A linha digitável não traz o nome de quem recebe. Golpe comum: boleto com o banco ou o valor trocados. Se o banco ") +
+                          L.T("acima não é o que a empresa costuma usar, ou o valor é diferente, não pague. O nome do beneficiário aparece no ") +
+                          L.T("aplicativo do seu banco antes de confirmar: confira."));
             return sb.ToString();
         }
     }
@@ -359,8 +359,8 @@ namespace Pluma
             if (tab.PaySeen.Count > 40) tab.PaySeen.Clear();
             tab.PaySeen.Add(id);
             ShowNotice(text, 40,
-                ("Ver detalhes", () => MessageBox.Show(this, details, "Conferir antes de pagar", MessageBoxButtons.OK, MessageBoxIcon.Information)),
-                ("Entendi", null));
+                (L.T("Ver detalhes"), () => MessageBox.Show(this, details, L.T("Conferir antes de pagar"), MessageBoxButtons.OK, MessageBoxIcon.Information)),
+                (L.T("Entendi"), null));
         }
     }
 }

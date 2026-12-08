@@ -119,10 +119,10 @@ namespace Pluma
         {
             if (_pdfHintShown || !_cfg.PdfEditHint || tab != _active) return;
             _pdfHintShown = true;
-            ShowNotice("Dá para marcar texto e escrever neste PDF (depois, também pelo lápis na barra de ferramentas).", 20,
-                ("Editar este PDF", () => _ = EditPdfOfTab(tab)),
-                ("Agora não", null),
-                ("Não mostrar mais", () => { _cfg.PdfEditHint = false; ScheduleConfigSave(); }));
+            ShowNotice(L.T("Dá para marcar texto e escrever neste PDF (depois, também pelo lápis na barra de ferramentas)."), 20,
+                (L.T("Editar este PDF"), () => _ = EditPdfOfTab(tab)),
+                (L.T("Agora não"), null),
+                (L.T("Não mostrar mais"), () => { _cfg.PdfEditHint = false; ScheduleConfigSave(); }));
         }
 
         /// <summary>Guarda o PDF na memória e abre o editor numa aba nova, ao lado.</summary>
@@ -130,8 +130,8 @@ namespace Pluma
         {
             if (!File.Exists(Path.Combine(PdfJsDir, "web", "viewer.html")))
             {
-                MessageBox.Show(this, "O editor de PDF não está na pasta do Akauan (falta a pasta \"pdfjs\"). Baixe o Akauan de novo.",
-                    "Akauan", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(this, L.T("O editor de PDF não está na pasta do Akauan (falta a pasta \"pdfjs\"). Baixe o Akauan de novo."),
+                    L.T("Akauan"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             name = SafePdfName(name);
@@ -153,7 +153,7 @@ namespace Pluma
             name = (name ?? "").Trim();
             foreach (var c in Path.GetInvalidFileNameChars()) name = name.Replace(c, ' ');
             if (name.Length > 120) name = name.Substring(0, 120);
-            if (name.Length == 0) name = "documento";
+            if (name.Length == 0) name = L.T("documento");
             if (!name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)) name += ".pdf";
             return name;
         }
@@ -193,8 +193,8 @@ namespace Pluma
                         var r = m != null && m.TryGetValue("result", out var ro) ? ro as Dictionary<string, object> : null;
                         return r != null && r.TryGetValue("value", out var v) ? v as string : null;
                     });
-                    if (text == null) why = "a página não respondeu";
-                    else if (text.StartsWith("ERRO:")) why = text.Substring(5) == "grande" ? "o PDF tem mais de 200 MB" : "o site recusou (" + text.Substring(5) + ")";
+                    if (text == null) why = L.T("a página não respondeu");
+                    else if (text.StartsWith("ERRO:")) why = text.Substring(5) == "grande" ? L.T("o PDF tem mais de 200 MB") : L.T("o site recusou (") + text.Substring(5) + ")";
                     else data = await Task.Run(() => Convert.FromBase64String(text));
                 }
             }
@@ -202,14 +202,14 @@ namespace Pluma
             if (data != null && !(data.Length > 4 && data[0] == '%' && data[1] == 'P' && data[2] == 'D' && data[3] == 'F'))
             {
                 data = null;
-                why = "o site não devolveu o PDF de novo (alguns sistemas geram o arquivo uma vez só)";
+                why = L.T("o site não devolveu o PDF de novo (alguns sistemas geram o arquivo uma vez só)");
             }
             if (data == null)
             {
                 Log.Write("Editar PDF: " + why);
-                MessageBox.Show(this, "Não consegui pegar este PDF para editar: " + why + ".\n\nSalve o PDF (botão de salvar do próprio leitor) e " +
-                    "abra o arquivo salvo pelo clique direito no botão PDF > \"Editar um PDF do computador…\".",
-                    "Akauan", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(this, L.T("Não consegui pegar este PDF para editar: ") + why + L.T(".\n\nSalve o PDF (botão de salvar do próprio leitor) e ") +
+                    L.T("abra o arquivo salvo pelo clique direito no botão PDF > \"Editar um PDF do computador…\"."),
+                    L.T("Akauan"), MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
             string name = "";
@@ -221,11 +221,11 @@ namespace Pluma
         /// <summary>Escolher um PDF do computador e abrir no editor.</summary>
         void EditPdfFromDisk()
         {
-            using (var dlg = new OpenFileDialog { Filter = "PDF (*.pdf)|*.pdf", Title = "Editar um PDF", InitialDirectory = DownloadsFolder() })
+            using (var dlg = new OpenFileDialog { Filter = "PDF (*.pdf)|*.pdf", Title = L.T("Editar um PDF"), InitialDirectory = DownloadsFolder() })
             {
                 if (dlg.ShowDialog(this) != DialogResult.OK) return;
                 try { OpenPdfInEditor(File.ReadAllBytes(dlg.FileName), Path.GetFileName(dlg.FileName), _active); }
-                catch (Exception ex) { MessageBox.Show(this, "Não deu para abrir o arquivo: " + ex.Message, "Akauan"); }
+                catch (Exception ex) { MessageBox.Show(this, L.T("Não deu para abrir o arquivo: ") + ex.Message, L.T("Akauan")); }
             }
         }
     }

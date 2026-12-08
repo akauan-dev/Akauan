@@ -25,7 +25,7 @@ namespace Pluma
         public static Color AccountColor(string a) =>
             a == "2" ? Color.FromArgb(0x1e, 0x9e, 0x57) : a == "3" ? Color.FromArgb(0xe0, 0x7b, 0x12) : Color.FromArgb(0x8e, 0x5b, 0xd6);
         public string Url = "about:blank";
-        public string Title = "Nova aba";
+        public string Title = L.T("Nova aba");
         /// <summary>Título novo ainda não passado ao histórico (espera ficar parado: ver OnTitleChanged).</summary>
         public string HistTitle, HistUrl;
         public DateTime HistTitleAt;
@@ -105,7 +105,7 @@ namespace Pluma
                 if (TitleFiltered) return Url.SiteKeyOrEmpty();
                 if (!string.IsNullOrWhiteSpace(Title)) return Title;
                 var u = Pluma.Url.Display(Url);
-                return u.Length > 0 ? u : "Nova aba";
+                return u.Length > 0 ? u : L.T("Nova aba");
             }
         }
     }
@@ -115,7 +115,7 @@ namespace Pluma
         public static string SiteKeyOrEmpty(this string url)
         {
             var h = Url.SiteKey(Url.Host(url));
-            return h.Length > 0 ? h : "Nova aba";
+            return h.Length > 0 ? h : L.T("Nova aba");
         }
     }
 }

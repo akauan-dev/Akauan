@@ -478,7 +478,7 @@ namespace Pluma
         public string ShoppingUrl(string name, string gtin)
         {
             if (SearchEngine == "bing") return "https://www.bing.com/shop?q=" + Uri.EscapeDataString(name);
-            if (SearchEngine == "duckduckgo") return "https://duckduckgo.com/?q=" + Uri.EscapeDataString(name + " preço");
+            if (SearchEngine == "duckduckgo") return "https://duckduckgo.com/?q=" + Uri.EscapeDataString(name + L.T(" preço"));
             // No Google, o código de barras acha o mesmo produto em todas as lojas (o nome varia de loja para loja).
             return "https://www.google.com/search?udm=28&q=" + Uri.EscapeDataString(string.IsNullOrEmpty(gtin) ? name : gtin);
         }

@@ -127,7 +127,7 @@ namespace Pluma
                 _history.ScheduleLoad(); // na fila de folga (ou já, se você for digitar no endereço)
             }
 
-            Text = _private ? Channel.Name + " (anônimo)" : Channel.Name;
+            Text = _private ? Channel.Name + L.T(" (anônimo)") : Channel.Name;
             try { Icon = AppIcon(); } catch { }
             AutoScaleMode = AutoScaleMode.Dpi;
             var work = Screen.PrimaryScreen.WorkingArea;
@@ -188,11 +188,11 @@ namespace Pluma
                 ? Math.Max(Dpi.S(this, 4), Math.Min(Frame.Thickness(), Dpi.S(this, 6))) : 0;
 
             _toolbar = new Panel { Dock = DockStyle.Top, Height = Dpi.S(this, 44) };
-            _back = new IconButton(Glyph.Back, "Voltar (Alt+←)", _tip);
-            _forward = new IconButton(Glyph.Forward, "Avançar (Alt+→)", _tip);
-            _reload = new IconButton(Glyph.Refresh, "Recarregar (F5)", _tip);
-            _shield = new IconButton(Glyph.Shield, "Bloqueio de anúncios", _tip);
-            _menuButton = new IconButton(Glyph.More, "Menu", _tip);
+            _back = new IconButton(Glyph.Back, L.T("Voltar (Alt+←)"), _tip);
+            _forward = new IconButton(Glyph.Forward, L.T("Avançar (Alt+→)"), _tip);
+            _reload = new IconButton(Glyph.Refresh, L.T("Recarregar (F5)"), _tip);
+            _shield = new IconButton(Glyph.Shield, L.T("Bloqueio de anúncios"), _tip);
+            _menuButton = new IconButton(Glyph.More, L.T("Menu"), _tip);
             _address = new AddressBox(_tip);
             _address.Star.Click += (s, e) => ToggleFavoriteCurrent();
             _address.Chip.Click += (s, e) => ShowSiteMenu();
@@ -205,18 +205,18 @@ namespace Pluma
                 if (e.Button == MouseButtons.Left) OnShopTagClick();
                 else if (e.Button == MouseButtons.Right) ShowShopMenu();
             };
-            _reader = new IconButton(Glyph.Reader, "Modo leitura (F9)", _tip);
+            _reader = new IconButton(Glyph.Reader, L.T("Modo leitura (F9)"), _tip);
             _reader.Draw = (g, area, color) => DrawnIcon.Glasses(g, area, color, _reader);
             _reader.Click += (s, e) => _ = ToggleReader(_active);
-            _pdf = new IconButton("", "Salvar a página em PDF", _tip) { Label = "PDF", Inactive = true };
+            _pdf = new IconButton("", L.T("Salvar a página em PDF"), _tip) { Label = "PDF", Inactive = true };
             _pdf.Click += (s, e) =>
             {
                 if (_active != null && _active.IsPdf) _ = EditPdfOfTab(_active); // PDF aberto: editar (PdfEditor.cs)
                 else _ = SavePdf(_active);
             };
-            _splitBtn = new IconButton("", "Dividir a tela", _tip) { Draw = DrawSplitIcon };
+            _splitBtn = new IconButton("", L.T("Dividir a tela"), _tip) { Draw = DrawSplitIcon };
             _splitBtn.Click += (s, e) => { if (e is MouseEventArgs me && me.Button != MouseButtons.Left) return; ToggleSplit(); };
-            _downloadsBtn = new IconButton(Glyph.Download, "Abrir a pasta de downloads (botão direito: mais opções)", _tip);
+            _downloadsBtn = new IconButton(Glyph.Download, L.T("Abrir a pasta de downloads (botão direito: mais opções)"), _tip);
             _downloadsBtn.Click += (s, e) => OpenDownloadsFolder();
             _toolbar.Controls.AddRange(new Control[] { _back, _forward, _reload, _address, _pdf, _reader, _splitBtn, _downloadsBtn, _shield, _menuButton });
             if (!_private) CreateExtensionButton(); // extensões não rodam na janela anônima
@@ -255,7 +255,7 @@ namespace Pluma
             _favBar.AddCurrent = () => ToggleFavoriteCurrent();
             _favBar.NewFolder = () =>
             {
-                var folder = FavNode.Folder("Nova pasta");
+                var folder = FavNode.Folder(L.T("Nova pasta"));
                 _favs.Data.Bar.Children.Add(folder);
                 _favs.Commit();
                 using (var f = new EditFavoriteForm(_favs, folder, true)) f.ShowDialog(this);
@@ -300,33 +300,33 @@ namespace Pluma
                 _menu.Items.Add(it);
                 return it;
             }
-            Item("Nova aba", "Ctrl+T", () => _ = NewTab(null, true));
-            Item("Nova janela anônima", "Ctrl+Shift+N", () => OpenPrivateWindow());
+            Item(L.T("Nova aba"), "Ctrl+T", () => _ = NewTab(null, true));
+            Item(L.T("Nova janela anônima"), "Ctrl+Shift+N", () => OpenPrivateWindow());
             if (!_private)
             {
-                var acc = new ToolStripMenuItem("Nova aba com outra conta");
+                var acc = new ToolStripMenuItem(L.T("Nova aba com outra conta"));
                 foreach (var a in BrowserTab.Accounts)
                 {
                     var id = a;
-                    acc.DropDownItems.Add(new ToolStripMenuItem("Conta " + id, null, (s, e) => _ = NewTab(null, true, _active, id)));
+                    acc.DropDownItems.Add(new ToolStripMenuItem(L.T("Conta ") + id, null, (s, e) => _ = NewTab(null, true, _active, id)));
                 }
                 _menu.Items.Add(acc);
             }
-            Item("Reabrir aba fechada", "Ctrl+Shift+T", ReopenClosed);
+            Item(L.T("Reabrir aba fechada"), "Ctrl+Shift+T", ReopenClosed);
             _menu.Items.Add(new ToolStripSeparator());
-            Item("Histórico", "Ctrl+H", OpenHistory);
-            _miFavBar = Item("Mostrar barra de favoritos", "Ctrl+Shift+B", ToggleFavoritesBar);
-            _miSplit = Item("Dividir a tela", null, ToggleSplit);
-            _miShowButtons = Item("Mostrar botões ocultos", null, ShowAllHiddenItems);
-            if (!_private) Item("Importar dados de outro navegador…", null, () => OpenImport(null));
+            Item(L.T("Histórico"), "Ctrl+H", OpenHistory);
+            _miFavBar = Item(L.T("Mostrar barra de favoritos"), "Ctrl+Shift+B", ToggleFavoritesBar);
+            _miSplit = Item(L.T("Dividir a tela"), null, ToggleSplit);
+            _miShowButtons = Item(L.T("Mostrar botões ocultos"), null, ShowAllHiddenItems);
+            if (!_private) Item(L.T("Importar dados de outro navegador…"), null, () => OpenImport(null));
             _menu.Items.Add(new ToolStripSeparator());
-            Item("Esconder elemento…", null, () => RunAgent("startPicker", true));
-            Item("Mostrar conteúdo oculto nesta página", null, () => RunAgent("toggleShow", false));
-            _miBlockSite = Item("Bloqueio neste site", null, ToggleBlockingForSite);
+            Item(L.T("Esconder elemento…"), null, () => RunAgent("startPicker", true));
+            Item(L.T("Mostrar conteúdo oculto nesta página"), null, () => RunAgent("toggleShow", false));
+            _miBlockSite = Item(L.T("Bloqueio neste site"), null, ToggleBlockingForSite);
             _menu.Items.Add(new ToolStripSeparator());
             // Ferramentas de análise num submenu (como o "Mais ferramentas" do Chrome): o menu principal fica com o
             // que se usa no dia a dia.
-            var tools = new ToolStripMenuItem("Mais ferramentas");
+            var tools = new ToolStripMenuItem(L.T("Mais ferramentas"));
             ToolStripMenuItem Tool(string text, string keys, Action a)
             {
                 var it = new ToolStripMenuItem(text) { ShortcutKeyDisplayString = keys };
@@ -334,21 +334,21 @@ namespace Pluma
                 tools.DropDownItems.Add(it);
                 return it;
             }
-            Tool("Gerenciador de tarefas", "Shift+Esc", OpenTaskManager);
-            Tool("Testar DNS…", null, () => { using (var f = new DnsTestForm()) f.ShowDialog(this); });
+            Tool(L.T("Gerenciador de tarefas"), "Shift+Esc", OpenTaskManager);
+            Tool(L.T("Testar DNS…"), null, () => { using (var f = new DnsTestForm()) f.ShowDialog(this); });
             tools.DropDownItems.Add(new ToolStripSeparator());
-            Tool("Diagnóstico desta página", null, () => _ = ShowDiagnostics());
-            _miCpuRec = Tool("Gravar picos de processador (10 min)", null, ToggleCpuRecorder);
+            Tool(L.T("Diagnóstico desta página"), null, () => _ = ShowDiagnostics());
+            _miCpuRec = Tool(L.T("Gravar picos de processador (10 min)"), null, ToggleCpuRecorder);
             _menu.Items.Add(tools);
-            if (!_private) Item("Extensões…", null, OpenExtensionsWindow); // extensões não rodam na janela anônima
-            Item("Senhas…", null, () => { using (var f = new PasswordsForm(url => _ = NewTab(url, true, _active))) f.ShowDialog(this); });
-            Item("Cartões…", null, OpenCardsWindow);
-            Item("Editar um PDF do computador…", null, EditPdfFromDisk);
-            Item("Atualizar listas de bloqueio", null, () => _ = UpdateListsNow());
-            Item("Configurações", null, OpenSettings);
-            Item("Sobre o Akauan", null, ShowAbout);
+            if (!_private) Item(L.T("Extensões…"), null, OpenExtensionsWindow); // extensões não rodam na janela anônima
+            Item(L.T("Senhas…"), null, () => { using (var f = new PasswordsForm(url => _ = NewTab(url, true, _active))) f.ShowDialog(this); });
+            Item(L.T("Cartões…"), null, OpenCardsWindow);
+            Item(L.T("Editar um PDF do computador…"), null, EditPdfFromDisk);
+            Item(L.T("Atualizar listas de bloqueio"), null, () => _ = UpdateListsNow());
+            Item(L.T("Configurações"), null, OpenSettings);
+            Item(L.T("Sobre o Akauan"), null, ShowAbout);
             // Com a inicialização rápida, fechar a janela deixa o Akauan esperando escondido: aqui ele sai de vez.
-            if (!_private) _miQuit = Item("Sair do Akauan", null, QuitForReal);
+            if (!_private) _miQuit = Item(L.T("Sair do Akauan"), null, QuitForReal);
             _menu.Opening += (s, e) =>
             {
                 bool web = _active?.View?.CoreWebView2 != null && _active.PageHost.Length > 0;
@@ -367,9 +367,9 @@ namespace Pluma
                 _miBlockSite.Enabled = web;
                 _miBlockSite.Checked = web && !_cfg.IsBlockingDisabled(_active.PageHost);
                 _miFavBar.Checked = _cfg.ShowFavoritesBar;
-                _miSplit.Text = InSplit ? "Desfazer a tela dividida" : "Dividir a tela";
+                _miSplit.Text = InSplit ? L.T("Desfazer a tela dividida") : L.T("Dividir a tela");
                 _miShowButtons.Visible = _cfg.HiddenToolbarItems.Count > 0;
-                _miCpuRec.Text = CpuRecording ? "Parar a gravação de picos e ver o relatório" : "Gravar picos de processador (10 min)";
+                _miCpuRec.Text = CpuRecording ? L.T("Parar a gravação de picos e ver o relatório") : L.T("Gravar picos de processador (10 min)");
                 if (_miQuit != null) _miQuit.Visible = _cfg.QuickStart;
             };
         }
@@ -645,9 +645,9 @@ namespace Pluma
             var opts = new CoreWebView2EnvironmentOptions
             {
                 AdditionalBrowserArguments = args,
-                Language = "pt-BR",
                 AreBrowserExtensionsEnabled = extensions, // bloqueio dentro do motor e extensões instaladas
             };
+            if (L.EngineLanguage != null) opts.Language = L.EngineLanguage; // inglês no automático: o idioma do Windows
             Directory.CreateDirectory(Paths.Profile);
             var env = await CoreWebView2Environment.CreateAsync(null, Paths.Profile, opts);
             Startup.Mark("motor pronto");
@@ -677,18 +677,18 @@ namespace Pluma
             }
             catch (WebView2RuntimeNotFoundException)
             {
-                MessageBox.Show(this, "O componente WebView2 do Windows não foi encontrado.\n\n" +
-                    "Instale o \"Microsoft Edge WebView2 Runtime\" pelo site da Microsoft e abra o Akauan de novo.",
-                    "Akauan", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(this, L.T("O componente WebView2 do Windows não foi encontrado.\n\n") +
+                    L.T("Instale o \"Microsoft Edge WebView2 Runtime\" pelo site da Microsoft e abra o Akauan de novo."),
+                    L.T("Akauan"), MessageBoxButtons.OK, MessageBoxIcon.Error);
                 Close();
                 return;
             }
             catch (Exception ex)
             {
                 Log.Write("Falha ao iniciar o motor: " + ex);
-                MessageBox.Show(this, "Não foi possível iniciar o motor do navegador.\n\n" + ex.Message +
-                    "\n\nSe outra janela do Akauan estiver aberta com configurações diferentes, feche-a e tente de novo.",
-                    "Akauan", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(this, L.T("Não foi possível iniciar o motor do navegador.\n\n") + ex.Message +
+                    L.T("\n\nSe outra janela do Akauan estiver aberta com configurações diferentes, feche-a e tente de novo."),
+                    L.T("Akauan"), MessageBoxButtons.OK, MessageBoxIcon.Error);
                 Close();
                 return;
             }
@@ -953,9 +953,9 @@ namespace Pluma
             if (preferred == null) return;
             BeginInvoke((Action)(() =>
             {
-                if (MessageBox.Show(this, "Quer trazer seus favoritos e o histórico do " + preferred.Browser + " para o Akauan?\n\n" +
-                        "Dá para fazer isso depois pelo menu ⋯ > Importar dados de outro navegador.",
-                        "Akauan", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+                if (MessageBox.Show(this, L.T("Quer trazer seus favoritos e o histórico do ") + preferred.Browser + L.T(" para o Akauan?\n\n") +
+                        L.T("Dá para fazer isso depois pelo menu ⋯ > Importar dados de outro navegador."),
+                        L.T("Akauan"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
                     OpenImport(preferred.Browser);
             }));
         }
@@ -964,7 +964,7 @@ namespace Pluma
         {
             using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("Pluma.agent.js"))
             using (var r = new StreamReader(s))
-                return ScriptText.Latin1(ScriptText.Compact(r.ReadToEnd()));
+                return ScriptText.Latin1(ScriptText.Compact(L.Js(r.ReadToEnd())));
         }
 
         string BuildAgent()
@@ -1976,14 +1976,14 @@ namespace Pluma
             var host = Url.Host(t.ShopUrl);
             var key = Url.Registrable(host); // a loja inteira (www, m., outras partes do mesmo site)
             if (key.Length == 0 || ShopMuted(host) || !_shopShown.Add(key)) return;
-            ShowNotice("Quer comparar o preço deste produto em outras lojas?", 20,
-                ("Comparar preço", () => ComparePrice(t)),
-                ("Não mostrar nesta loja", () => MuteShop(t)),
-                ("Não mostrar mais este aviso", () =>
+            ShowNotice(L.T("Quer comparar o preço deste produto em outras lojas?"), 20,
+                (L.T("Comparar preço"), () => ComparePrice(t)),
+                (L.T("Não mostrar nesta loja"), () => MuteShop(t)),
+                (L.T("Não mostrar mais este aviso"), () =>
                 {
                     _cfg.ShopNotice = false; // a etiqueta da barra de endereço continua
                     ScheduleConfigSave();
-                    ShowNotice("Pronto. A comparação continua na etiqueta da barra de endereço e no botão direito.", 6);
+                    ShowNotice(L.T("Pronto. A comparação continua na etiqueta da barra de endereço e no botão direito."), 6);
                 }));
         }
 
@@ -2004,9 +2004,9 @@ namespace Pluma
             if (ShopMuted(host) || !_priceShown.Add(t.ShopKey)) return;
             _shopShown.Add(Url.Registrable(host)); // o convite genérico não vem depois deste
             ShowNotice(note.Text, 30,
-                ("Comparar preço em outras lojas", () => ComparePrice(t)),
-                ("Ver histórico", () => ShowPriceMenu(t, _address.Shop.Visible ? _address.Shop : null)),
-                ("Não mostrar nesta loja", () => MuteShop(t)));
+                (L.T("Comparar preço em outras lojas"), () => ComparePrice(t)),
+                (L.T("Ver histórico"), () => ShowPriceMenu(t, _address.Shop.Visible ? _address.Shop : null)),
+                (L.T("Não mostrar nesta loja"), () => MuteShop(t)));
         }
 
         /// <summary>Os preços que você já viu deste produto (do mais recente para o mais antigo) e o "Comparar".</summary>
@@ -2015,14 +2015,14 @@ namespace Pluma
             if (t == null) return;
             PastPrices(t, out var hist, out var cur);
             var m = ThemedMenu();
-            m.Items.Add(new ToolStripMenuItem("Preços que você viu deste produto") { Enabled = false });
-            if (hist.Count == 0) m.Items.Add(new ToolStripMenuItem("Nenhum ainda") { Enabled = false });
+            m.Items.Add(new ToolStripMenuItem(L.T("Preços que você viu deste produto")) { Enabled = false });
+            if (hist.Count == 0) m.Items.Add(new ToolStripMenuItem(L.T("Nenhum ainda")) { Enabled = false });
             decimal low = hist.Count > 0 ? hist.Min(h => h.Price) : 0;
             foreach (var h in hist.OrderByDescending(x => x.Day).Take(15))
                 m.Items.Add(new ToolStripMenuItem(PriceBook.When(h.Day, DateTime.Today) + "  ·  " + PriceBook.Money(h.Price, cur) +
                     (hist.Count > 1 && h.Price == low ? "  (o menor)" : "")) { ForeColor = _theme.Text });
             m.Items.Add(new ToolStripSeparator());
-            var cmp = new ToolStripMenuItem("Comparar preço em outras lojas") { ForeColor = _theme.Text, Font = Fonts.Get(m.Font.FontFamily.Name, m.Font.Size, FontStyle.Bold) };
+            var cmp = new ToolStripMenuItem(L.T("Comparar preço em outras lojas")) { ForeColor = _theme.Text, Font = Fonts.Get(m.Font.FontFamily.Name, m.Font.Size, FontStyle.Bold) };
             cmp.Click += (s, e) => ComparePrice(t);
             m.Items.Add(cmp);
             if (anchor != null)
@@ -2056,17 +2056,17 @@ namespace Pluma
             var todayOnly = all.FirstOrDefault(h => h.Day == DateTime.Today);
             if (past.Count == 0 && todayOnly != null)
                 // Primeira visita: confirma que o preço foi lido e anotado (se não aparecer, a loja não foi entendida).
-                _address.Shop.SetTip("Preço de hoje anotado: " + PriceBook.Money(todayOnly.Price, cur) +
-                                     ". Nas próximas visitas, o Akauan compara com ele.\nClique: comparar preço em outras lojas");
+                _address.Shop.SetTip(L.T("Preço de hoje anotado: ") + PriceBook.Money(todayOnly.Price, cur) +
+                                     L.T(". Nas próximas visitas, o Akauan compara com ele.\nClique: comparar preço em outras lojas"));
             else if (past.Count == 0)
-                _address.Shop.SetTip("Comparar preço deste produto (botão direito: não mostrar nesta loja)");
+                _address.Shop.SetTip(L.T("Comparar preço deste produto (botão direito: não mostrar nesta loja)"));
             else
             {
                 var low = past.OrderBy(h => h.Price).ThenByDescending(h => h.Day).First();
                 var today = all.FirstOrDefault(h => h.Day == DateTime.Today);
-                _address.Shop.SetTip("Menor preço que você viu: " + PriceBook.Money(low.Price, cur) + " em " + PriceBook.When(low.Day, DateTime.Today) +
-                                     (today != null ? " · hoje: " + PriceBook.Money(today.Price, cur) : "") +
-                                     "\nClique: preços que você viu e comparar em outras lojas");
+                _address.Shop.SetTip(L.T("Menor preço que você viu: ") + PriceBook.Money(low.Price, cur) + L.T(" em ") + PriceBook.When(low.Day, DateTime.Today) +
+                                     (today != null ? L.T(" · hoje: ") + PriceBook.Money(today.Price, cur) : "") +
+                                     L.T("\nClique: preços que você viu e comparar em outras lojas"));
             }
         }
 
@@ -2094,7 +2094,7 @@ namespace Pluma
             var t = _active;
             if (!ShopCurrent(t)) return;
             var m = ThemedMenu();
-            var mute = new ToolStripMenuItem("Não mostrar nesta loja") { ForeColor = _theme.Text };
+            var mute = new ToolStripMenuItem(L.T("Não mostrar nesta loja")) { ForeColor = _theme.Text };
             mute.Click += (s, e) => MuteShop(t);
             m.Items.Add(mute);
             m.Show(_address.Shop, new Point(_address.Shop.Width, _address.Shop.Height + Dpi.S(this, 4)), ToolStripDropDownDirection.BelowLeft);
@@ -2187,7 +2187,7 @@ namespace Pluma
                     {
                         if (sel.Length > 400) sel = sel.Substring(0, 400);
                         var shown = sel.Length > 32 ? sel.Substring(0, 32).TrimEnd() + "…" : sel;
-                        var find = _env.CreateContextMenuItem("Pesquisar na web por \"" + shown.Replace("&", "&&") + "\"", SearchIcon(),
+                        var find = _env.CreateContextMenuItem(L.T("Pesquisar na web por \"") + shown.Replace("&", "&&") + "\"", SearchIcon(),
                             CoreWebView2ContextMenuItemKind.Command);
                         var query = sel;
                         find.CustomItemSelected += (s, a) => BeginInvoke((Action)(() => _ = NewTab(_cfg.SearchUrl(query), true, tab)));
@@ -2199,14 +2199,14 @@ namespace Pluma
                 }
                 if (target.IsEditable || _env == null) return;
                 // Salvar a página em PDF: em qualquer página, inclusive nos sites protegidos (extrato do banco, por exemplo).
-                var pdf = _env.CreateContextMenuItem("Salvar página em PDF…", null, CoreWebView2ContextMenuItemKind.Command);
+                var pdf = _env.CreateContextMenuItem(L.T("Salvar página em PDF…"), null, CoreWebView2ContextMenuItemKind.Command);
                 pdf.CustomItemSelected += (s, a) => BeginInvoke((Action)(() => _ = SavePdf(tab)));
                 e.MenuItems.Add(_env.CreateContextMenuItem("", null, CoreWebView2ContextMenuItemKind.Separator));
                 e.MenuItems.Add(pdf);
                 // Tradução pelo Google Tradutor.
                 if (!tab.Protected && Url.IsWeb(tab.Url ?? ""))
                 {
-                    var trItem = _env.CreateContextMenuItem(IsTranslatedUrl(tab.Url) ? "Mostrar o original" : "Traduzir página (Google Tradutor)",
+                    var trItem = _env.CreateContextMenuItem(IsTranslatedUrl(tab.Url) ? L.T("Mostrar o original") : L.T("Traduzir página (Google Tradutor)"),
                         null, CoreWebView2ContextMenuItemKind.Command);
                     trItem.CustomItemSelected += (s, a) => BeginInvoke((Action)(() => ToggleTranslate(tab)));
                     e.MenuItems.Add(trItem);
@@ -2216,14 +2216,14 @@ namespace Pluma
                 {
                     if (tab.ShopProduct.Length > 0)
                     {
-                        var cmp = _env.CreateContextMenuItem("Comparar preço deste produto", null, CoreWebView2ContextMenuItemKind.Command);
+                        var cmp = _env.CreateContextMenuItem(L.T("Comparar preço deste produto"), null, CoreWebView2ContextMenuItemKind.Command);
                         cmp.CustomItemSelected += (s, a) => BeginInvoke((Action)(() => ComparePrice(tab)));
                         e.MenuItems.Add(cmp);
                     }
                 }
                 if (!target.IsRequestedForMainFrame || tab.Protected) return;
                 var sep = _env.CreateContextMenuItem("", null, CoreWebView2ContextMenuItemKind.Separator);
-                var hide = _env.CreateContextMenuItem("Esconder este elemento", null, CoreWebView2ContextMenuItemKind.Command);
+                var hide = _env.CreateContextMenuItem(L.T("Esconder este elemento"), null, CoreWebView2ContextMenuItemKind.Command);
                 hide.CustomItemSelected += (s, a) => RunAgentOn(tab, "hideLastContext");
                 e.MenuItems.Add(sep);
                 e.MenuItems.Add(hide);
@@ -2253,7 +2253,7 @@ namespace Pluma
             {
                 using (var d = new SaveFileDialog
                 {
-                    Title = "Salvar página em PDF",
+                    Title = L.T("Salvar página em PDF"),
                     Filter = "Documento PDF (*.pdf)|*.pdf",
                     DefaultExt = "pdf",
                     AddExtension = true,
@@ -2270,7 +2270,7 @@ namespace Pluma
 
             _pdfBusy = true;
             UpdateToolbar();
-            ShowNotice("Gerando o PDF…", 0);
+            ShowNotice(L.T("Gerando o PDF…"), 0);
             bool ok = false;
             try
             {
@@ -2284,7 +2284,7 @@ namespace Pluma
 
             if (!ok || !File.Exists(path))
             {
-                ShowNotice("Não foi possível salvar o PDF desta página.", 8);
+                ShowNotice(L.T("Não foi possível salvar o PDF desta página."), 8);
                 return;
             }
             var dir = Path.GetDirectoryName(path) ?? "";
@@ -2294,26 +2294,26 @@ namespace Pluma
             try { _ = NewTab(new Uri(path).AbsoluteUri, true, tab); }
             catch (Exception ex) { Log.Write("Abrir o PDF numa aba: " + ex.Message); }
             if (asked)
-                ShowNotice("PDF salvo: " + file, 15,
-                    ("Abrir pasta", () => PdfSaver.ShowInFolder(path)),
-                    ("Não perguntar de novo", () =>
+                ShowNotice(L.T("PDF salvo: ") + file, 15,
+                    (L.T("Abrir pasta"), () => PdfSaver.ShowInFolder(path)),
+                    (L.T("Não perguntar de novo"), () =>
                     {
                         _cfg.PdfAsk = false;
                         _cfg.PdfFolder = dir;
                         _cfg.Save();
-                        ShowNotice("Pronto: os próximos PDFs vão direto para " + dir + ".", 10, ("Escolher a pasta de novo", PdfAskAgain));
+                        ShowNotice(L.T("Pronto: os próximos PDFs vão direto para ") + dir + ".", 10, (L.T("Escolher a pasta de novo"), PdfAskAgain));
                     }));
             else
-                ShowNotice("PDF salvo em " + dir + ": " + file, 15,
-                    ("Abrir pasta", () => PdfSaver.ShowInFolder(path)),
-                    ("Escolher a pasta de novo", PdfAskAgain));
+                ShowNotice(L.T("PDF salvo em ") + dir + ": " + file, 15,
+                    (L.T("Abrir pasta"), () => PdfSaver.ShowInFolder(path)),
+                    (L.T("Escolher a pasta de novo"), PdfAskAgain));
         }
 
         void PdfAskAgain()
         {
             _cfg.PdfAsk = true;
             _cfg.Save();
-            ShowNotice("Pronto: o próximo PDF pergunta onde salvar.", 6);
+            ShowNotice(L.T("Pronto: o próximo PDF pergunta onde salvar."), 6);
         }
 
         void ShowNotice(string text, int seconds, params (string label, Action action)[] links)
@@ -2478,13 +2478,13 @@ namespace Pluma
                     foreach (var t in g.Tabs) await Suspend(t);
                     bool ok = g.Tabs.All(t => { try { return t.View?.CoreWebView2?.IsSuspended == true; } catch { return false; } });
                     var names = string.Join(" + ", g.Tabs.Select(t => "\"" + Short(t.DisplayTitle) + "\""));
-                    var why = g.Percent.ToString("0") + "% do processador, escondida há " + Ago(now - g.Tabs.Max(t => t.LastActive));
-                    if (ok) _optimizer.Note("congelou mais cedo " + names + ": " + why);
+                    var why = g.Percent.ToString("0") + L.T("% do processador, escondida há ") + Ago(now - g.Tabs.Max(t => t.LastActive));
+                    if (ok) _optimizer.Note(L.T("congelou mais cedo ") + names + ": " + why);
                     else
                     {
                         // O motor recusou (acontece com alguns sites): não insiste até a aba ser vista de novo.
                         foreach (var t in g.Tabs) _optimizerRefused.Add(t);
-                        _optimizer.Note("não conseguiu congelar " + names + " (" + why + "); o motor recusou");
+                        _optimizer.Note(L.T("não conseguiu congelar ") + names + " (" + why + L.T("); o motor recusou"));
                     }
                 }
             }
@@ -2499,7 +2499,7 @@ namespace Pluma
         }
 
         static string Ago(TimeSpan t) =>
-            t.TotalMinutes >= 1 ? ((int)t.TotalMinutes) + " min " + t.Seconds + " s" : ((int)t.TotalSeconds) + " s";
+            t.TotalMinutes >= 1 ? ((int)t.TotalMinutes) + L.T(" min ") + t.Seconds + " s" : ((int)t.TotalSeconds) + " s";
 
         static bool PlayingAudio(BrowserTab t)
         {
@@ -2586,7 +2586,7 @@ namespace Pluma
             _forward.Enabled = core != null && core.CanGoForward;
             bool loading = t != null && t.Loading;
             _reload.Glyph = loading ? Glyph.Stop : Glyph.Refresh;
-            _reload.SetTip(loading ? "Parar" : "Recarregar (F5)");
+            _reload.SetTip(loading ? L.T("Parar") : L.T("Recarregar (F5)"));
             _reload.Invalidate();
             if (!_address.Box.Focused) _address.Box.Text = t == null ? "" : Url.Display(t.Url);
             _pdf.Inactive = !(!_pdfBusy && t?.View?.CoreWebView2 != null && !IsPdfEditorUrl(t.Url) &&
@@ -2596,12 +2596,12 @@ namespace Pluma
             _pdf.Label = pdfDoc ? null : "PDF";
             _pdf.Glyph = Glyph.Edit;
             _pdf.GlyphColor = pdfDoc ? _theme.Accent : (Color?)null;
-            _pdf.SetTip(pdfDoc ? "Editar este PDF: marcar texto, escrever, desenhar" : "Salvar a página em PDF");
+            _pdf.SetTip(pdfDoc ? L.T("Editar este PDF: marcar texto, escrever, desenhar") : L.T("Salvar a página em PDF"));
             _pdf.Invalidate();
             bool reading = t?.ReaderOf != null;
             _reader.Inactive = !(reading || (t != null && Url.IsWeb(t.Url) && !t.Protected));
             _reader.GlyphColor = reading ? _theme.Accent : (Color?)null;
-            _reader.SetTip(reading ? "Sair do modo leitura (F9)" : "Modo leitura (F9)");
+            _reader.SetTip(reading ? L.T("Sair do modo leitura (F9)") : L.T("Modo leitura (F9)"));
             _reader.Invalidate();
             UpdateSplitButton();
             UpdateShield();
@@ -2712,12 +2712,12 @@ namespace Pluma
                 bool pre = _engine.Active && _engine.PreactivatedStamp == stamp;
                 // Regras mudaram com o motor já bloqueando: o Akauan reassume enquanto a extensão é trocada
                 // (cerca de 1 s), para nada passar nesse intervalo. O teste devolve o bloqueio ao motor.
-                if (_engine.Active && !pre) { _engine.Deactivate("atualizando as regras"); ApplyEngineMode(); }
+                if (_engine.Active && !pre) { _engine.Deactivate(L.T("atualizando as regras")); ApplyEngineMode(); }
                 bool reinstalled = await _engine.InstallAsync(core.Profile, stamp);
                 if (!_engine.Installed || (pre && reinstalled))
                 {
                     // A extensão não estava lá como esperado: o Akauan volta a filtrar até o teste confirmar.
-                    if (_engine.Active) { _engine.Deactivate(_engine.Installed ? "reinstalando as regras" : _engine.Status); ApplyEngineMode(); }
+                    if (_engine.Active) { _engine.Deactivate(_engine.Installed ? L.T("reinstalando as regras") : _engine.Status); ApplyEngineMode(); }
                     if (!_engine.Installed) return; // fica o bloqueio do Akauan
                 }
                 // Começou ativo, nada foi reinstalado e o teste da abertura anterior tem menos de uma semana: confia
@@ -2730,7 +2730,7 @@ namespace Pluma
             catch (Exception ex)
             {
                 Log.Write("Regras do motor: " + ex.Message);
-                _engine.Deactivate("erro ao gerar as regras: " + ex.Message);
+                _engine.Deactivate(L.T("erro ao gerar as regras: ") + ex.Message);
                 ApplyEngineMode();
             }
         }
@@ -2766,7 +2766,7 @@ namespace Pluma
             {
                 // Inconclusivo (a página não deixou fazer o pedido de teste): tenta nas próximas páginas.
                 if (++_engineTestTries < 6) _engineNeedsTest = true;
-                else _engine.SetResult(false, "o teste não conseguiu concluir; usando o bloqueio do Akauan");
+                else _engine.SetResult(false, L.T("o teste não conseguiu concluir; usando o bloqueio do Akauan"));
                 return;
             }
             _engine.SetResult(ok.Value);
@@ -2805,22 +2805,22 @@ namespace Pluma
             switch (sec)
             {
                 case SiteSecurity.Secure:
-                    if (t.Protected) { _address.SetChip(Glyph.Shield, "", _theme.Accent); tip = "Conexão segura · site protegido (o Akauan não interfere nesta página)"; }
-                    else { _address.SetChip(Glyph.Lock, "", _theme.SubText); tip = "Conexão segura"; }
+                    if (t.Protected) { _address.SetChip(Glyph.Shield, "", _theme.Accent); tip = L.T("Conexão segura · site protegido (o Akauan não interfere nesta página)"); }
+                    else { _address.SetChip(Glyph.Lock, "", _theme.SubText); tip = L.T("Conexão segura"); }
                     break;
                 case SiteSecurity.Insecure:
-                    _address.SetChip(Glyph.Warning, "Não seguro", _theme.Danger);
-                    tip = "A conexão com este site não é criptografada. Não digite senhas nem dados de cartão aqui.";
+                    _address.SetChip(Glyph.Warning, L.T("Não seguro"), _theme.Danger);
+                    tip = L.T("A conexão com este site não é criptografada. Não digite senhas nem dados de cartão aqui.");
                     break;
                 case SiteSecurity.Suspicious:
-                    _address.SetChip(Glyph.Warning, "Endereço suspeito", _theme.Danger);
-                    tip = "Este endereço usa letras de outro alfabeto que imitam as nossas (" + unicodeHost + "). " +
-                          "Pode ser um site falso imitando outro. Confira antes de digitar qualquer dado.";
+                    _address.SetChip(Glyph.Warning, L.T("Endereço suspeito"), _theme.Danger);
+                    tip = L.T("Este endereço usa letras de outro alfabeto que imitam as nossas (") + unicodeHost + "). " +
+                          L.T("Pode ser um site falso imitando outro. Confira antes de digitar qualquer dado.");
                     break;
                 case SiteSecurity.File:
-                    _address.SetChip(Glyph.Page, "", _theme.SubText); tip = "Arquivo do seu computador"; break;
+                    _address.SetChip(Glyph.Page, "", _theme.SubText); tip = L.T("Arquivo do seu computador"); break;
                 case SiteSecurity.Local:
-                    _address.SetChip(Glyph.Info, "", _theme.SubText); tip = "Endereço local"; break;
+                    _address.SetChip(Glyph.Info, "", _theme.SubText); tip = L.T("Endereço local"); break;
                 default:
                     _address.SetChip(Glyph.Info, "", _theme.SubText); tip = null; break;
             }
@@ -2836,7 +2836,7 @@ namespace Pluma
             if (show)
             {
                 _address.Popup.GlyphColor = _theme.Danger;
-                _address.Popup.SetTip(_active.BlockedPopups.Count == 1 ? "Pop-up bloqueado" : _active.BlockedPopups.Count + " pop-ups bloqueados");
+                _address.Popup.SetTip(_active.BlockedPopups.Count == 1 ? L.T("Pop-up bloqueado") : _active.BlockedPopups.Count + L.T(" pop-ups bloqueados"));
             }
         }
 
@@ -2863,10 +2863,10 @@ namespace Pluma
             var m = ThemedMenu();
             m.Items.Add(new ToolStripLabel(key) { Font = Fonts.Get("Segoe UI", 10f, FontStyle.Bold), ForeColor = _theme.Text });
             string status =
-                sec == SiteSecurity.Secure ? "Conexão segura (criptografada)" :
-                sec == SiteSecurity.Insecure ? "Conexão NÃO criptografada: não digite senhas aqui" :
-                sec == SiteSecurity.Suspicious ? "Endereço com letras de outro alfabeto: " + unicodeHost :
-                "Endereço local";
+                sec == SiteSecurity.Secure ? L.T("Conexão segura (criptografada)") :
+                sec == SiteSecurity.Insecure ? L.T("Conexão NÃO criptografada: não digite senhas aqui") :
+                sec == SiteSecurity.Suspicious ? L.T("Endereço com letras de outro alfabeto: ") + unicodeHost :
+                L.T("Endereço local");
             m.Items.Add(new ToolStripLabel(status) { ForeColor = sec == SiteSecurity.Secure ? _theme.SubText : _theme.Danger });
             m.Items.Add(new ToolStripSeparator());
             ToolStripMenuItem Check(string text, bool on, bool enabled, Action a)
@@ -2876,11 +2876,11 @@ namespace Pluma
                 m.Items.Add(it);
                 return it;
             }
-            Check("Site protegido (o Akauan não interfere)", t.Protected, true, () => ToggleProtected(t));
-            Check("Bloqueio de anúncios", !t.BlockingOff, !t.Protected, ToggleBlockingForSite);
-            Check("Permitir pop-ups", _cfg.IsPopupAllowed(t.PageHost), true, () => TogglePopups(t));
+            Check(L.T("Site protegido (o Akauan não interfere)"), t.Protected, true, () => ToggleProtected(t));
+            Check(L.T("Bloqueio de anúncios"), !t.BlockingOff, !t.Protected, ToggleBlockingForSite);
+            Check(L.T("Permitir pop-ups"), _cfg.IsPopupAllowed(t.PageHost), true, () => TogglePopups(t));
             m.Items.Add(new ToolStripSeparator());
-            var cfgItem = new ToolStripMenuItem("Configurações de segurança…") { ForeColor = _theme.Text };
+            var cfgItem = new ToolStripMenuItem(L.T("Configurações de segurança…")) { ForeColor = _theme.Text };
             cfgItem.Click += (s, e) => OpenSettings();
             m.Items.Add(cfgItem);
             m.Show(_address.Chip, new Point(0, _address.Chip.Height + Dpi.S(this, 4)));
@@ -2913,17 +2913,17 @@ namespace Pluma
             if (t == null || t.BlockedPopups.Count == 0) return;
             var m = ThemedMenu();
             m.ShowCheckMargin = false;
-            m.Items.Add(new ToolStripLabel("O site tentou abrir sem você clicar:") { ForeColor = _theme.SubText });
+            m.Items.Add(new ToolStripLabel(L.T("O site tentou abrir sem você clicar:")) { ForeColor = _theme.SubText });
             foreach (var u in t.BlockedPopups.ToList())
             {
                 var label = u.Length > 70 ? u.Substring(0, 67) + "…" : u;
-                var it = new ToolStripMenuItem("Abrir " + label.Replace("&", "&&")) { ForeColor = _theme.Text };
+                var it = new ToolStripMenuItem(L.T("Abrir ") + label.Replace("&", "&&")) { ForeColor = _theme.Text };
                 var url = u;
                 it.Click += (s, e) => { t.BlockedPopups.Remove(url); UpdatePopupIndicator(); _ = NewTab(url, true, t); };
                 m.Items.Add(it);
             }
             m.Items.Add(new ToolStripSeparator());
-            var allow = new ToolStripMenuItem("Sempre permitir pop-ups em " + Url.SiteKey(t.PageHost)) { ForeColor = _theme.Text };
+            var allow = new ToolStripMenuItem(L.T("Sempre permitir pop-ups em ") + Url.SiteKey(t.PageHost)) { ForeColor = _theme.Text };
             allow.Click += (s, e) => { if (!_cfg.IsPopupAllowed(t.PageHost)) TogglePopups(t); t.BlockedPopups.Clear(); UpdatePopupIndicator(); };
             m.Items.Add(allow);
             m.Show(_address.Popup, new Point(_address.Popup.Width, _address.Popup.Height + Dpi.S(this, 4)), ToolStripDropDownDirection.BelowLeft);
@@ -2936,22 +2936,22 @@ namespace Pluma
             if (t == null || t.PageHost.Length == 0)
             {
                 _shield.GlyphColor = _theme.Muted;
-                _shield.SetTip("Bloqueio de anúncios");
+                _shield.SetTip(L.T("Bloqueio de anúncios"));
             }
             else if (t.Protected)
             {
                 _shield.GlyphColor = _theme.Muted;
-                _shield.SetTip("Site protegido: o Akauan não interfere em " + Url.SiteKey(t.PageHost) + " (sem bloqueio)");
+                _shield.SetTip(L.T("Site protegido: o Akauan não interfere em ") + Url.SiteKey(t.PageHost) + L.T(" (sem bloqueio)"));
             }
             else if (t.BlockingOff)
             {
                 _shield.GlyphColor = _theme.Muted;
-                _shield.SetTip("Bloqueio desativado em " + Url.SiteKey(t.PageHost) + "\nClique para ativar");
+                _shield.SetTip(L.T("Bloqueio desativado em ") + Url.SiteKey(t.PageHost) + L.T("\nClique para ativar"));
             }
             else
             {
                 _shield.GlyphColor = _theme.Accent;
-                _shield.SetTip("Bloqueio ativo em " + Url.SiteKey(t.PageHost) + (_engine.Active ? " (feito pelo motor)" : "") + "\nClique para desativar neste site");
+                _shield.SetTip(L.T("Bloqueio ativo em ") + Url.SiteKey(t.PageHost) + (_engine.Active ? L.T(" (feito pelo motor)") : "") + L.T("\nClique para desativar neste site"));
             }
             _shield.Invalidate();
         }
@@ -2959,8 +2959,8 @@ namespace Pluma
         void UpdateWindowTitle()
         {
             var t = _active;
-            var app = _private ? Channel.Name + " (anônimo)" : Channel.Name;
-            Text = t == null || t.DisplayTitle == "Nova aba" ? app : t.DisplayTitle + " – " + app;
+            var app = _private ? Channel.Name + L.T(" (anônimo)") : Channel.Name;
+            Text = t == null || t.DisplayTitle == L.T("Nova aba") ? app : t.DisplayTitle + " – " + app;
         }
 
         void ReloadOrStop()
@@ -3118,7 +3118,7 @@ namespace Pluma
             _address.Star.Visible = web;
             _address.Star.Glyph = fav ? Glyph.StarFilled : Glyph.Star;
             _address.Star.GlyphColor = fav ? _theme.Accent : _theme.SubText;
-            _address.Star.SetTip(fav ? "Editar favorito (Ctrl+D)" : "Adicionar aos favoritos (Ctrl+D)");
+            _address.Star.SetTip(fav ? L.T("Editar favorito (Ctrl+D)") : L.T("Adicionar aos favoritos (Ctrl+D)"));
             _address.Star.Invalidate();
         }
 
@@ -3132,7 +3132,7 @@ namespace Pluma
             bool isNew = node == null;
             if (isNew)
             {
-                var title = t.DisplayTitle == "Nova aba" ? Url.SiteKey(Url.Host(url)) : t.DisplayTitle;
+                var title = t.DisplayTitle == L.T("Nova aba") ? Url.SiteKey(Url.Host(url)) : t.DisplayTitle;
                 node = FavNode.Link(title, url);
                 _favs.Data.Bar.Children.Add(node);
                 _favs.Commit();
@@ -3170,7 +3170,7 @@ namespace Pluma
                 source = f.ResultSource;
             }
             if (r == null) return;
-            var label = source == "arquivo" ? "Importado de arquivo" : "Importado do " + source;
+            var label = source == "arquivo" ? L.T("Importado de arquivo") : L.T("Importado do ") + source;
             _favs.Import(r.Bar, r.Other, label);
             _favs.Commit();
             if (r.Engine != null) { _cfg.SearchEngine = r.Engine; _cfg.Save(); }
@@ -3282,8 +3282,8 @@ namespace Pluma
                 _fsTimer.Tick += (s, e) => { _fsTimer.Stop(); if (_fsNotice != null) _fsNotice.Visible = false; };
             }
             _fsNotice.Text = string.IsNullOrEmpty(pageHost)
-                ? "Tela cheia  ·  aperte F11 para sair"
-                : pageHost + " está em tela cheia  ·  aperte Esc para sair";
+                ? L.T("Tela cheia  ·  aperte F11 para sair")
+                : pageHost + L.T(" está em tela cheia  ·  aperte Esc para sair");
             _fsNotice.Visible = true;
             _fsNotice.Location = new Point(Math.Max(0, (ClientSize.Width - _fsNotice.PreferredSize.Width) / 2), Dpi.S(this, 18));
             _fsNotice.BringToFront();
@@ -3335,19 +3335,21 @@ namespace Pluma
                 var r = await _filters.UpdateIfStaleAsync(_cfg, true);
                 bool ok = r != FilterEngine.UpdateResult.Failed;
                 MessageBox.Show(this, r == FilterEngine.UpdateResult.Changed
-                    ? "Listas atualizadas. " + _filters.DomainCount.ToString("N0", CultureInfo.GetCultureInfo("pt-BR")) + " domínios bloqueados."
-                    : ok ? "As listas já estavam em dia (nenhuma mudou desde a última vez)."
-                    : "Não foi possível baixar as listas agora (sem internet ou atualização já em andamento).",
-                    "Akauan", MessageBoxButtons.OK, ok ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
+                    ? L.T("Listas atualizadas. ") + _filters.DomainCount.ToString("N0", L.Culture) + L.T(" domínios bloqueados.")
+                    : ok ? L.T("As listas já estavam em dia (nenhuma mudou desde a última vez).")
+                    : L.T("Não foi possível baixar as listas agora (sem internet ou atualização já em andamento)."),
+                    L.T("Akauan"), MessageBoxButtons.OK, ok ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
             }
             finally { Cursor = Cursors.Default; }
         }
 
         async void OpenSettings()
         {
+            bool langChanged;
             using (var f = new SettingsForm(_cfg, _filters))
             {
                 if (f.ShowDialog(this) != DialogResult.OK) return;
+                langChanged = f.LanguageChanged;
             }
             _cfg.Save();
             _filters.Reload(_cfg);
@@ -3356,6 +3358,10 @@ namespace Pluma
             // As configurações são as mesmas em todas as janelas (a principal e as anônimas).
             foreach (var w in AllWindows()) if (w != this) _ = w.ApplySettingsHere(false);
             await ApplySettingsHere(true);
+            if (langChanged && !_private &&
+                MessageBox.Show(this, L.T("O novo idioma vale ao reabrir o Akauan. Reabrir agora? As abas voltam como estão."),
+                    Channel.Name, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+                RestartForEngine();
         }
 
         /// <summary>Configurações mudaram: esta janela se ajusta (e a aba atual recarrega, na janela de onde vieram).</summary>
@@ -3394,63 +3400,63 @@ namespace Pluma
             string src = "";
             try { src = core.Source; } catch { }
             sb.AppendLine(Channel.Name + " " + v.ToString(3) + " · " + src);
-            sb.AppendLine("Site: " + t.PageHost + (t.Account != null ? " · Conta " + t.Account + " (perfil separado)" : "") + (t.Protected ? " · PROTEGIDO" : "") + (t.BlockingOff ? " · bloqueio DESLIGADO" : " · bloqueio ligado") +
-                          " · filtro de pedidos " + (t.FilterOn ? "ativo" : "inativo") + " · bloqueados: " + t.BlockedCount);
-            sb.AppendLine("Listas: " + _filters.DomainCount.ToString("N0") + " domínios · " +
-                          (_filters.UrlRuleCount > 0 ? _filters.UrlRuleCount.ToString("N0") + " regras de endereço" : "regras de endereço ainda não carregadas") +
+            sb.AppendLine(L.T("Site: ") + t.PageHost + (t.Account != null ? L.T(" · Conta ") + t.Account + L.T(" (perfil separado)") : "") + (t.Protected ? L.T(" · PROTEGIDO") : "") + (t.BlockingOff ? L.T(" · bloqueio DESLIGADO") : L.T(" · bloqueio ligado")) +
+                          L.T(" · filtro de pedidos ") + (t.FilterOn ? L.T("ativo") : L.T("inativo")) + L.T(" · bloqueados: ") + t.BlockedCount);
+            sb.AppendLine(L.T("Listas: ") + _filters.DomainCount.ToString("N0") + L.T(" domínios · ") +
+                          (_filters.UrlRuleCount > 0 ? _filters.UrlRuleCount.ToString("N0") + L.T(" regras de endereço") : L.T("regras de endereço ainda não carregadas")) +
                           (_filters.LastLoadInfo.Length > 0 ? " (" + _filters.LastLoadInfo + ")" : ""));
-            sb.AppendLine("Bloqueio dentro do motor: " + (!_cfg.EngineBlocking ? "desligado nas Configurações" : AltEngineStatus(t) ?? _engine.Status) +
-                          (_engine.Active ? " (a lista de pedidos abaixo fica vazia: o Akauan não os vê mais)" : ""));
-            sb.AppendLine("Exceções das listas para este site: " + _filters.PageInfo(t.PageHost));
-            sb.AppendLine("Regras de ocultação enviadas: " + _filters.CosmeticCss(t.PageHost).Length.ToString("N0") + " caracteres");
+            sb.AppendLine(L.T("Bloqueio dentro do motor: ") + (!_cfg.EngineBlocking ? L.T("desligado nas Configurações") : AltEngineStatus(t) ?? _engine.Status) +
+                          (_engine.Active ? L.T(" (a lista de pedidos abaixo fica vazia: o Akauan não os vê mais)") : ""));
+            sb.AppendLine(L.T("Exceções das listas para este site: ") + _filters.PageInfo(t.PageHost));
+            sb.AppendLine(L.T("Regras de ocultação enviadas: ") + _filters.CosmeticCss(t.PageHost).Length.ToString("N0") + L.T(" caracteres"));
             int sl = _filters.ScriptletCount(t.PageHost);
-            sb.AppendLine("Regras +js (scriptlets) para este site: " + sl + (sl > 0 && t.BlockingOff ? " (não aplicadas: bloqueio desligado)" : "") +
-                          (Scriptlets.LastFailed ? " · ATENÇÃO: as regras +js não foram para as páginas (dados fora do formato; veja erros.log)" : "") +
-                          " · total nas listas: " + (_filters.Current?.ScriptletRuleCount ?? 0));
-            sb.AppendLine("Limpeza de links: " + (_cfg.CleanLinks ? "ligada" : "desligada") +
-                          " · scripts do Akauan registrados nesta aba: " + t.AgentScriptIds.Count + (t.AgentScriptIds.Count == 1 ? "" : " (deveria ser 1)"));
-            sb.AppendLine("Pedidos de notificação feitos sem clique, negados nesta aba: " + t.NotificationsDenied);
-            sb.AppendLine("Montagem da página no clique: " + (!_cfg.Prefetch ? "desligada (pré-busca desligada nas Configurações)" :
-                          _cfg.PrerenderOff ? "DESLIGADA (o motor não pôs o script do Akauan numa página montada)" : "ligada") +
-                          " · janela minimizada esconde a página: sim");
+            sb.AppendLine(L.T("Regras +js (scriptlets) para este site: ") + sl + (sl > 0 && t.BlockingOff ? L.T(" (não aplicadas: bloqueio desligado)") : "") +
+                          (Scriptlets.LastFailed ? L.T(" · ATENÇÃO: as regras +js não foram para as páginas (dados fora do formato; veja erros.log)") : "") +
+                          L.T(" · total nas listas: ") + (_filters.Current?.ScriptletRuleCount ?? 0));
+            sb.AppendLine(L.T("Limpeza de links: ") + (_cfg.CleanLinks ? L.T("ligada") : L.T("desligada")) +
+                          L.T(" · scripts do Akauan registrados nesta aba: ") + t.AgentScriptIds.Count + (t.AgentScriptIds.Count == 1 ? "" : L.T(" (deveria ser 1)")));
+            sb.AppendLine(L.T("Pedidos de notificação feitos sem clique, negados nesta aba: ") + t.NotificationsDenied);
+            sb.AppendLine(L.T("Montagem da página no clique: ") + (!_cfg.Prefetch ? L.T("desligada (pré-busca desligada nas Configurações)") :
+                          _cfg.PrerenderOff ? L.T("DESLIGADA (o motor não pôs o script do Akauan numa página montada)") : L.T("ligada")) +
+                          L.T(" · janela minimizada esconde a página: sim"));
             sb.AppendLine(MediaDiag());
-            sb.AppendLine("Extensões instaladas: " + (Extensions.List.Count == 0 ? "nenhuma" :
+            sb.AppendLine(L.T("Extensões instaladas: ") + (Extensions.List.Count == 0 ? L.T("nenhuma") :
                           string.Join(", ", Extensions.List.Select(x => x.Name + " " + x.Version + (x.Pending ? " (pendente)" : "")))) +
-                          (EnvExtensions ? "" : " · motor sem extensões nesta abertura"));
-            sb.AppendLine("Página escondida quando outra janela cobre o Akauan: " + (_cfg.HideWhenCovered ?
-                          "ligado (" + (_fgHook != IntPtr.Zero ? "escondeu " + _coveredCount + "x desde que abriu" : "o Windows não aceitou o aviso") + ")" : "desligado"));
-            sb.AppendLine("Acessibilidade das páginas: " + (ScreenReaderKeptAccessibility ? "LIGADA (havia leitor de tela ao abrir)" :
-                          _cfg.AccessibilityOff ? "desligada (economia de CPU)" : "ligada (Configurações)"));
-            sb.AppendLine("Otimizador automático: " + (!_cfg.AutoOptimize ? "desligado nas Configurações" :
-                          _optimizer.Broken ? "indisponível neste motor (vale só o congelamento por tempo)" : "ligado"));
+                          (EnvExtensions ? "" : L.T(" · motor sem extensões nesta abertura")));
+            sb.AppendLine(L.T("Página escondida quando outra janela cobre o Akauan: ") + (_cfg.HideWhenCovered ?
+                          L.T("ligado (") + (_fgHook != IntPtr.Zero ? L.T("escondeu ") + _coveredCount + L.T("x desde que abriu") : L.T("o Windows não aceitou o aviso")) + ")" : L.T("desligado")));
+            sb.AppendLine(L.T("Acessibilidade das páginas: ") + (ScreenReaderKeptAccessibility ? L.T("LIGADA (havia leitor de tela ao abrir)") :
+                          _cfg.AccessibilityOff ? L.T("desligada (economia de CPU)") : L.T("ligada (Configurações)")));
+            sb.AppendLine(L.T("Otimizador automático: ") + (!_cfg.AutoOptimize ? L.T("desligado nas Configurações") :
+                          _optimizer.Broken ? L.T("indisponível neste motor (vale só o congelamento por tempo)") : L.T("ligado")));
             var sample = _optimizer.LastSample.Where(g => g.Percent >= 0).ToList();
             if (sample.Count > 0)
             {
-                sb.AppendLine("  Última medição (" + _optimizer.LastSampleAt.ToString("HH:mm:ss") + "), processador por aba nos 30 s anteriores:");
+                sb.AppendLine(L.T("  Última medição (") + _optimizer.LastSampleAt.ToString("HH:mm:ss") + L.T("), processador por aba nos 30 s anteriores:"));
                 foreach (var g in sample.OrderByDescending(g => g.Percent))
-                    sb.AppendLine("    " + g.Percent.ToString("0.0") + "%  " + string.Join(" + ", g.Tabs.Select(x => Short(x.DisplayTitle) + (x == _active ? " (aba atual)" : ""))));
+                    sb.AppendLine("    " + g.Percent.ToString("0.0") + "%  " + string.Join(" + ", g.Tabs.Select(x => Short(x.DisplayTitle) + (x == _active ? L.T(" (aba atual)") : ""))));
             }
-            else sb.AppendLine("  Nenhuma medição recente (só mede quando há abas escondidas acordadas).");
+            else sb.AppendLine(L.T("  Nenhuma medição recente (só mede quando há abas escondidas acordadas)."));
             foreach (var ev in _optimizer.Events) sb.AppendLine("  " + ev);
             sb.AppendLine();
-            sb.AppendLine("Scripts de outros sites que PASSARAM:");
-            if (t.RecentAllowedScripts.Count == 0) sb.AppendLine("  (nenhum)");
+            sb.AppendLine(L.T("Scripts de outros sites que PASSARAM:"));
+            if (t.RecentAllowedScripts.Count == 0) sb.AppendLine(L.T("  (nenhum)"));
             foreach (var h in t.RecentAllowedScripts) sb.AppendLine("  " + h + " → " + _filters.Explain(h, t.PageHost));
-            sb.AppendLine("Bloqueados (últimos): " + (t.RecentBlocked.Count == 0 ? "(nenhum)" : string.Join(", ", t.RecentBlocked)));
+            sb.AppendLine(L.T("Bloqueados (últimos): ") + (t.RecentBlocked.Count == 0 ? L.T("(nenhum)") : string.Join(", ", t.RecentBlocked)));
             if (t.RecentRules.Count > 0)
             {
-                sb.AppendLine("Regras de endereço que decidiram (últimas):");
+                sb.AppendLine(L.T("Regras de endereço que decidiram (últimas):"));
                 foreach (var r in t.RecentRules) sb.AppendLine("  " + r);
             }
             sb.AppendLine();
             string agent = null;
             try { agent = await core.ExecuteScriptAsync("(function(){try{return window.__pluma&&__pluma.diag?__pluma.diag():'script do Akauan sem diagnóstico'}catch(e){return 'erro: '+e.message}})()"); }
-            catch (Exception ex) { agent = "não foi possível consultar: " + ex.Message; }
+            catch (Exception ex) { agent = L.T("não foi possível consultar: ") + ex.Message; }
             try { if (agent != null && agent.StartsWith("\"", StringComparison.Ordinal)) agent = Json.S.Deserialize<string>(agent); } catch { }
-            sb.AppendLine("Dentro da página:");
-            sb.AppendLine(agent ?? "(sem resposta)");
-            using (var f = new ReportForm("Diagnóstico desta página",
-                "O que o Akauan fez nesta página: bloqueio, regras aplicadas e o que passou.", sb.ToString(), ReportForm.FileNameFor("diagnostico")))
+            sb.AppendLine(L.T("Dentro da página:"));
+            sb.AppendLine(agent ?? L.T("(sem resposta)"));
+            using (var f = new ReportForm(L.T("Diagnóstico desta página"),
+                L.T("O que o Akauan fez nesta página: bloqueio, regras aplicadas e o que passou."), sb.ToString(), ReportForm.FileNameFor("diagnostico")))
                 f.ShowDialog(this);
         }
 
@@ -3474,13 +3480,13 @@ namespace Pluma
             var art = ReaderMode.Parse(result);
             if (art == null)
             {
-                _tip.Show("Esta página não tem um texto principal para o modo leitura.", _reader, 0, _reader.Height + Dpi.S(this, 4), 2500);
+                _tip.Show(L.T("Esta página não tem um texto principal para o modo leitura."), _reader, 0, _reader.Height + Dpi.S(this, 4), 2500);
                 return;
             }
             var html = ReaderMode.Build(art, src);
             if (html.Length > 1900000) // limite do motor para página montada pelo programa
             {
-                _tip.Show("Esta página é grande demais para o modo leitura.", _reader, 0, _reader.Height + Dpi.S(this, 4), 2500);
+                _tip.Show(L.T("Esta página é grande demais para o modo leitura."), _reader, 0, _reader.Height + Dpi.S(this, 4), 2500);
                 return;
             }
             if (t.View?.CoreWebView2 != core) return; // a aba mudou enquanto extraía
@@ -3529,8 +3535,8 @@ namespace Pluma
             {
                 _updateBar = new Panel { Dock = DockStyle.Top, Height = Dpi.S(this, 34), Padding = new Padding(Dpi.S(this, 12), 0, Dpi.S(this, 8), 0) };
                 _updateText = new Label { AutoSize = true, Font = Fonts.Get("Segoe UI", 9.5f), Margin = Padding.Empty };
-                _updateNow = new LinkLabel { Text = "Reabrir agora", AutoSize = true, Font = Fonts.Get("Segoe UI", 9.5f, FontStyle.Bold) };
-                _updateLater = new LinkLabel { Text = "Depois", AutoSize = true, Font = Fonts.Get("Segoe UI", 9.5f) };
+                _updateNow = new LinkLabel { Text = L.T("Reabrir agora"), AutoSize = true, Font = Fonts.Get("Segoe UI", 9.5f, FontStyle.Bold) };
+                _updateLater = new LinkLabel { Text = L.T("Depois"), AutoSize = true, Font = Fonts.Get("Segoe UI", 9.5f) };
                 _updateNow.LinkClicked += (s, e) => RestartForEngine();
                 _updateLater.LinkClicked += (s, e) => { _updateBar.Visible = false; };
                 _updateBar.Controls.AddRange(new Control[] { _updateText, _updateNow, _updateLater });
@@ -3539,7 +3545,7 @@ namespace Pluma
                 // Logo abaixo da barra de favoritos, acima da página (a página encolhe, não fica coberta).
                 Controls.SetChildIndex(_updateBar, Controls.GetChildIndex(_favBar));
             }
-            _updateText.Text = "Atualização de segurança do motor pronta. Reabra o Akauan para usar (as abas voltam como estão).";
+            _updateText.Text = L.T("Atualização de segurança do motor pronta. Reabra o Akauan para usar (as abas voltam como estão).");
             ThemeUpdateBar();
             _updateBar.Visible = !_fullscreen;
             LayoutUpdateBar();
@@ -3588,16 +3594,16 @@ namespace Pluma
         void ShowAbout()
         {
             var v = Assembly.GetExecutingAssembly().GetName().Version;
-            var pt = CultureInfo.GetCultureInfo("pt-BR");
+            var pt = L.Culture;
             var info =
                 Channel.Name + " " + v.ToString(3) + "\n" +
-                "Motor: Microsoft Edge WebView2 " + (_env?.BrowserVersionString ?? "?") +
-                (_pendingEngine != null ? " (versão " + _pendingEngine + " instalada: reabra o Akauan para usar)" : " (atualizado sozinho pelo Windows, junto com o Edge)") + "\n\n" +
-                "Listas de bloqueio: " + _filters.DomainCount.ToString("N0", pt) + " domínios" +
-                (_filters.LastUpdate > DateTime.MinValue ? ", atualizadas em " + _filters.LastUpdate.ToString("dd/MM/yyyy", pt) : "") +
+                L.T("Motor: Microsoft Edge WebView2 ") + (_env?.BrowserVersionString ?? "?") +
+                (_pendingEngine != null ? L.T(" (versão ") + _pendingEngine + L.T(" instalada: reabra o Akauan para usar)") : L.T(" (atualizado sozinho pelo Windows, junto com o Edge)")) + "\n\n" +
+                L.T("Listas de bloqueio: ") + _filters.DomainCount.ToString("N0", pt) + L.T(" domínios") +
+                (_filters.LastUpdate > DateTime.MinValue ? L.T(", atualizadas em ") + _filters.LastUpdate.ToString("d", pt) : "") +
                 (_filters.LastLoadInfo.Length > 0 ? " (" + _filters.LastLoadInfo + ")" : "") + "\n\n" +
                 Startup.Summary() +
-                "Seus dados ficam em:\n" + Paths.Root;
+                L.T("Seus dados ficam em:\n") + Paths.Root;
             using (var f = new AboutForm(info, url => _ = NewTab(url, true, _active)))
                 f.ShowDialog(this);
         }

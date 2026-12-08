@@ -213,7 +213,7 @@ namespace Pluma
                         });
                     }
                     // Nenhuma das senhas abriu: a proteção mudou (melhor manter a cópia do que trocá-la por nada).
-                    if (failed > 0 && list.Count == 0) throw new InvalidDataException("o motor passou a proteger as senhas de outro jeito");
+                    if (failed > 0 && list.Count == 0) throw new InvalidDataException(L.T("o motor passou a proteger as senhas de outro jeito"));
                     if (failed > 0) Log.Write("Senhas: " + failed + " não puderam ser abertas");
                 }
             }
@@ -242,7 +242,7 @@ namespace Pluma
             var enc = os != null && os.TryGetValue("encrypted_key", out var e) ? e as string : null;
             if (string.IsNullOrEmpty(enc)) return null;
             var raw = Convert.FromBase64String(enc);
-            if (raw.Length < 5 || Encoding.ASCII.GetString(raw, 0, 5) != "DPAPI") throw new InvalidDataException("chave do motor num formato novo");
+            if (raw.Length < 5 || Encoding.ASCII.GetString(raw, 0, 5) != "DPAPI") throw new InvalidDataException(L.T("chave do motor num formato novo"));
             return ProtectedData.Unprotect(raw.Skip(5).ToArray(), null, DataProtectionScope.CurrentUser);
         }
 
@@ -252,9 +252,9 @@ namespace Pluma
             if (blob == null || blob.Length == 0) return "";
             if (blob.Length > 3 && blob[0] == 'v' && blob[1] == '1' && (blob[2] == '0' || blob[2] == '1'))
             {
-                if (key == null) throw new InvalidDataException("sem chave");
+                if (key == null) throw new InvalidDataException(L.T("sem chave"));
                 const int nonceLen = 12, tagLen = 16;
-                if (blob.Length < 3 + nonceLen + tagLen) throw new InvalidDataException("senha curta demais");
+                if (blob.Length < 3 + nonceLen + tagLen) throw new InvalidDataException(L.T("senha curta demais"));
                 var nonce = new byte[nonceLen];
                 Buffer.BlockCopy(blob, 3, nonce, 0, nonceLen);
                 int ctLen = blob.Length - 3 - nonceLen - tagLen;
@@ -264,7 +264,7 @@ namespace Pluma
                 Buffer.BlockCopy(blob, blob.Length - tagLen, tag, 0, tagLen);
                 return Encoding.UTF8.GetString(AesGcm.Decrypt(key, nonce, ct, tag));
             }
-            if (blob[0] == 'v') throw new InvalidDataException("formato de senha desconhecido (" + Encoding.ASCII.GetString(blob, 0, Math.Min(3, blob.Length)) + ")");
+            if (blob[0] == 'v') throw new InvalidDataException(L.T("formato de senha desconhecido (") + Encoding.ASCII.GetString(blob, 0, Math.Min(3, blob.Length)) + ")");
             return Encoding.UTF8.GetString(ProtectedData.Unprotect(blob, null, DataProtectionScope.CurrentUser));
         }
 

@@ -38,7 +38,7 @@ namespace Pluma
     {
         public AboutForm(string info, Action<string> openInTab)
         {
-            Text = "Sobre o " + Channel.Name;
+            Text = L.T("Sobre o ") + Channel.Name;
             Font = new Font("Segoe UI", 9f);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = MinimizeBox = false;
@@ -52,9 +52,9 @@ namespace Pluma
             f.Controls.Add(new Label { Text = info, AutoSize = true, MaximumSize = new Size(S(520), 0), Margin = new Padding(0, 0, 0, S(10)) });
             f.Controls.Add(new Label
             {
-                Text = "Copyright © 2026 " + Project.Author + ". Software livre: você pode usar, estudar, modificar e " +
-                       "redistribuir o " + Channel.Name + " nos termos da Licença Pública Geral GNU (GPL), versão 3 ou posterior. " +
-                       "Ele vem sem garantia de qualquer tipo.",
+                Text = "Copyright © 2026 " + L.T(Project.Author) + L.T(". Software livre: você pode usar, estudar, modificar e ") +
+                       L.T("redistribuir o ") + Channel.Name + L.T(" nos termos da Licença Pública Geral GNU (GPL), versão 3 ou posterior. ") +
+                       L.T("Ele vem sem garantia de qualquer tipo."),
                 AutoSize = true, MaximumSize = new Size(S(520), 0), ForeColor = SystemColors.GrayText, Margin = new Padding(0, 0, 0, S(8)),
             });
 
@@ -65,11 +65,12 @@ namespace Pluma
                 l.LinkClicked += (s, e) => a();
                 links.Controls.Add(l);
             }
-            if (Project.SiteUrl.Length > 0) Add("Site", () => { Close(); openInTab(Project.SiteUrl); });
-            Add("Licença", () => OpenFile("LICENSE.txt"));
-            Add("Avisos de terceiros", () => OpenFile("AVISOS-DE-TERCEIROS.txt"));
-            if (Project.SourceUrl.Length > 0) Add("Código-fonte", () => { Close(); openInTab(Project.SourceUrl); });
-            if (Project.SupportUrl.Length > 0) Add("Apoie o " + Channel.Name, () => { Close(); openInTab(Project.SupportUrl); });
+            if (Project.SiteUrl.Length > 0) Add(L.T("Site"), () => { Close(); openInTab(Project.SiteUrl); });
+            Add(L.T("Licença"), () => OpenFile("LICENSE.txt"));
+            Add(L.T("Avisos de terceiros"), () => OpenFile("THIRD-PARTY-NOTICES.txt"));
+            Add(L.T("Leia-me"), () => OpenFile(L.Pt ? "LEIA-ME.txt" : "README.txt"));
+            if (Project.SourceUrl.Length > 0) Add(L.T("Código-fonte"), () => { Close(); openInTab(Project.SourceUrl); });
+            if (Project.SupportUrl.Length > 0) Add(L.T("Apoie o ") + Channel.Name, () => { Close(); openInTab(Project.SupportUrl); });
             f.Controls.Add(links);
 
             var ok = new Button { Text = "OK", DialogResult = DialogResult.OK, Size = new Size(S(90), S(28)), Margin = new Padding(0, S(10), 0, 0) };
@@ -87,7 +88,7 @@ namespace Pluma
             var path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, name);
             if (!File.Exists(path))
             {
-                MessageBox.Show(this, "O arquivo " + name + " não está na pasta do " + Channel.Name + ".", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(this, L.T("O arquivo ") + name + L.T(" não está na pasta do ") + Channel.Name + ".", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
             try { Process.Start(new ProcessStartInfo("notepad.exe", "\"" + path + "\"") { UseShellExecute = true }); }

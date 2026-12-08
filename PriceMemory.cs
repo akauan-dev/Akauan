@@ -142,15 +142,15 @@ namespace Pluma
                 return new PriceNote
                 {
                     Higher = true, History = hist, Currency = cur,
-                    Text = "Você viu este produto por " + Money(low.Price, cur) + " em " + When(low.Day, today) +
-                           " (hoje: " + Money(price, cur) + ").",
+                    Text = L.T("Você viu este produto por ") + Money(low.Price, cur) + L.T(" em ") + When(low.Day, today) +
+                           L.T(" (hoje: ") + Money(price, cur) + ").",
                 };
             if (price < last.Price * (1 - MinChange))
                 return new PriceNote
                 {
                     Higher = false, History = hist, Currency = cur,
-                    Text = "Baixou: você viu este produto por " + Money(last.Price, cur) + " em " + When(last.Day, today) +
-                           " (hoje: " + Money(price, cur) + ").",
+                    Text = L.T("Baixou: você viu este produto por ") + Money(last.Price, cur) + L.T(" em ") + When(last.Day, today) +
+                           L.T(" (hoje: ") + Money(price, cur) + ").",
                 };
             return null; // mesmo preço (ou quase): não incomoda
         }
@@ -160,14 +160,14 @@ namespace Pluma
             v < 19000101 ? DateTime.MinValue : new DateTime(v / 10000, Math.Max(1, v / 100 % 100), Math.Max(1, v % 100));
 
         public static string Money(decimal v, string currency) =>
-            currency == "BRL" ? v.ToString("C", Pt) : currency + " " + v.ToString("N2", Pt);
+            currency == "BRL" ? v.ToString("C", Pt) : currency + " " + v.ToString("N2", L.Culture);
 
         public static string When(DateTime day, DateTime today)
         {
             int days = (int)(today.Date - day.Date).TotalDays;
-            if (days == 0) return "hoje";
-            if (days == 1) return "ontem (" + day.ToString("d 'de' MMM", Pt) + ")";
-            return day.ToString(day.Year == today.Year ? "d 'de' MMM" : "d 'de' MMM 'de' yyyy", Pt);
+            if (days == 0) return L.T("hoje");
+            if (days == 1) return L.T("ontem (") + day.ToString(L.T("d 'de' MMM"), L.Culture) + ")";
+            return day.ToString(day.Year == today.Year ? L.T("d 'de' MMM") : L.T("d 'de' MMM 'de' yyyy"), L.Culture);
         }
 
         static void Prune(DateTime today, bool force = false)

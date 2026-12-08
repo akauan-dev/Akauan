@@ -231,7 +231,7 @@ namespace Pluma
             if (_splitBtn == null) return;
             bool on = InSplit;
             _splitBtn.GlyphColor = on ? _theme.Accent : (Color?)null;
-            _splitBtn.SetTip(on ? "Desfazer a tela dividida (botão direito: mais opções)" : "Dividir a tela (botão direito: mais opções)");
+            _splitBtn.SetTip(on ? L.T("Desfazer a tela dividida (botão direito: mais opções)") : L.T("Dividir a tela (botão direito: mais opções)"));
             _splitBtn.Invalidate();
         }
 
@@ -260,16 +260,16 @@ namespace Pluma
             }
             if (IsPaired(tab))
             {
-                Add("Desfazer a tela dividida", Unsplit);
-                Add("Trocar os lados", () => { if (!InSplit) _ = Activate(tab); SwapSides(); });
+                Add(L.T("Desfazer a tela dividida"), Unsplit);
+                Add(L.T("Trocar os lados"), () => { if (!InSplit) _ = Activate(tab); SwapSides(); });
             }
             else if (tab != _active && _active != null)
-                Add("Mostrar ao lado da aba atual", () => _ = SplitWith(tab));
+                Add(L.T("Mostrar ao lado da aba atual"), () => _ = SplitWith(tab));
             else
-                Add("Dividir a tela com uma aba nova", () => _ = SplitNew());
+                Add(L.T("Dividir a tela com uma aba nova"), () => _ = SplitNew());
             AddAccountItems(menu, tab); // abrir este site com outra conta (Accounts.cs)
             menu.Items.Add(new ToolStripSeparator());
-            Add("Fechar aba", () => CloseTab(tab));
+            Add(L.T("Fechar aba"), () => CloseTab(tab));
             menu.Closed += (s, e) => BeginInvoke((Action)menu.Dispose);
             menu.Show(screen);
         }
@@ -287,7 +287,7 @@ namespace Pluma
         {
             if (_env == null || string.IsNullOrEmpty(link) || !Url.IsWeb(link)) return;
             bool split = InSplit && IsPaired(tab);
-            var item = _env.CreateContextMenuItem(split ? "Abrir link na outra metade da tela" : "Abrir link na tela dividida",
+            var item = _env.CreateContextMenuItem(split ? L.T("Abrir link na outra metade da tela") : L.T("Abrir link na tela dividida"),
                 null, CoreWebView2ContextMenuItemKind.Command);
             item.CustomItemSelected += (s, a) => BeginInvoke((Action)(() =>
             {

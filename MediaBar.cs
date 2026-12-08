@@ -117,12 +117,12 @@ namespace Pluma
             return new[]
             {
                 new MediaNative.THUMBBUTTON { dwMask = mask, iId = ThumbPrev, hIcon = _icPrev, dwFlags = vis,
-                    szTip = site ? "Anterior" : "Voltar ao começo" },
+                    szTip = site ? L.T("Anterior") : L.T("Voltar ao começo") },
                 new MediaNative.THUMBBUTTON { dwMask = mask, iId = ThumbPlay, hIcon = playing ? _icPause : _icPlay, dwFlags = vis,
-                    szTip = playing ? "Pausar" : "Tocar" },
+                    szTip = playing ? L.T("Pausar") : L.T("Tocar") },
                 new MediaNative.THUMBBUTTON { dwMask = mask, iId = ThumbNext, hIcon = _icNext,
                     dwFlags = vis | (site ? 0 : MediaNative.THBF_DISABLED),
-                    szTip = site ? "Próxima" : "Próxima (este site não tem)" },
+                    szTip = site ? L.T("Próxima") : L.T("Próxima (este site não tem)") },
             };
         }
 
@@ -186,7 +186,7 @@ namespace Pluma
                 _taskbar.ThumbBarUpdateButtons(Handle, (uint)b.Length, b);
                 if (any != _overlayOn)
                 {
-                    _taskbar.SetOverlayIcon(Handle, any ? _icOverlay : IntPtr.Zero, any ? "Tocando som" : null);
+                    _taskbar.SetOverlayIcon(Handle, any ? _icOverlay : IntPtr.Zero, any ? L.T("Tocando som") : null);
                     _overlayOn = any;
                 }
                 _mediaState = state;
@@ -200,8 +200,8 @@ namespace Pluma
 
         /// <summary>Linha do diagnóstico: quantos avisos de som chegaram e quantas vezes a barra foi mexida.</summary>
         string MediaDiag() =>
-            "Mini player: " + (_cfg.MediaBar ? "ligado" : "desligado") + (_thumbAdded ? "" : (_thumbFailed ? " (o Windows recusou)" : " (botões ainda não criados)")) +
-            " · avisos de som: " + _mediaEvents + " · atualizações da barra: " + _mediaApplied + " · a mais lenta: " + _mediaSlowest + " ms";
+            "Mini player: " + (_cfg.MediaBar ? L.T("ligado") : L.T("desligado")) + (_thumbAdded ? "" : (_thumbFailed ? " (o Windows recusou)" : L.T(" (botões ainda não criados)"))) +
+            L.T(" · avisos de som: ") + _mediaEvents + L.T(" · atualizações da barra: ") + _mediaApplied + L.T(" · a mais lenta: ") + _mediaSlowest + " ms";
 
         async Task OnThumbButton(int id)
         {

@@ -140,11 +140,11 @@ namespace Pluma
             using (var resp = await Http.GetAsync(CrxUrl(id, store, prod)).ConfigureAwait(false))
             {
                 if ((int)resp.StatusCode == 204 || (int)resp.StatusCode == 404)
-                    throw new InvalidOperationException("a loja não tem essa extensão para este navegador");
+                    throw new InvalidOperationException(L.T("a loja não tem essa extensão para este navegador"));
                 resp.EnsureSuccessStatusCode();
                 crx = await resp.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
             }
-            if (crx.Length == 0) throw new InvalidOperationException("a loja não entregou o pacote (a extensão pode ter sido retirada)");
+            if (crx.Length == 0) throw new InvalidOperationException(L.T("a loja não entregou o pacote (a extensão pode ter sido retirada)"));
             return Unpack(crx, id, store, folder);
         }
 
@@ -155,24 +155,24 @@ namespace Pluma
         public static ExtRecord Unpack(byte[] crx, string expectedId, string store, string folder)
         {
             if (crx.Length < 16 || crx[0] != 'C' || crx[1] != 'r' || crx[2] != '2' || crx[3] != '4')
-                throw new InvalidDataException("o arquivo baixado não é um pacote de extensão");
+                throw new InvalidDataException(L.T("o arquivo baixado não é um pacote de extensão"));
             int version = BitConverter.ToInt32(crx, 4);
             byte[] publicKey = null;
             int zipStart;
             if (version == 3)
             {
                 int headerLen = BitConverter.ToInt32(crx, 8);
-                if (headerLen < 0 || 12 + headerLen > crx.Length) throw new InvalidDataException("pacote corrompido");
+                if (headerLen < 0 || 12 + headerLen > crx.Length) throw new InvalidDataException(L.T("pacote corrompido"));
                 zipStart = 12 + headerLen;
                 // Assinatura: a chave da própria extensão precisa ter assinado o cabeçalho e o conteúdo inteiro.
                 // Sem isso, alguém no caminho da rede poderia trocar o conteúdo e manter a chave verdadeira.
                 publicKey = Crx3Verified(crx, 12, headerLen, zipStart);
-                if (publicKey == null) throw new InvalidDataException("a assinatura do pacote não confere");
+                if (publicKey == null) throw new InvalidDataException(L.T("a assinatura do pacote não confere"));
             }
             else if (version == 2)
             {
                 int keyLen = BitConverter.ToInt32(crx, 8), sigLen = BitConverter.ToInt32(crx, 12);
-                if (keyLen <= 0 || sigLen < 0 || 16 + keyLen + sigLen > crx.Length) throw new InvalidDataException("pacote corrompido");
+                if (keyLen <= 0 || sigLen < 0 || 16 + keyLen + sigLen > crx.Length) throw new InvalidDataException(L.T("pacote corrompido"));
                 publicKey = new byte[keyLen];
                 Buffer.BlockCopy(crx, 16, publicKey, 0, keyLen);
                 zipStart = 16 + keyLen + sigLen;
@@ -180,15 +180,15 @@ namespace Pluma
                 Buffer.BlockCopy(crx, 16 + keyLen, sig2, 0, sigLen);
                 byte[] h1;
                 using (var sha1 = SHA1.Create()) h1 = sha1.ComputeHash(crx, zipStart, crx.Length - zipStart);
-                if (!RsaVerify(publicKey, h1, sig2, HashAlgorithmName.SHA1)) throw new InvalidDataException("a assinatura do pacote não confere");
+                if (!RsaVerify(publicKey, h1, sig2, HashAlgorithmName.SHA1)) throw new InvalidDataException(L.T("a assinatura do pacote não confere"));
             }
-            else throw new InvalidDataException("formato de pacote desconhecido (" + version + ")");
+            else throw new InvalidDataException(L.T("formato de pacote desconhecido (") + version + ")");
 
-            if (publicKey == null) throw new InvalidDataException("o pacote não traz a chave da extensão");
+            if (publicKey == null) throw new InvalidDataException(L.T("o pacote não traz a chave da extensão"));
             using (var sha = SHA256.Create())
             {
                 var idFromKey = IdOf(sha.ComputeHash(publicKey).Take(16).ToArray());
-                if (idFromKey != expectedId) throw new InvalidDataException("o pacote não é da extensão pedida");
+                if (idFromKey != expectedId) throw new InvalidDataException(L.T("o pacote não é da extensão pedida"));
             }
 
             if (Directory.Exists(folder)) Directory.Delete(folder, true);
@@ -214,7 +214,7 @@ namespace Pluma
                         while ((n = src.Read(buf, 0, buf.Length)) > 0)
                         {
                             total += n;
-                            if (total > 300L * 1024 * 1024) throw new InvalidDataException("pacote grande demais");
+                            if (total > 300L * 1024 * 1024) throw new InvalidDataException(L.T("pacote grande demais"));
                             dst.Write(buf, 0, n);
                         }
                     }
@@ -222,7 +222,7 @@ namespace Pluma
             }
 
             var manifestPath = Path.Combine(folder, "manifest.json");
-            if (!File.Exists(manifestPath)) throw new InvalidDataException("o pacote não tem manifest.json");
+            if (!File.Exists(manifestPath)) throw new InvalidDataException(L.T("o pacote não tem manifest.json"));
             var text = File.ReadAllText(manifestPath, Encoding.UTF8);
             var rec = ReadManifest(text, folder);
             rec.Id = expectedId;

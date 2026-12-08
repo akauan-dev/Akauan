@@ -45,12 +45,16 @@
     <EmbeddedResource Include="leitura.js" LogicalName="Pluma.leitura.js" />
     <EmbeddedResource Include="scriptlets.js" LogicalName="Pluma.scriptlets.js" />
     <EmbeddedResource Include="akauan.ico" LogicalName="Pluma.pluma.ico" />
+    <EmbeddedResource Include="idiomas\en.txt" LogicalName="Pluma.idiomas.en.txt" />
+    <EmbeddedResource Include="idiomas\en.js.txt" LogicalName="Pluma.idiomas.en.js.txt" />
     <None Include="lib\WebView2Loader.dll" CopyToOutputDirectory="PreserveNewest" Link="WebView2Loader.dll" />
     <!-- Editor de PDF: o visualizador do PDF.js (Mozilla, Apache 2.0), copiado para a pasta do Akauan. -->
     <None Include="pdfjs\**\*" CopyToOutputDirectory="PreserveNewest" />
     <!-- Licença e avisos ao lado do executável (a janela Sobre os abre; o pacote da Loja os leva junto). -->
     <None Include="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="AVISOS-DE-TERCEIROS.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="LEIA-ME.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="README.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- O projeto do pacote da Loja (pasta Loja) é outro projeto: nada de lá entra aqui. -->

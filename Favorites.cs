@@ -32,8 +32,8 @@ namespace Pluma
 
     public class FavData
     {
-        public FavNode Bar { get; set; } = FavNode.Folder("Barra de favoritos");
-        public FavNode Other { get; set; } = FavNode.Folder("Outros favoritos");
+        public FavNode Bar { get; set; } = FavNode.Folder(L.T("Barra de favoritos"));
+        public FavNode Other { get; set; } = FavNode.Folder(L.T("Outros favoritos"));
     }
 
     /// <summary>Favoritos salvos em %LOCALAPPDATA%\Pluma\favoritos.json.</summary>
@@ -54,8 +54,8 @@ namespace Pluma
                     var d = Json.S.Deserialize<FavData>(File.ReadAllText(File_, Encoding.UTF8));
                     if (d != null)
                     {
-                        d.Bar = Fix(d.Bar, "Barra de favoritos");
-                        d.Other = Fix(d.Other, "Outros favoritos");
+                        d.Bar = Fix(d.Bar, L.T("Barra de favoritos"));
+                        d.Other = Fix(d.Other, L.T("Outros favoritos"));
                         Data = d;
                     }
                 }

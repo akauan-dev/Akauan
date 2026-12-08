@@ -78,7 +78,7 @@ namespace Pluma
             var lang = string.IsNullOrWhiteSpace(a.Lang) ? "pt-BR" : a.Lang;
             var meta = new List<string>();
             if (!string.IsNullOrWhiteSpace(a.Byline)) meta.Add(E(a.Byline.Trim()));
-            meta.Add(minutes + " min de leitura");
+            meta.Add(minutes + L.T(" min de leitura"));
             // (O filtro de palavras age em silêncio: nada avisa que algo foi escondido.)
             var sb = new StringBuilder(a.Content.Length + 4096);
             sb.Append("<!doctype html><html lang=\"").Append(E(lang)).Append("\"><head><meta charset=\"utf-8\">")
@@ -86,11 +86,11 @@ namespace Pluma
               .Append("<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src https: http: data:; media-src https: http:; style-src 'unsafe-inline'; font-src https: data:; form-action 'none'; base-uri 'none'\">")
               .Append("<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">")
               .Append("<title>").Append(E(a.Title)).Append("</title><style>").Append(Css).Append("</style></head><body><main><header>")
-              .Append("<div class=\"site\">").Append(E(a.Site)).Append(" · modo leitura</div>")
+              .Append("<div class=\"site\">").Append(E(a.Site)).Append(L.T(" · modo leitura</div>"))
               .Append("<h1>").Append(E(a.Title)).Append("</h1>")
               .Append("<div class=\"meta\">").Append(string.Join(" · ", meta)).Append("</div></header><article>")
               .Append(Clean(a.Content))
-              .Append("</article><footer>Modo leitura do Akauan · <a href=\"").Append(E(originalUrl)).Append("\">Abrir a página original</a> · F9 volta</footer></main></body></html>");
+              .Append(L.T("</article><footer>Modo leitura do Akauan · <a href=\"")).Append(E(originalUrl)).Append(L.T("\">Abrir a página original</a> · F9 volta</footer></main></body></html>"));
             return sb.ToString();
         }
 

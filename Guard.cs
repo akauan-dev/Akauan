@@ -129,8 +129,8 @@ namespace Pluma
             e.Cancel = true;
             Log.Write("Anônima: troca da aba por outro site barrada (" + Url.Host(e.Uri) + ")");
             if (tab == _active)
-                ShowNotice("O Akauan impediu que esta aba fosse trocada por outro site logo depois de um pop-up (truque de propaganda).", 8,
-                    ("Entendi", null));
+                ShowNotice(L.T("O Akauan impediu que esta aba fosse trocada por outro site logo depois de um pop-up (truque de propaganda)."), 8,
+                    (L.T("Entendi"), null));
             return true;
         }
 
@@ -153,9 +153,9 @@ namespace Pluma
                 Log.Write("Anônima: download sem clique barrado (" + name + ")");
                 bool again = Url.IsWeb(uri);
                 if (tab == _active)
-                    ShowNotice("Download barrado: \"" + name + "\" começou sem você clicar em nada nesta página.", 15,
-                        again ? new[] { ("Baixar mesmo assim", (Action)(() => { tab.AllowDownloadOnce = uri; NavigateCore(tab, uri); })), ("Agora não", (Action)null) }
-                              : new[] { ("Entendi", (Action)null) });
+                    ShowNotice(L.T("Download barrado: \"") + name + L.T("\" começou sem você clicar em nada nesta página."), 15,
+                        again ? new[] { (L.T("Baixar mesmo assim"), (Action)(() => { tab.AllowDownloadOnce = uri; NavigateCore(tab, uri); })), (L.T("Agora não"), (Action)null) }
+                              : new[] { (L.T("Entendi"), (Action)null) });
                 return;
             }
             if (!RiskyDownloads.Contains(ext ?? "")) return;
@@ -165,11 +165,11 @@ namespace Pluma
                 try
                 {
                     var answer = MessageBox.Show(this,
-                        (new[] { ".zip", ".rar", ".7z", ".cab", ".iso", ".img" }.Contains((ext ?? "").ToLowerInvariant()) ? "Este site quer baixar um arquivo compactado:" : "Este site quer baixar um programa:") +
-                        "\n\n" + name + (site.Length > 0 ? "\n(em " + site + ")" : "") +
-                        "\n\nVídeos e fotos não precisam de programa nenhum para abrir. \"Atualize o seu player\", \"instale o codec\" e " +
-                        "\"seu computador está infectado\" são golpes conhecidos.\n\nBaixar mesmo assim?",
-                        Channel.Name + " · janela anônima", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
+                        (new[] { ".zip", ".rar", ".7z", ".cab", ".iso", ".img" }.Contains((ext ?? "").ToLowerInvariant()) ? L.T("Este site quer baixar um arquivo compactado:") : L.T("Este site quer baixar um programa:")) +
+                        "\n\n" + name + (site.Length > 0 ? L.T("\n(em ") + site + ")" : "") +
+                        L.T("\n\nVídeos e fotos não precisam de programa nenhum para abrir. \"Atualize o seu player\", \"instale o codec\" e ") +
+                        L.T("\"seu computador está infectado\" são golpes conhecidos.\n\nBaixar mesmo assim?"),
+                        Channel.Name + L.T(" · janela anônima"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
                     if (answer != DialogResult.Yes) { e.Cancel = true; Log.Write("Anônima: download recusado (" + name + ")"); }
                 }
                 catch (Exception ex) { Log.Write("Download: " + ex.Message); e.Cancel = true; }
@@ -196,19 +196,19 @@ namespace Pluma
                     if (text.Length == 0) return;
                     Log.Write("Comando barrado na área de transferência (" + tab.PageHost + ")");
                     if (tab != _active) return;
-                    ShowNotice("Bloqueado: este site tentou colocar um comando do Windows na sua área de transferência. Se ele pediu " +
-                               "para você apertar Win+R (ou Win+X) e colar alguma coisa, é golpe: não cole nada.", 30,
-                        ("Entendi", null),
-                        ("Copiar mesmo assim", () => { try { Clipboard.SetText(text); } catch { } }));
+                    ShowNotice(L.T("Bloqueado: este site tentou colocar um comando do Windows na sua área de transferência. Se ele pediu ") +
+                               L.T("para você apertar Win+R (ou Win+X) e colar alguma coisa, é golpe: não cole nada."), 30,
+                        (L.T("Entendi"), null),
+                        (L.T("Copiar mesmo assim"), () => { try { Clipboard.SetText(text); } catch { } }));
                     return;
                 }
                 case "dialogs":
                 {
                     if (!_private || tab != _active) return;
-                    ShowNotice("Esta página tentou abrir vários alertas seguidos, truque das páginas de \"vírus detectado\". " +
-                               "Os próximos foram bloqueados. Não ligue para nenhum número nem instale nada.", 30,
-                        ("Fechar esta aba", () => CloseTab(tab)),
-                        ("Entendi", null));
+                    ShowNotice(L.T("Esta página tentou abrir vários alertas seguidos, truque das páginas de \"vírus detectado\". ") +
+                               L.T("Os próximos foram bloqueados. Não ligue para nenhum número nem instale nada."), 30,
+                        (L.T("Fechar esta aba"), () => CloseTab(tab)),
+                        (L.T("Entendi"), null));
                     return;
                 }
             }

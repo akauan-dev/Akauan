@@ -12,8 +12,8 @@ using Microsoft.Web.WebView2.Core;
 [assembly: System.Reflection.AssemblyTitle("Akauan")]
 [assembly: System.Reflection.AssemblyProduct("Akauan")]
 [assembly: System.Reflection.AssemblyDescription("Navegador leve sobre o motor WebView2")]
-[assembly: System.Reflection.AssemblyVersion("1.5.65.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.5.65.0")]
+[assembly: System.Reflection.AssemblyVersion("1.5.66.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.5.66.0")]
 
 namespace Pluma
 {
@@ -162,9 +162,9 @@ namespace Pluma
             Log.Write("Erro não tratado: " + ex);
             // Mostra a mensagem só na primeira vez, para não virar uma avalanche de janelas.
             if (Interlocked.Exchange(ref _reported, 1) == 0)
-                MessageBox.Show("Algo deu errado no Akauan:\n\n" + ex?.Message +
-                                "\n\nOs detalhes foram salvos em:\n" + Paths.LogFile,
-                                "Akauan", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(L.T("Algo deu errado no Akauan:\n\n") + ex?.Message +
+                                L.T("\n\nOs detalhes foram salvos em:\n") + Paths.LogFile,
+                                L.T("Akauan"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
 }

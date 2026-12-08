@@ -167,7 +167,7 @@ namespace Pluma
                 case "filled":
                     if (Mine() == null) return;
                     if (I("n") > 0 && tab == _active)
-                        ShowNotice("Cartão preenchido. Digite o código de segurança (o Akauan não guarda esse código).", 8);
+                        ShowNotice(L.T("Cartão preenchido. Digite o código de segurança (o Akauan não guarda esse código)."), 8);
                     break;
                 case "seen":
                 {
@@ -205,10 +205,10 @@ namespace Pluma
             if (cards.Count == 0) return;
             int gen = tab.Card.Gen;
             var host = Url.Host(origin);
-            var links = new List<(string, Action)> { ("Preencher", () => _ = FillCard(tab, gen, origin, cards[0].id, cards[0].label)) };
-            if (cards.Count > 1) links.Add(("Outro cartão…", () => PickCard(tab, gen, origin, cards)));
-            links.Add(("Agora não", null));
-            ShowNotice(warn + "Preencher com o cartão " + cards[0].label + "? Os dados vão para " + host + ".", warn.Length > 0 ? 0 : 30, links.ToArray());
+            var links = new List<(string, Action)> { (L.T("Preencher"), () => _ = FillCard(tab, gen, origin, cards[0].id, cards[0].label)) };
+            if (cards.Count > 1) links.Add((L.T("Outro cartão…"), () => PickCard(tab, gen, origin, cards)));
+            links.Add((L.T("Agora não"), null));
+            ShowNotice(warn + L.T("Preencher com o cartão ") + cards[0].label + L.T("? Os dados vão para ") + host + ".", warn.Length > 0 ? 0 : 30, links.ToArray());
         }
 
         void PickCard(BrowserTab tab, int gen, string origin, List<(string id, string label)> cards)
@@ -227,11 +227,11 @@ namespace Pluma
         async Task FillCard(BrowserTab tab, int gen, string origin, string id, string label)
         {
             var host = Url.Host(origin);
-            var r = await WindowsVerify.AskAsync(this, "O Akauan quer preencher o cartão " + label + " em " + host + ".");
+            var r = await WindowsVerify.AskAsync(this, L.T("O Akauan quer preencher o cartão ") + label + L.T(" em ") + host + ".");
             if (r == WindowsVerify.Result.Unavailable)
             {
-                if (MessageBox.Show(this, "O Windows não tem PIN, digital ou reconhecimento facial configurado, então não dá para " +
-                        "confirmar que é você. Preencher o cartão em " + host + " mesmo assim?", "Akauan",
+                if (MessageBox.Show(this, L.T("O Windows não tem PIN, digital ou reconhecimento facial configurado, então não dá para ") +
+                        L.T("confirmar que é você. Preencher o cartão em ") + host + L.T(" mesmo assim?"), L.T("Akauan"),
                         MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
             }
             else if (r != WindowsVerify.Result.Verified) return;
@@ -241,7 +241,7 @@ namespace Pluma
             var targets = tab.Card.Targets.Where(t => t.Origin == origin).ToList();
             if (core == null || tab.Card.Gen != gen || targets.Count == 0)
             {
-                ShowNotice("A página mudou. Clique de novo no campo do cartão.", 6);
+                ShowNotice(L.T("A página mudou. Clique de novo no campo do cartão."), 6);
                 return;
             }
             var c = Cards.Load().FirstOrDefault(x => x.Id == id);
@@ -279,10 +279,10 @@ namespace Pluma
             if (key.Length > 0 && _cfg.CardNeverSites.Contains(key)) return;
             if (Cards.Contains(s.Number)) return;
             var label = Cards.BrandOf(s.Number) + " •••• " + s.Number.Substring(s.Number.Length - 4);
-            ShowNotice("Guardar o cartão " + label + " no Akauan para as próximas compras? O código de segurança não é guardado.", 30,
-                ("Guardar", () => SaveSeenCard(s)),
-                ("Agora não", null),
-                ("Nunca neste site", () =>
+            ShowNotice(L.T("Guardar o cartão ") + label + L.T(" no Akauan para as próximas compras? O código de segurança não é guardado."), 30,
+                (L.T("Guardar"), () => SaveSeenCard(s)),
+                (L.T("Agora não"), null),
+                (L.T("Nunca neste site"), () =>
                 {
                     if (key.Length > 0 && !_cfg.CardNeverSites.Contains(key)) { _cfg.CardNeverSites.Add(key); ScheduleConfigSave(); }
                 }));
@@ -298,8 +298,8 @@ namespace Pluma
                     if (f.ShowDialog(this) != DialogResult.OK) return;
             }
             try { Cards.Put(c); }
-            catch { ShowNotice("Não deu para guardar o cartão.", 6); return; }
-            ShowNotice("Cartão guardado. Para ver, editar ou apagar: menu (⋯) > Cartões…", 8);
+            catch { ShowNotice(L.T("Não deu para guardar o cartão."), 6); return; }
+            ShowNotice(L.T("Cartão guardado. Para ver, editar ou apagar: menu (⋯) > Cartões…"), 8);
         }
 
         void OpenCardsWindow()
@@ -319,7 +319,7 @@ namespace Pluma
 
         public CardsForm()
         {
-            Text = "Cartões";
+            Text = L.T("Cartões");
             Font = new Font("Segoe UI", 9f);
             StartPosition = FormStartPosition.CenterParent;
             ShowInTaskbar = false;
@@ -327,17 +327,17 @@ namespace Pluma
             ClientSize = new Size(S(600), S(380));
             MinimumSize = new Size(S(480), S(300));
 
-            _note.Text = "Nos campos de cartão de uma compra, o Akauan oferece o preenchimento numa barra acima da página e pede a " +
-                         "confirmação do Windows (PIN, digital ou rosto). O código de segurança nunca é guardado: você digita na hora.";
+            _note.Text = L.T("Nos campos de cartão de uma compra, o Akauan oferece o preenchimento numa barra acima da página e pede a ") +
+                         L.T("confirmação do Windows (PIN, digital ou rosto). O código de segurança nunca é guardado: você digita na hora.");
             _note.SetBounds(S(14), S(10), S(572), S(38));
             _note.ForeColor = SystemColors.GrayText;
             _note.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
 
             _list.SetBounds(S(14), S(54), S(572), S(270));
             _list.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            _list.Columns.Add("Cartão", S(250));
-            _list.Columns.Add("Nome no cartão", S(210));
-            _list.Columns.Add("Validade", S(90));
+            _list.Columns.Add(L.T("Cartão"), S(250));
+            _list.Columns.Add(L.T("Nome no cartão"), S(210));
+            _list.Columns.Add(L.T("Validade"), S(90));
             _list.SelectedIndexChanged += (s, e) => UpdateButtons();
             _list.DoubleClick += (s, e) => Edit();
 
@@ -348,10 +348,10 @@ namespace Pluma
                 b.Click += (s, e) => a();
                 Controls.Add(b); x += S(w) + S(6);
             }
-            Btn(_add, "Adicionar…", 100, Add);
-            Btn(_edit, "Editar…", 90, Edit);
-            Btn(_remove, "Apagar", 80, Remove);
-            _close.Text = "Fechar"; _close.SetBounds(S(496), y, S(90), S(30)); _close.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+            Btn(_add, L.T("Adicionar…"), 100, Add);
+            Btn(_edit, L.T("Editar…"), 90, Edit);
+            Btn(_remove, L.T("Apagar"), 80, Remove);
+            _close.Text = L.T("Fechar"); _close.SetBounds(S(496), y, S(90), S(30)); _close.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             _close.Click += (s, e) => Close();
             CancelButton = _close;
             Controls.AddRange(new Control[] { _note, _list, _close });
@@ -377,7 +377,7 @@ namespace Pluma
                 if (c.Id == keep) it.Selected = true;
             }
             _list.EndUpdate();
-            if (_list.Items.Count == 0) _note.Text = "Nenhum cartão guardado. Use \"Adicionar…\", ou guarde quando o Akauan oferecer depois de uma compra.";
+            if (_list.Items.Count == 0) _note.Text = L.T("Nenhum cartão guardado. Use \"Adicionar…\", ou guarde quando o Akauan oferecer depois de uma compra.");
             UpdateButtons();
         }
 
@@ -388,8 +388,8 @@ namespace Pluma
             var c = new SavedCard();
             using (var f = new CardEditForm(c, true)) if (f.ShowDialog(this) != DialogResult.OK) return;
             if (Cards.Contains(c.Number) &&
-                MessageBox.Show(this, "Esse cartão já está guardado. Trocar pelos dados novos?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
-            try { Cards.Put(c); } catch { MessageBox.Show(this, "Não deu para guardar o cartão.", Text); }
+                MessageBox.Show(this, L.T("Esse cartão já está guardado. Trocar pelos dados novos?"), Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            try { Cards.Put(c); } catch { MessageBox.Show(this, L.T("Não deu para guardar o cartão."), Text); }
             Fill();
         }
 
@@ -400,7 +400,7 @@ namespace Pluma
             var c = Cards.Load().FirstOrDefault(x => x.Id == id);
             if (c == null) { Fill(); return; }
             using (var f = new CardEditForm(c, false)) if (f.ShowDialog(this) != DialogResult.OK) return;
-            try { Cards.Put(c); } catch { MessageBox.Show(this, "Não deu para guardar o cartão.", Text); }
+            try { Cards.Put(c); } catch { MessageBox.Show(this, L.T("Não deu para guardar o cartão."), Text); }
             Fill();
         }
 
@@ -408,8 +408,8 @@ namespace Pluma
         {
             var id = SelectedId;
             if (id == null) return;
-            if (MessageBox.Show(this, "Apagar o cartão " + SelectedLabel + " do Akauan?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
-            try { Cards.Remove(id); } catch { MessageBox.Show(this, "Não deu para apagar o cartão.", Text); }
+            if (MessageBox.Show(this, L.T("Apagar o cartão ") + SelectedLabel + L.T(" do Akauan?"), Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            try { Cards.Remove(id); } catch { MessageBox.Show(this, L.T("Não deu para apagar o cartão."), Text); }
             Fill();
         }
     }
@@ -430,7 +430,7 @@ namespace Pluma
         {
             _card = card;
             _isNew = isNew;
-            Text = isNew ? "Adicionar cartão" : "Editar cartão";
+            Text = isNew ? L.T("Adicionar cartão") : L.T("Editar cartão");
             Font = new Font("Segoe UI", 9f);
             StartPosition = FormStartPosition.CenterParent;
             FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -446,7 +446,7 @@ namespace Pluma
                 Controls.Add(c);
                 y += S(36);
             }
-            Row("Número do cartão:", _number, 180);
+            Row(L.T("Número do cartão:"), _number, 180);
             _brand.Location = new Point(S(328), S(20));
             Controls.Add(_brand);
             if (isNew && card.Number.Length > 0) _number.Text = Format(card.Number);
@@ -455,7 +455,7 @@ namespace Pluma
             _number.TextChanged += (s, e) => _brand.Text = Cards.Digits(_number.Text).Length >= 4 ? Cards.BrandOf(_number.Text) : "";
             if (!isNew) _brand.Text = card.Brand;
 
-            Row("Nome no cartão:", _holder, 240);
+            Row(L.T("Nome no cartão:"), _holder, 240);
             _holder.CharacterCasing = CharacterCasing.Upper;
             _holder.MaxLength = 60;
             _holder.Text = card.Holder;
@@ -469,7 +469,7 @@ namespace Pluma
             _month.SetBounds(0, 0, S(56), S(24));
             _year.SetBounds(S(64), 0, S(76), S(24));
             exp.Controls.Add(_month); exp.Controls.Add(_year);
-            Row("Validade (mês/ano):", exp, 160);
+            Row(L.T("Validade (mês/ano):"), exp, 160);
             if (card.ExpMonth >= 1 && card.ExpMonth <= 12) _month.SelectedIndex = card.ExpMonth - 1;
             if (card.ExpYear > 0) _year.SelectedItem = card.ExpYear.ToString();
 
@@ -477,8 +477,8 @@ namespace Pluma
             _nick.MaxLength = 30;
             _nick.Text = card.Nickname;
 
-            var ok = new Button { Text = "Guardar", DialogResult = DialogResult.None };
-            var cancel = new Button { Text = "Cancelar", DialogResult = DialogResult.Cancel };
+            var ok = new Button { Text = L.T("Guardar"), DialogResult = DialogResult.None };
+            var cancel = new Button { Text = L.T("Cancelar"), DialogResult = DialogResult.Cancel };
             ok.SetBounds(S(214), S(206), S(84), S(30));
             cancel.SetBounds(S(304), S(206), S(84), S(30));
             ok.Click += (s, e) => Accept();
@@ -500,7 +500,7 @@ namespace Pluma
                 var n = Cards.Digits(_number.Text);
                 if (!Cards.Valid(n))
                 {
-                    MessageBox.Show(this, "Esse número de cartão não confere. Veja se não faltou ou sobrou algum dígito.", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(this, L.T("Esse número de cartão não confere. Veja se não faltou ou sobrou algum dígito."), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     _number.Focus();
                     return;
                 }
@@ -508,13 +508,13 @@ namespace Pluma
             }
             if (_month.SelectedIndex < 0 || _year.SelectedItem == null)
             {
-                MessageBox.Show(this, "Escolha o mês e o ano da validade.", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(this, L.T("Escolha o mês e o ano da validade."), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             _card.ExpMonth = _month.SelectedIndex + 1;
             _card.ExpYear = int.Parse((string)_year.SelectedItem);
             if (_card.Expired &&
-                MessageBox.Show(this, "Esse cartão está vencido. Guardar mesmo assim?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+                MessageBox.Show(this, L.T("Esse cartão está vencido. Guardar mesmo assim?"), Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
             _card.Holder = _holder.Text.Trim();
             _card.Nickname = _nick.Text.Trim();
             DialogResult = DialogResult.OK;

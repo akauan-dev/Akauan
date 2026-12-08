@@ -1,5 +1,20 @@
-AKAUAN 1.5.65 · navegador leve
+AKAUAN 1.5.66 · navegador leve
 ==============================
+
+(In English: README.txt)
+
+NOVO NA 1.5.66: O AKAUAN AGORA TAMBÉM ESTÁ EM INGLÊS
+- O Akauan abre no idioma do Windows: em português no Windows em português; em
+  inglês em qualquer outro idioma.
+- Para escolher: Configurações > Geral > Idioma (Automático, Português ou
+  English). Vale ao reabrir o Akauan; ele oferece reabrir na hora, com as abas
+  como estão.
+- Em inglês, o Google Tradutor traduz as páginas para o inglês, e as sugestões
+  de pesquisa e os menus do próprio motor também vêm em inglês.
+- Os avisos de Pix, boleto e loja recém-criada continuam valendo em qualquer
+  idioma.
+- O manual em inglês está no README.txt, e os avisos de terceiros agora ficam
+  em THIRD-PARTY-NOTICES.txt (antes AVISOS-DE-TERCEIROS.txt).
 
 O NOME MUDOU: o Pluma agora se chama Akauan (do tupi, "acauã": o falcão-acauã;
 uma das leituras do nome é "ligeiro, veloz"). É o mesmo navegador.
@@ -37,6 +52,12 @@ Na primeira abertura o Akauan oferece a importação. Depois: menu (⋯) >
 trava os próprios arquivos enquanto está aberto.
 Senhas e logins não podem ser importados: entre uma vez em cada site e aceite
 salvar a senha.
+
+IDIOMA (LANGUAGE)
+Configurações > Geral > Idioma: Automático (o idioma do Windows), Português ou
+English. Vale ao reabrir o Akauan.
+Settings > General > Language: Automatic (the Windows language), Português or
+English. It takes effect when Akauan reopens.
 
 SEGURANÇA
 - O cadeado à esquerda do endereço indica conexão segura. "Não seguro" (vermelho)
@@ -650,7 +671,7 @@ uma para a outra.
 LICENÇA
 O Akauan é software livre, sob a Licença Pública Geral GNU (GPL), versão 3 ou
 posterior: você pode usar, estudar, modificar e redistribuir. Texto completo em
-LICENSE.txt; componentes de terceiros em AVISOS-DE-TERCEIROS.txt. Os dois também
+LICENSE.txt; componentes de terceiros em THIRD-PARTY-NOTICES.txt. Os dois também
 abrem pelo menu (⋯) > Sobre o Akauan.
 
 CONTATO E SITE

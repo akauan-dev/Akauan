@@ -99,10 +99,10 @@ namespace Pluma
             if (_startupUrls.Count == 0) await NewTab(null, true);
             else foreach (var u in _startupUrls.ToList()) await NewTab(u, true);
             if (_cfg.PrivateHint)
-                ShowNotice("Janela anônima: o histórico, os cookies e os logins desta janela somem quando a última janela anônima " +
-                           "fechar. Downloads e favoritos que você criar continuam salvos.", 15,
-                    ("Entendi", null),
-                    ("Não mostrar mais", () => { _cfg.PrivateHint = false; ScheduleConfigSave(); }));
+                ShowNotice(L.T("Janela anônima: o histórico, os cookies e os logins desta janela somem quando a última janela anônima ") +
+                           L.T("fechar. Downloads e favoritos que você criar continuam salvos."), 15,
+                    (L.T("Entendi"), null),
+                    (L.T("Não mostrar mais"), () => { _cfg.PrivateHint = false; ScheduleConfigSave(); }));
         }
 
         void BringUp()
@@ -208,7 +208,7 @@ namespace Pluma
         void AddPrivateLinkItem(CoreWebView2ContextMenuRequestedEventArgs e, string link)
         {
             if (_env == null || string.IsNullOrEmpty(link) || !Url.IsWeb(link)) return;
-            var item = _env.CreateContextMenuItem("Abrir link numa janela anônima", null, CoreWebView2ContextMenuItemKind.Command);
+            var item = _env.CreateContextMenuItem(L.T("Abrir link numa janela anônima"), null, CoreWebView2ContextMenuItemKind.Command);
             item.CustomItemSelected += (s, a) => BeginInvoke((Action)(() => OpenPrivateWindow(link, reuse: true)));
             int at = -1;
             for (int i = 0; i < e.MenuItems.Count; i++)
@@ -216,7 +216,7 @@ namespace Pluma
             if (at > 0)
             {
                 // Depois do "Abrir link na tela dividida", se ele estiver ali.
-                while (at < e.MenuItems.Count && (e.MenuItems[at].Label ?? "").StartsWith("Abrir link na", StringComparison.Ordinal)) at++;
+                while (at < e.MenuItems.Count && (e.MenuItems[at].Label ?? "").StartsWith(L.T("Abrir link na"), StringComparison.Ordinal)) at++;
                 e.MenuItems.Insert(at, item);
             }
             else e.MenuItems.Add(item);

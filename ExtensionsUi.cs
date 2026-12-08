@@ -62,8 +62,8 @@ namespace Pluma
         /// <summary>Instala pela loja (link da página da extensão, ou o identificador).</summary>
         async Task InstallExtensionAsync(string id, string store)
         {
-            if (Extensions.Find(id) != null) { ShowNotice("Essa extensão já está instalada.", 4); return; }
-            ShowNotice("Baixando a extensão da loja…", 0);
+            if (Extensions.Find(id) != null) { ShowNotice(L.T("Essa extensão já está instalada."), 4); return; }
+            ShowNotice(L.T("Baixando a extensão da loja…"), 0);
             ExtRecord rec;
             // A versão do motor só pode ser lida aqui (na linha da janela); o download vai para outra linha depois.
             var prod = EngineProd();
@@ -71,7 +71,7 @@ namespace Pluma
             catch (Exception ex)
             {
                 Log.Write("Instalar extensão " + id + ": " + ex);
-                ShowNotice("Não deu para instalar: " + Plain(ex) + ".", 10);
+                ShowNotice(L.T("Não deu para instalar: ") + Plain(ex) + ".", 10);
                 return;
             }
             var name = rec.Name.Length > 0 ? rec.Name : id;
@@ -81,12 +81,12 @@ namespace Pluma
                 Extensions.List.Add(rec);
                 Extensions.Save();
                 _cfg.SaveEngineArgs(); // a próxima abertura já liga as extensões no motor
-                ShowNotice("\"" + name + "\" foi baixada. O motor precisa ser reaberto para ligar as extensões.", 0,
-                    ("Reabrir agora", RestartForEngine));
+                ShowNotice("\"" + name + L.T("\" foi baixada. O motor precisa ser reaberto para ligar as extensões."), 0,
+                    (L.T("Reabrir agora"), RestartForEngine));
                 return;
             }
             var profile = EngineProfile();
-            if (profile == null) { ShowNotice("Abra uma página e tente de novo.", 5); return; }
+            if (profile == null) { ShowNotice(L.T("Abra uma página e tente de novo."), 5); return; }
             try
             {
                 var ext = await profile.AddBrowserExtensionAsync(Extensions.Folder(id));
@@ -97,15 +97,15 @@ namespace Pluma
             {
                 Log.Write("Ativar extensão " + id + ": " + ex);
                 try { Directory.Delete(Extensions.Folder(id), true); } catch { }
-                ShowNotice("O motor recusou a extensão: " + Plain(ex) + ".", 10);
+                ShowNotice(L.T("O motor recusou a extensão: ") + Plain(ex) + ".", 10);
                 return;
             }
             Extensions.List.Add(rec);
             Extensions.Save();
             _cfg.SaveEngineArgs();
             UpdateExtensionButton();
-            ShowNotice("\"" + rec.Name + "\" instalada. Ela vale nas páginas abertas a partir de agora (ou recarregadas).", 8,
-                rec.Options.Length > 0 ? new (string, Action)[] { ("Opções", () => OpenExtensionPage(rec, rec.Options)) } : new (string, Action)[0]);
+            ShowNotice("\"" + rec.Name + L.T("\" instalada. Ela vale nas páginas abertas a partir de agora (ou recarregadas)."), 8,
+                rec.Options.Length > 0 ? new (string, Action)[] { (L.T("Opções"), () => OpenExtensionPage(rec, rec.Options)) } : new (string, Action)[0]);
         }
 
         static string Plain(Exception ex)
@@ -169,7 +169,7 @@ namespace Pluma
         void CreateExtensionButton()
         {
             // Peça de quebra-cabeça: só aparece quando há extensões ocultas (o menu dela as lista).
-            _extButton = new IconButton("\uEA86", "Extensões ocultas", _tip) { Visible = false };
+            _extButton = new IconButton("\uEA86", L.T("Extensões ocultas"), _tip) { Visible = false };
             _extButton.Click += (s, e) => ShowHiddenExtensionsMenu();
             _toolbar.Controls.Add(_extButton);
             foreach (var r in Extensions.List) if (r.Icon.Length == 0) Extensions.Refresh(r); // listas da 1.5.0/1.5.1
@@ -212,7 +212,7 @@ namespace Pluma
         {
             btn.Theme = _theme;
             btn.Inactive = r.Pending;
-            btn.SetTip(r.Name + (r.Pending ? " (reabra o Akauan para ligar)" : "") + " · botão direito: opções");
+            btn.SetTip(r.Name + (r.Pending ? L.T(" (reabra o Akauan para ligar)") : "") + L.T(" · botão direito: opções"));
             if (btn.Picture == null)
             {
                 btn.Picture = LoadExtensionIcon(r);
@@ -249,23 +249,23 @@ namespace Pluma
         /// <summary>Clique na extensão: a janelinha dela; sem janelinha, as opções.</summary>
         void OpenExtension(ExtRecord r, IconButton anchor)
         {
-            if (r.Pending) { ShowNotice("\"" + r.Name + "\" liga na próxima abertura do Akauan.", 6, ("Reabrir agora", RestartForEngine)); return; }
+            if (r.Pending) { ShowNotice("\"" + r.Name + L.T("\" liga na próxima abertura do Akauan."), 6, (L.T("Reabrir agora"), RestartForEngine)); return; }
             if (r.Popup.Length > 0) ShowExtensionPopup(r, anchor);
             else if (r.Options.Length > 0) OpenExtensionPage(r, r.Options);
-            else ShowNotice("\"" + r.Name + "\" não tem janela nem opções: ela age sozinha nas páginas.", 5);
+            else ShowNotice("\"" + r.Name + L.T("\" não tem janela nem opções: ela age sozinha nas páginas."), 5);
         }
 
         void ShowExtensionButtonMenu(ExtRecord r, IconButton anchor)
         {
             var m = ThemedMenu();
-            var opt = new ToolStripMenuItem("Opções") { ForeColor = _theme.Text, Enabled = r.Options.Length > 0 && !r.Pending };
+            var opt = new ToolStripMenuItem(L.T("Opções")) { ForeColor = _theme.Text, Enabled = r.Options.Length > 0 && !r.Pending };
             opt.Click += (s, e) => OpenExtensionPage(r, r.Options);
             m.Items.Add(opt);
-            var hide = new ToolStripMenuItem("Ocultar extensão") { ForeColor = _theme.Text };
+            var hide = new ToolStripMenuItem(L.T("Ocultar extensão")) { ForeColor = _theme.Text };
             hide.Click += (s, e) => { r.Hidden = true; Extensions.Save(); UpdateExtensionButton(); };
             m.Items.Add(hide);
             m.Items.Add(new ToolStripSeparator());
-            var manage = new ToolStripMenuItem("Gerenciar extensões…") { ForeColor = _theme.SubText };
+            var manage = new ToolStripMenuItem(L.T("Gerenciar extensões…")) { ForeColor = _theme.SubText };
             manage.Click += (s, e) => OpenExtensionsWindow();
             m.Items.Add(manage);
             m.Show(anchor, new Point(anchor.Width, anchor.Height + Dpi.S(this, 4)), ToolStripDropDownDirection.BelowLeft);
@@ -280,13 +280,13 @@ namespace Pluma
                 var rec = r;
                 var it = new ToolStripMenuItem(rec.Name) { ForeColor = _theme.Text };
                 it.Click += (s, e) => OpenExtension(rec, _extButton);
-                var show = new ToolStripMenuItem("Mostrar na barra") { ForeColor = _theme.Text };
+                var show = new ToolStripMenuItem(L.T("Mostrar na barra")) { ForeColor = _theme.Text };
                 show.Click += (s, e) => { rec.Hidden = false; Extensions.Save(); UpdateExtensionButton(); };
                 it.DropDownItems.Add(show);
                 m.Items.Add(it);
             }
             m.Items.Add(new ToolStripSeparator());
-            var manage = new ToolStripMenuItem("Gerenciar extensões…") { ForeColor = _theme.SubText };
+            var manage = new ToolStripMenuItem(L.T("Gerenciar extensões…")) { ForeColor = _theme.SubText };
             manage.Click += (s, e) => OpenExtensionsWindow();
             m.Items.Add(manage);
             m.Show(_extButton, new Point(_extButton.Width, _extButton.Height + Dpi.S(this, 4)), ToolStripDropDownDirection.BelowLeft);
@@ -345,8 +345,8 @@ namespace Pluma
             if (hit == null || Extensions.Find(hit.Value.id) != null) return;
             if (_lastOfferedExtension == hit.Value.id) return;
             _lastOfferedExtension = hit.Value.id;
-            ShowNotice("Instalar esta extensão no Akauan?", 20,
-                ("Instalar", () => _ = InstallExtensionAsync(hit.Value.id, hit.Value.store)));
+            ShowNotice(L.T("Instalar esta extensão no Akauan?"), 20,
+                (L.T("Instalar"), () => _ = InstallExtensionAsync(hit.Value.id, hit.Value.store)));
         }
         string _lastOfferedExtension;
 
@@ -363,7 +363,7 @@ namespace Pluma
             public ExtensionsForm(MainForm main, Theme theme)
             {
                 _main = main;
-                Text = "Extensões";
+                Text = L.T("Extensões");
                 Font = new Font("Segoe UI", 9f);
                 FormBorderStyle = FormBorderStyle.FixedDialog;
                 MaximizeBox = MinimizeBox = false;
@@ -373,16 +373,16 @@ namespace Pluma
 
                 var top = new Label
                 {
-                    Text = "Cole o link de uma extensão da Chrome Web Store (ou dos Complementos do Edge). Também dá para abrir a " +
-                           "página da extensão na loja aqui no Akauan: aparece \"Instalar\" no alto da página.",
+                    Text = L.T("Cole o link de uma extensão da Chrome Web Store (ou dos Complementos do Edge). Também dá para abrir a ") +
+                           L.T("página da extensão na loja aqui no Akauan: aparece \"Instalar\" no alto da página."),
                     Location = new Point(S(14), S(12)), Size = new Size(S(592), S(36)),
                 };
                 _link = new TextBox { Location = new Point(S(14), S(52)), Width = S(470) };
-                var install = new Button { Text = "Instalar", Location = new Point(S(492), S(50)), Size = new Size(S(114), S(27)) };
+                var install = new Button { Text = L.T("Instalar"), Location = new Point(S(492), S(50)), Size = new Size(S(114), S(27)) };
                 install.Click += async (s, e) =>
                 {
                     var hit = Extensions.Parse(_link.Text);
-                    if (hit == null) { MessageBox.Show(this, "Esse link não é da página de uma extensão na loja.", Text); return; }
+                    if (hit == null) { MessageBox.Show(this, L.T("Esse link não é da página de uma extensão na loja."), Text); return; }
                     install.Enabled = false;
                     await _main.InstallExtensionAsync(hit.Value.id, hit.Value.store);
                     install.Enabled = true;
@@ -390,7 +390,7 @@ namespace Pluma
                     Fill();
                 };
                 AcceptButton = install;
-                var store = new LinkLabel { Text = "Abrir a Chrome Web Store", AutoSize = true, Location = new Point(S(14), S(84)) };
+                var store = new LinkLabel { Text = L.T("Abrir a Chrome Web Store"), AutoSize = true, Location = new Point(S(14), S(84)) };
                 store.LinkClicked += (s, e) => { Close(); _ = _main.NewTab("https://chromewebstore.google.com/", true, _main._active); };
 
                 _rows = new FlowLayoutPanel
@@ -400,12 +400,12 @@ namespace Pluma
                 };
                 var note = new Label
                 {
-                    Text = "Ligar e desligar vale na hora; páginas já abertas pegam a mudança ao recarregar. Versões novas são " +
-                           "baixadas uma vez por semana e entram na próxima abertura do Akauan. Extensões do formato antigo " +
-                           "(Manifest V2, como o uBlock Origin clássico) não funcionam mais no motor.",
+                    Text = L.T("Ligar e desligar vale na hora; páginas já abertas pegam a mudança ao recarregar. Versões novas são ") +
+                           L.T("baixadas uma vez por semana e entram na próxima abertura do Akauan. Extensões do formato antigo ") +
+                           L.T("(Manifest V2, como o uBlock Origin clássico) não funcionam mais no motor."),
                     Location = new Point(S(14), S(416)), Size = new Size(S(470), S(76)), ForeColor = SystemColors.GrayText,
                 };
-                var close = new Button { Text = "Fechar", DialogResult = DialogResult.OK, Location = new Point(S(492), S(460)), Size = new Size(S(114), S(28)) };
+                var close = new Button { Text = L.T("Fechar"), DialogResult = DialogResult.OK, Location = new Point(S(492), S(460)), Size = new Size(S(114), S(28)) };
                 CancelButton = close;
                 Controls.AddRange(new Control[] { top, _link, install, store, _rows, note, close });
                 Shown += (s, e) => Fill();
@@ -417,7 +417,7 @@ namespace Pluma
                 _rows.Controls.Clear();
                 var rows = new List<(ExtRecord, CheckBox)>();
                 if (Extensions.List.Count == 0)
-                    _rows.Controls.Add(new Label { Text = "Nenhuma extensão instalada.", AutoSize = true, Margin = new Padding(S(8)), ForeColor = SystemColors.GrayText });
+                    _rows.Controls.Add(new Label { Text = L.T("Nenhuma extensão instalada."), AutoSize = true, Margin = new Padding(S(8)), ForeColor = SystemColors.GrayText });
                 foreach (var r in Extensions.List.OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ToList())
                 {
                     var rec = r;
@@ -426,7 +426,7 @@ namespace Pluma
                     var name = new Label
                     {
                         AutoSize = false, Size = new Size(S(300), S(22)), TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true,
-                        Text = rec.Name + "  " + rec.Version + (rec.Pending ? "  (reabra o Akauan)" : rec.UpdateReady.Length > 0 ? "  (" + rec.UpdateReady + " na próxima abertura)" : ""),
+                        Text = rec.Name + "  " + rec.Version + (rec.Pending ? L.T("  (reabra o Akauan)") : rec.UpdateReady.Length > 0 ? "  (" + rec.UpdateReady + L.T(" na próxima abertura)") : ""),
                     };
                     row.Controls.Add(on);
                     row.Controls.Add(name);
@@ -436,18 +436,18 @@ namespace Pluma
                         l.LinkClicked += (s, e) => a();
                         row.Controls.Add(l);
                     }
-                    if (rec.Options.Length > 0 && !rec.Pending) Link("Opções", () => { Close(); _main.OpenExtensionPage(rec, rec.Options); });
-                    Link(rec.Hidden ? "Mostrar na barra" : "Ocultar da barra", () =>
+                    if (rec.Options.Length > 0 && !rec.Pending) Link(L.T("Opções"), () => { Close(); _main.OpenExtensionPage(rec, rec.Options); });
+                    Link(rec.Hidden ? L.T("Mostrar na barra") : L.T("Ocultar da barra"), () =>
                     {
                         rec.Hidden = !rec.Hidden;
                         Extensions.Save();
                         _main?.UpdateExtensionButton();
                         Fill();
                     });
-                    Link("Loja", () => { Close(); _ = _main.NewTab(Extensions.StorePage(rec), true, _main._active); });
-                    Link("Remover", async () =>
+                    Link(L.T("Loja"), () => { Close(); _ = _main.NewTab(Extensions.StorePage(rec), true, _main._active); });
+                    Link(L.T("Remover"), async () =>
                     {
-                        if (MessageBox.Show(this, "Remover \"" + rec.Name + "\"? As configurações dela se perdem.", Text,
+                        if (MessageBox.Show(this, L.T("Remover \"") + rec.Name + L.T("\"? As configurações dela se perdem."), Text,
                                 MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
                         await _main.RemoveExtensionAsync(rec);
                         Fill();

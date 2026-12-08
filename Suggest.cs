@@ -31,7 +31,7 @@ namespace Pluma
             {
                 case "bing": return "https://api.bing.com/osjson.aspx?query=" + e;
                 case "duckduckgo": return "https://duckduckgo.com/ac/?type=list&q=" + e;
-                default: return "https://suggestqueries.google.com/complete/search?client=firefox&hl=pt-BR&ie=utf-8&oe=utf-8&q=" + e;
+                default: return "https://suggestqueries.google.com/complete/search?client=firefox&hl=" + (L.Pt ? "pt-BR" : "en") + "&ie=utf-8&oe=utf-8&q=" + e;
             }
         }
 
