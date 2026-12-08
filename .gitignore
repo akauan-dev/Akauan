@@ -12,6 +12,9 @@ Loja/obj/
 *.msixupload
 *.msix
 *.appxupload
+Loja/*.assets.cache
+# Certificados (nunca vão para o repositório)
+*.pfx
 
 # Teste local
 canal-teste
