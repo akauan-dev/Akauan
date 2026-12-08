@@ -16,15 +16,17 @@ O que já está pronto no código (versão 1.5.65)
     Ficam as listas gerais (EasyList, AdGuard, uBlock e as demais).
 - Fora da Loja (zip), nada muda.
 
-1. Conta de desenvolvedor (grátis para pessoa física)
+1. Conta de desenvolvedor (grátis para pessoa física)  [FEITO em 07/12/2026]
    storedeveloper.microsoft.com > "Get started for free" > Individual developer.
-   Entre com uma conta Microsoft pessoal.
+   Entre com uma conta Microsoft pessoal. Nome de editor: Akauan (não muda depois).
 
 2. Reservar o nome
    Partner Center > Aplicativos e jogos > Novo produto > Aplicativo MSIX ou PWA > "Akauan".
    Se "Akauan" sozinho não for aceito, reserve "Akauan Browser" e troque o DisplayName do
    manifesto (as duas linhas DisplayName="Akauan") pelo nome reservado; o resto não muda.
    Faça isso no mesmo dia do pedido de registro da marca no INPI (classe 9).
+   [FEITO em 07/12/2026: "Akauan", Store ID 9MZDKS61C53P. A reserva vale 3 meses: envie o
+   primeiro pacote até o início de março de 2027, ou o nome é liberado.]
 
 3. Visual Studio 2022
    No Instalador do Visual Studio: carga "Desenvolvimento para desktop com .NET" e, em
@@ -35,7 +37,9 @@ O que já está pronto no código (versão 1.5.65)
 
 4. Ligar o projeto à sua conta
    Botão direito em Akauan.Loja > Publicar > "Associar o aplicativo à Loja" > escolha "Akauan".
-   Isso preenche Identity (Name e Publisher) no manifesto.
+   Isso preenche Identity (Name e Publisher) no manifesto. Os valores já estão no manifesto
+   desde a 1.5.65: Name "Akauan.Akauan", Publisher "CN=0E587A67-0F00-4D43-8F88-A2BFEE1C55FD",
+   PublisherDisplayName "Akauan". Se o Visual Studio mostrar valores diferentes, vale o dele.
 
 5. Testar no seu computador antes de enviar
    Configuração Release | x64. Botão direito em Akauan.Loja > "Definir como projeto de

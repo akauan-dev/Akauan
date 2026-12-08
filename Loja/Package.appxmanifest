@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Akauan na Microsoft Store (pacote MSIX).
-  Identity (Name e Publisher) e PublisherDisplayName: o Visual Studio preenche sozinho em
-  "Publicar > Associar o aplicativo à Loja". Não precisa mexer à mão.
+  Identity e PublisherDisplayName: valores do Partner Center (Akauan > Identidade do Produto,
+  Store ID 9MZDKS61C53P). "Publicar > Associar o aplicativo à Loja" no Visual Studio grava os mesmos.
   A versão do pacote acompanha a do Akauan (a Loja exige o último número 0).
 -->
 <Package
@@ -14,7 +14,7 @@
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
   IgnorableNamespaces="uap uap3 uap10 desktop rescap">
 
-  <Identity Name="Akauan.Navegador" Publisher="CN=PREENCHIDO-PELO-VISUAL-STUDIO" Version="1.5.65.0" />
+  <Identity Name="Akauan.Akauan" Publisher="CN=0E587A67-0F00-4D43-8F88-A2BFEE1C55FD" Version="1.5.65.0" />
 
   <Properties>
     <DisplayName>Akauan</DisplayName>
