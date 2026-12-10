@@ -140,6 +140,41 @@ namespace Pluma
         }
     }
 
+    /// <summary>
+    /// Gravação que não deixa o arquivo pela metade nem some com ele. Grava ao lado (.tmp), força a ida ao disco e troca
+    /// de uma vez (File.Replace). Se a energia cair no meio, fica o arquivo antigo inteiro. Até a 1.5.66, cartões, senhas,
+    /// favoritos e outros apagavam o original e depois moviam o novo: uma trava do antivírus entre os dois passos deixava
+    /// só o .tmp, e o Akauan abria como se não houvesse cartões, favoritos ou extensões.
+    /// </summary>
+    static class AtomicFile
+    {
+        static readonly Encoding Utf8NoBom = new UTF8Encoding(false);
+
+        public static void Write(string path, string text, Encoding encoding = null) =>
+            Write(path, (encoding ?? Utf8NoBom).GetPreamble().Concat((encoding ?? Utf8NoBom).GetBytes(text ?? "")).ToArray());
+
+        public static void Write(string path, byte[] bytes)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            var tmp = path + ".tmp";
+            using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                fs.Write(bytes, 0, bytes.Length);
+                fs.Flush(true); // até o disco, antes da troca
+            }
+            Commit(tmp, path);
+        }
+
+        /// <summary>Põe o .tmp já gravado no lugar do arquivo, de uma vez.</summary>
+        public static void Commit(string tmp, string path)
+        {
+            if (!File.Exists(path)) { File.Move(tmp, path); return; }
+            try { File.Replace(tmp, path, null, true); }
+            catch (IOException) { File.Copy(tmp, path, true); File.Delete(tmp); }              // (antivírus segurando o arquivo)
+            catch (UnauthorizedAccessException) { File.Copy(tmp, path, true); File.Delete(tmp); }
+        }
+    }
+
     /// <summary>Os scripts que vão para toda página (agent.js, scriptlets.js), sem o peso que só serve para quem lê o código.</summary>
     static class ScriptText
     {
@@ -392,6 +427,15 @@ namespace Pluma
             CardNeverSites = CardNeverSites ?? new List<string>();
             AutoTranslateLangs = AutoTranslateLangs ?? new List<string>();
             HiddenToolbarItems = HiddenToolbarItems ?? new List<string>();
+            // Sites digitados com acento (versões até a 1.5.66 guardavam assim): em punycode, como o motor entrega.
+            List<string> Ascii(List<string> l) => l.Select(x => Url.AsciiHost(x)).Distinct().ToList();
+            ProtectedSites = Ascii(ProtectedSites);
+            BlockingDisabledSites = Ascii(BlockingDisabledSites);
+            PopupAllowedSites = Ascii(PopupAllowedSites);
+            AutoplayAllowedSites = Ascii(AutoplayAllowedSites);
+            ShopMutedSites = Ascii(ShopMutedSites);
+            LookalikeTrusted = Ascii(LookalikeTrusted);
+            CardNeverSites = Ascii(CardNeverSites);
             SuspendMinutesPlugged = Math.Max(1, Math.Min(240, SuspendMinutesPlugged));
             SuspendMinutesBattery = Math.Max(1, Math.Min(240, SuspendMinutesBattery));
             DiskCacheMB = Math.Max(0, Math.Min(20000, DiskCacheMB));
@@ -568,7 +612,7 @@ namespace Pluma
         // Sem RegexOptions.Compiled: compilar gera código na hora (Reflection.Emit) já na abertura, e estas rodam
         // poucas vezes (o que você digita no endereço), onde a versão interpretada é igualmente instantânea.
         static readonly Regex Scheme = new Regex(@"^[a-zA-Z][a-zA-Z0-9+.\-]*:");
-        static readonly Regex HostLike = new Regex(@"^(localhost|[^\s/:?#]+\.[a-zA-Z]{2,}|\d{1,3}(\.\d{1,3}){3}|\[[0-9a-fA-F:]+\])(:\d+)?([/?#].*)?$");
+        static readonly Regex HostLike = new Regex(@"^(localhost|[^\s/:?#]+\.(?:[a-zA-Z]{2,}|xn--[a-zA-Z0-9-]{2,})|\d{1,3}(\.\d{1,3}){3}|\[[0-9a-fA-F:]+\])(:\d+)?([/?#].*)?$");
 
         /// <summary>Transforma o que foi digitado na barra em endereço ou pesquisa.</summary>
         public static string FromInput(string input, Config cfg)
@@ -584,10 +628,49 @@ namespace Pluma
                     s.StartsWith("about:", StringComparison.OrdinalIgnoreCase) || s.StartsWith("file:", StringComparison.OrdinalIgnoreCase) ||
                     s.StartsWith("edge://", StringComparison.OrdinalIgnoreCase) || s.StartsWith("view-source:", StringComparison.OrdinalIgnoreCase))
                     return s;
-                if (HostLike.IsMatch(s)) return (s.StartsWith("localhost", StringComparison.OrdinalIgnoreCase) ? "http://" : "https://") + s;
+                if (HostLike.IsMatch(s) && LooksLikeAddress(s)) return (s.StartsWith("localhost", StringComparison.OrdinalIgnoreCase) ? "http://" : "https://") + s;
                 if (Scheme.IsMatch(s) && s.Contains("://")) return s;
             }
             return cfg.SearchUrl(s);
+        }
+
+        // Terminações de rede local que não estão na lista pública, mas que intranets e roteadores usam.
+        static readonly HashSet<string> LocalTlds = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "local", "lan", "internal", "intranet", "corp", "home", "localdomain", "test",
+        };
+
+        /// <summary>
+        /// "nome.algo" digitado sem https:// é endereço? Sim se a terminação existe (.com, .br, .app...), se é endereço
+        /// de rede local, IP, ou se vem com caminho ou porta ("servidor.empresa/pagina", "app.lan:8080"). Não para
+        /// "relatorio.pdf", "node.js", "arquivo.docx": isso vira pesquisa (antes virava https://relatorio.pdf e erro).
+        /// </summary>
+        static bool LooksLikeAddress(string s)
+        {
+            if (s.StartsWith("localhost", StringComparison.OrdinalIgnoreCase) || s.StartsWith("[", StringComparison.Ordinal)) return true;
+            int end = s.IndexOfAny(new[] { '/', '?', '#', ':' });
+            var host = (end < 0 ? s : s.Substring(0, end)).TrimEnd('.').ToLowerInvariant();
+            if (System.Net.IPAddress.TryParse(host, out _)) return true;
+            int dot = host.LastIndexOf('.');
+            var tld = dot >= 0 ? host.Substring(dot + 1) : host;
+            if (Tlds.Known(tld) || LocalTlds.Contains(tld)) return true;
+            // Com caminho ou porta, a pessoa quis um endereço (rede da empresa, terminação nova).
+            return end >= 0 && end < s.Length - 1 && (s[end] == '/' || s[end] == ':');
+        }
+
+        /// <summary>
+        /// Nome de site em ASCII (punycode): "café.com.br" vira "xn--caf-dma.com.br". O motor sempre entrega os
+        /// endereços assim; um site com acento digitado nas Configurações nunca casava com eles (e derrubava as regras
+        /// do bloqueio no motor, que só aceitam ASCII).
+        /// </summary>
+        public static string AsciiHost(string host)
+        {
+            if (string.IsNullOrEmpty(host)) return host ?? "";
+            bool ascii = true;
+            foreach (var c in host) if (c > 0x7e) { ascii = false; break; }
+            if (ascii) return host;
+            try { return new IdnMapping().GetAscii(host.Trim().TrimEnd('.')).ToLowerInvariant(); }
+            catch { return host; }
         }
 
         /// <summary>
@@ -650,7 +733,7 @@ namespace Pluma
             if (host.IndexOf("xn--", StringComparison.Ordinal) >= 0)
             {
                 try { unicodeHost = new IdnMapping().GetUnicode(host); } catch { unicodeHost = host; }
-                if (HasForeignLetters(unicodeHost)) return SiteSecurity.Suspicious;
+                if (IdnSuspicious(unicodeHost)) return SiteSecurity.Suspicious;
             }
             if (url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) return SiteSecurity.Secure;
             if (url.StartsWith("http://", StringComparison.OrdinalIgnoreCase)) return SiteSecurity.Insecure;
@@ -659,6 +742,69 @@ namespace Pluma
 
         static bool IsLocal(string host) =>
             host == "localhost" || host.EndsWith(".localhost", StringComparison.Ordinal) || host.StartsWith("127.", StringComparison.Ordinal) || host == "[::1]";
+
+        // Letras de outros alfabetos que, em minúsculas, passam por latinas (а, е, о, р, с, х cirílicos; ο, ν, ρ gregos...),
+        // perto da lista que o Chrome usa para o mesmo fim.
+        const string CyrillicLookalikes = "\u0430\u0441\u0501\u0435\u050d\u04bb\u0456\u0458\u04cf\u043e\u0440\u051b\u0455\u051d\u0445\u0443\u044c\u04bd\u043f\u0433\u0475\u0461";
+        const string GreekLookalikes = "\u03b1\u03b5\u03b9\u03ba\u03bd\u03bf\u03c1\u03c4\u03c5\u03c7\u03c9\u03f2";
+        // Latinas fora do Latin-1 que imitam letras comuns (ı sem pingo, ɑ, ɡ, ɩ...).
+        const string LatinLookalikes = "\u0131\u0237\u0251\u0261\u0269\u026a\u0274\u0280\u028f\u1d00\u1d04\u1d05\u1d07\u1d0a\u1d0b\u1d0d\u1d0f\u1d18\u1d1b\u1d1c\u1d20\u1d21\u1d22";
+
+        enum Script { None, Latin, Cyrillic, Greek, Other }
+
+        static Script ScriptOf(char c)
+        {
+            if (!char.IsLetter(c)) return Script.None;
+            if (c < 0x250 || (c >= 0x1D00 && c <= 0x1D7F) || (c >= 0x1E00 && c <= 0x1EFF)) return Script.Latin;
+            if (c >= 0x400 && c <= 0x52F) return Script.Cyrillic;
+            if (c >= 0x370 && c <= 0x3FF) return Script.Greek;
+            if (c >= 0x250 && c <= 0x2AF) return Script.Latin; // IPA
+            return Script.Other;
+        }
+
+        /// <summary>
+        /// Domínio que imita outro com letras parecidas. Suspeito quando um mesmo trecho do nome (entre pontos):
+        ///  · mistura o alfabeto latino com o cirílico ou o grego ("pаypal" com "а" cirílico), ou cirílico com grego;
+        ///  · é todo cirílico ou grego só com letras que passam por latinas ("аррӏе", "ѕсоре"), fora de terminação no
+        ///    próprio alfabeto (.рф, .бг, .ελ...);
+        ///  · usa uma latina rara que imita uma comum (ı sem pingo, ɑ, ɡ), exceto o ı em sites .tr e .az.
+        /// Até a 1.5.66, qualquer letra acima do Latin-1 marcava o site: domínios legítimos em russo, grego, chinês,
+        /// japonês, árabe, polonês, tcheco ou turco ficavam sempre com "Endereço suspeito".
+        /// </summary>
+        public static bool IdnSuspicious(string host)
+        {
+            if (string.IsNullOrEmpty(host)) return false;
+            var labels = host.ToLowerInvariant().Split('.');
+            var tld = labels[labels.Length - 1];
+            Script tldScript = Script.None;
+            foreach (var c in tld) { var sc = ScriptOf(c); if (sc != Script.None) { tldScript = sc; break; } }
+            bool turkic = tld == "tr" || tld == "az";
+            for (int li = 0; li < labels.Length; li++)
+            {
+                var label = labels[li];
+                bool latin = false, cyr = false, greek = false, allLook = true, any = false;
+                foreach (var c in label)
+                {
+                    var sc = ScriptOf(c);
+                    if (sc == Script.None) continue;
+                    any = true;
+                    if (sc == Script.Latin)
+                    {
+                        latin = true;
+                        if (LatinLookalikes.IndexOf(c) >= 0 && !(c == '\u0131' && turkic)) return true;
+                    }
+                    else if (sc == Script.Cyrillic) { cyr = true; if (CyrillicLookalikes.IndexOf(c) < 0) allLook = false; }
+                    else if (sc == Script.Greek) { greek = true; if (GreekLookalikes.IndexOf(c) < 0) allLook = false; }
+                    else allLook = false;
+                }
+                if (!any) continue;
+                if (latin && (cyr || greek)) return true;
+                if (cyr && greek) return true;
+                if ((cyr || greek) && !latin && allLook && li < labels.Length - 1 &&
+                    !(cyr && tldScript == Script.Cyrillic) && !(greek && tldScript == Script.Greek)) return true;
+            }
+            return false;
+        }
 
         /// <summary>Letras fora do alfabeto latino (acentos do português são latinos e não contam).</summary>
         public static bool HasForeignLetters(string s)

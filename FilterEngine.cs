@@ -675,10 +675,7 @@ namespace Pluma
                         if (exists) { try { same = File.ReadAllText(file, Encoding.UTF8) == text; } catch { } }
                         if (!same)
                         {
-                            var tmp = file + ".tmp";
-                            File.WriteAllText(tmp, text, Encoding.UTF8);
-                            if (File.Exists(file)) File.Delete(file);
-                            File.Move(tmp, file);
+                            AtomicFile.Write(file, text, Encoding.UTF8);
                             changed = true;
                         }
                         ListMeta.Write(file, new ListMeta { Url = url, ETag = etag, Modified = modified, Checked = DateTime.Now });

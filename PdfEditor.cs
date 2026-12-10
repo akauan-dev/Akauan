@@ -45,16 +45,25 @@ namespace Pluma
             try
             {
                 core.AddWebResourceRequestedFilter(PdfHost + "*", CoreWebView2WebResourceContext.All);
-                core.WebResourceRequested += OnPdfEditorRequest;
+                core.WebResourceRequested += (s, e) => OnPdfEditorRequest(tab, s as CoreWebView2, e);
             }
             catch (Exception ex) { Log.Write("Editor de PDF (endereço interno): " + ex.Message); }
             core.NavigationStarting += (s, e) => { if (tab.IsPdf) { tab.IsPdf = false; if (tab == _active) UpdateToolbar(); } };
         }
 
-        void OnPdfEditorRequest(object sender, CoreWebView2WebResourceRequestedEventArgs e)
+        void OnPdfEditorRequest(BrowserTab tab, CoreWebView2 core, CoreWebView2WebResourceRequestedEventArgs e)
         {
             string uri = e.Request.Uri ?? "";
             if (!IsPdfEditorUrl(uri) || _env == null) return;
+            // Só a aba do editor é atendida: a página do editor abrindo (navegação principal para pdf.pluma) e os arquivos
+            // que ela pede. Antes, qualquer site conseguia carregar https://pdf.pluma/... (uma imagem, um script) e assim
+            // descobrir que a pessoa usa o Akauan. Sem resposta, o pedido segue para a rede e falha como em qualquer
+            // navegador (o endereço pdf.pluma não existe).
+            string source = "";
+            try { source = core?.Source ?? ""; } catch { }
+            bool editor = IsPdfEditorUrl(source) ||
+                          (e.ResourceContext == CoreWebView2WebResourceContext.Document && IsPdfEditorUrl(tab.PendingNavigationUri));
+            if (!editor) return;
             try
             {
                 var u = new Uri(uri);
@@ -173,12 +182,14 @@ namespace Pluma
                 else
                 {
                     // Busca o próprio endereço da aba, de dentro dela: vão junto o login e os cookies do site.
+                    // Até 50 MB: o arquivo volta em base64 pelo protocolo de depuração e é convertido duas vezes aqui (com
+                    // 200 MB, o pico passava de 1 GB e esbarrava no limite de tamanho das mensagens). Maior: pelo disco.
                     const string js = @"(async () => {
   try {
     const r = await fetch(location.href, { credentials: 'include' });
     if (!r.ok) return 'ERRO:' + r.status;
     const b = new Uint8Array(await r.arrayBuffer());
-    if (b.length > 200 * 1024 * 1024) return 'ERRO:grande';
+    if (b.length > 50 * 1024 * 1024) return 'ERRO:grande';
     let s = '';
     for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
     return btoa(s);
@@ -194,7 +205,7 @@ namespace Pluma
                         return r != null && r.TryGetValue("value", out var v) ? v as string : null;
                     });
                     if (text == null) why = L.T("a página não respondeu");
-                    else if (text.StartsWith("ERRO:")) why = text.Substring(5) == "grande" ? L.T("o PDF tem mais de 200 MB") : L.T("o site recusou (") + text.Substring(5) + ")";
+                    else if (text.StartsWith("ERRO:")) why = text.Substring(5) == "grande" ? L.T("o PDF tem mais de 50 MB") : L.T("o site recusou (") + text.Substring(5) + ")";
                     else data = await Task.Run(() => Convert.FromBase64String(text));
                 }
             }

@@ -703,6 +703,7 @@ namespace Pluma
             _ = RefreshEngineBlockAsync(); // regras no motor (em segundo plano; o bloqueio antigo vale até o teste passar)
             OfferImportOnce();
             ScheduleBackgroundWork(); // ícones, extensões e senhas, na fila de folga
+            _ = Idle.Enqueue("sites maliciosos", MalwareGuard.Load, 1500); // lista de malware também para a página aberta
             if (_cfg.PreloadConnections)
             {
                 // Aquece os sites da barra de favoritos alguns segundos depois de abrir, em segundo plano.
@@ -1068,6 +1069,7 @@ namespace Pluma
             // Loja nova aberta em segundo plano: a consulta já ficou guardada, o aviso vem na hora.
             if (!_private && ShopCurrent(tab)) _ = CheckStoreAgeAsync(tab, tab.ShopUrl);
             ShowShopNotice(tab);
+            ShowMalwareNotice(tab); // site malicioso barrado nesta aba enquanto ela estava em segundo plano
             // Link aberto em segundo plano (botão do meio, Ctrl+clique): o aviso de endereço suspeito vem agora.
             try { var src = tab.View.CoreWebView2?.Source; if (Url.IsWeb(src)) CheckLookalike(tab, src); } catch { }
             // Você começou a digitar no endereço enquanto a aba montava: o foco fica lá (antes, ia para a página
@@ -1466,6 +1468,7 @@ namespace Pluma
         void OnNavigationStarting(BrowserTab tab, CoreWebView2NavigationStartingEventArgs e)
         {
             if (PopupLandedOnAd(tab, e) || BlockTabUnder(tab, e)) return; // propaganda (Guard.cs)
+            if (BlockMalwareNavigation(tab, e)) return; // site das listas de malware (Malware.cs)
             if (!tab.ReaderPending && TryCleanNavigation(tab, e)) return;
             tab.PendingNavigationUri = e.Uri;
             // Só a navegação do próprio modo leitura (página montada pelo Akauan) consome o "pendente": se a página
@@ -1476,6 +1479,7 @@ namespace Pluma
             SyncResourceFilter(tab);
             tab.BlockedCount = 0;
             tab.HelloSinceNav = false;
+            tab.AgentExposed = false;
             tab.PageLang = ""; // página nova: o idioma vem de novo do agente
             tab.BlockedPopups.Clear();
             tab.RecentBlocked.Clear();
@@ -1723,9 +1727,12 @@ namespace Pluma
         static readonly Dictionary<string, double> PrivateSpeeds = new Dictionary<string, double>(StringComparer.Ordinal);
         static readonly Dictionary<string, List<string>> PrivateHidden = new Dictionary<string, List<string>>(StringComparer.Ordinal);
 
-        /// <summary>A mensagem veio do agente do Akauan (traz o código dele), não de um script da página.</summary>
+        /// <summary>
+        /// A mensagem veio do agente do Akauan (traz o código dele), não de um script da página. Página que recebeu
+        /// o "chrome.webview" de volta (AgentExposed) também consegue ler o código: aí nada dela vale.
+        /// </summary>
         static bool FromAgent(BrowserTab tab, Dictionary<string, object> m) =>
-            !string.IsNullOrEmpty(tab.AgentNonce) && m.TryGetValue("nonce", out var n) && n as string == tab.AgentNonce;
+            !tab.AgentExposed && !string.IsNullOrEmpty(tab.AgentNonce) && m.TryGetValue("nonce", out var n) && n as string == tab.AgentNonce;
 
         /// <summary>Seletor que só seleciona: sem "@import", sem fechar a regra, sem comentário.</summary>
         static bool SafeSelector(string sel) =>
@@ -1758,6 +1765,7 @@ namespace Pluma
         void OnFiltersChanged()
         {
             _ = RefreshEngineBlockAsync();
+            if (!_private) _ = Idle.Enqueue("sites maliciosos", MalwareGuard.Load, 3000); // relê só se as listas de malware mudaram
             // Regras +js mudaram: o script das páginas é refeito (vale a partir do próximo carregamento).
             if ((_filters.Current?.ScriptletData ?? "") != (_slData ?? "")) _ = RefreshAgents();
             foreach (var t in _tabs.ToList())
@@ -1778,7 +1786,7 @@ namespace Pluma
             var parts = msg.Split(new[] { ' ' }, 2003, StringSplitOptions.RemoveEmptyEntries);
             if (parts.Length < 3) return;
             var nonce = parts[1];
-            if (nonce.Length > 64) return;
+            if (nonce.Length > 64 || tab.AgentExposed || nonce != tab.AgentNonce) return; // só o script do Akauan desta página
             var css = _filters.GenericCss(Url.Host(source), parts.Skip(2).Take(2000).Where(p => p.Length <= 200));
             if (css.Length == 0) return;
             // Resposta em texto simples ("g nonce css"), como a pergunta: sem montar JSON aqui nem ler JSON lá.
@@ -1821,17 +1829,36 @@ namespace Pluma
             var host = Url.Host(e.Source);
             var key = Url.SiteKey(host);
             var core = tab.View?.CoreWebView2;
-            switch (typeObj as string)
+            var type = typeObj as string;
+            // Toda mensagem do script do Akauan traz o código que ele mostrou na apresentação. Ficam de fora só a própria
+            // apresentação, o aviso de PDF (a página de PDF não se apresenta; o pior que um falso faria é mudar o botão)
+            // e os cartões, que têm senha própria por quadro. Antes, só "speed" e "hide" conferiam o código.
+            if (type != "hello" && type != "pdf" && type != "card" && !FromAgent(tab, m)) return;
+            switch (type)
             {
                 case "hello":
                 {
                     if (core == null) return;
                     var nn = m.TryGetValue("nonce", out var n) ? n as string ?? "" : "";
+                    if (nn.Length == 0 || nn.Length > 64) return;
                     // Uma apresentação por página: outra com código diferente seria a própria página fingindo ser o agente.
                     if (tab.HelloSinceNav && nn != tab.AgentNonce) return;
                     tab.AgentNonce = nn;
                     tab.HelloSinceNav = true;
+                    if (m.TryGetValue("exposed", out var ex) && ex is bool exb && exb && !tab.AgentExposed)
+                    {
+                        tab.AgentExposed = true;
+                        Log.Write("Script do Akauan exposto à página (sem resposta em 8 s): avisos desta página ignorados (" + host + ")");
+                    }
                     SendSiteRules(tab, host, false);
+                    break;
+                }
+                case "diag":
+                {
+                    var w = tab.DiagWait;
+                    int id = -1;
+                    try { if (m.TryGetValue("id", out var io) && io != null) id = Convert.ToInt32(io, CultureInfo.InvariantCulture); } catch { }
+                    if (w != null && id == tab.DiagId) w.TrySetResult(m.TryGetValue("text", out var tv) ? tv as string ?? "" : "");
                     break;
                 }
                 case "pay":
@@ -2020,7 +2047,7 @@ namespace Pluma
             decimal low = hist.Count > 0 ? hist.Min(h => h.Price) : 0;
             foreach (var h in hist.OrderByDescending(x => x.Day).Take(15))
                 m.Items.Add(new ToolStripMenuItem(PriceBook.When(h.Day, DateTime.Today) + "  ·  " + PriceBook.Money(h.Price, cur) +
-                    (hist.Count > 1 && h.Price == low ? "  (o menor)" : "")) { ForeColor = _theme.Text });
+                    (hist.Count > 1 && h.Price == low ? L.T("  (o menor)") : "")) { ForeColor = _theme.Text });
             m.Items.Add(new ToolStripSeparator());
             var cmp = new ToolStripMenuItem(L.T("Comparar preço em outras lojas")) { ForeColor = _theme.Text, Font = Fonts.Get(m.Font.FontFamily.Name, m.Font.Size, FontStyle.Bold) };
             cmp.Click += (s, e) => ComparePrice(t);
@@ -2342,12 +2369,33 @@ namespace Pluma
 
         void RunAgent(string method, bool focus) { if (_active != null) RunAgentOn(_active, method, focus); }
 
+        /// <summary>
+        /// Pede uma ação ao script do Akauan na página (esconder elemento, mostrar o que foi escondido). Vai por mensagem,
+        /// com o código que o script mostrou na apresentação: a página não alcança as funções dele (até a 1.5.66 elas
+        /// ficavam em window.__pluma, e qualquer site podia chamá-las).
+        /// </summary>
         void RunAgentOn(BrowserTab tab, string method, bool focus = false)
         {
             var core = tab.View?.CoreWebView2;
-            if (core == null || tab.Protected) return;
-            _ = core.ExecuteScriptAsync("window.__pluma && typeof __pluma." + method + " === 'function' && __pluma." + method + "()");
+            if (core == null || tab.Protected || string.IsNullOrEmpty(tab.AgentNonce) || tab.AgentExposed) return;
+            var msg = new Dictionary<string, object> { { "type", "cmd" }, { "nonce", tab.AgentNonce }, { "cmd", method } };
+            try { core.PostWebMessageAsJson(Json.Of(msg)); } catch { }
             if (focus) tab.View.Focus();
+        }
+
+        /// <summary>Diagnóstico do script da página (pedido e resposta por mensagem). Null: não respondeu.</summary>
+        async Task<string> AskAgentDiag(BrowserTab tab)
+        {
+            var core = tab.View?.CoreWebView2;
+            if (core == null || string.IsNullOrEmpty(tab.AgentNonce) || !tab.HelloSinceNav) return null;
+            var w = new TaskCompletionSource<string>();
+            tab.DiagWait = w;
+            int id = ++tab.DiagId;
+            var msg = new Dictionary<string, object> { { "type", "cmd" }, { "nonce", tab.AgentNonce }, { "cmd", "diag" }, { "id", id } };
+            try { core.PostWebMessageAsJson(Json.Of(msg)); } catch { return null; }
+            var done = await Task.WhenAny(w.Task, Task.Delay(3000));
+            if (tab.DiagWait == w) tab.DiagWait = null;
+            return done == w.Task ? w.Task.Result : null;
         }
 
         // ================================================================== Economia de CPU e memória
@@ -3408,6 +3456,7 @@ namespace Pluma
             sb.AppendLine(L.T("Bloqueio dentro do motor: ") + (!_cfg.EngineBlocking ? L.T("desligado nas Configurações") : AltEngineStatus(t) ?? _engine.Status) +
                           (_engine.Active ? L.T(" (a lista de pedidos abaixo fica vazia: o Akauan não os vê mais)") : ""));
             sb.AppendLine(L.T("Exceções das listas para este site: ") + _filters.PageInfo(t.PageHost));
+            sb.AppendLine(L.T("Sites maliciosos barrados também ao abrir: ") + (_cfg.ListMalware ? MalwareGuard.Summary : L.T("lista desligada nas Configurações")));
             sb.AppendLine(L.T("Regras de ocultação enviadas: ") + _filters.CosmeticCss(t.PageHost).Length.ToString("N0") + L.T(" caracteres"));
             int sl = _filters.ScriptletCount(t.PageHost);
             sb.AppendLine(L.T("Regras +js (scriptlets) para este site: ") + sl + (sl > 0 && t.BlockingOff ? L.T(" (não aplicadas: bloqueio desligado)") : "") +
@@ -3450,11 +3499,16 @@ namespace Pluma
             }
             sb.AppendLine();
             string agent = null;
-            try { agent = await core.ExecuteScriptAsync("(function(){try{return window.__pluma&&__pluma.diag?__pluma.diag():'script do Akauan sem diagnóstico'}catch(e){return 'erro: '+e.message}})()"); }
-            catch (Exception ex) { agent = L.T("não foi possível consultar: ") + ex.Message; }
-            try { if (agent != null && agent.StartsWith("\"", StringComparison.Ordinal)) agent = Json.S.Deserialize<string>(agent); } catch { }
+            if (t.Protected) agent = L.T("site protegido: o script do Akauan não age nesta página");
+            else if (t.AgentExposed) agent = L.T("o script do Akauan não recebeu resposta a tempo e devolveu o acesso à página; os avisos desta página estão sendo ignorados");
+            else
+            {
+                try { agent = await AskAgentDiag(t); }
+                catch (Exception ex) { agent = L.T("não foi possível consultar: ") + ex.Message; }
+                if (agent == null) agent = L.T("o script do Akauan não se apresentou nesta página (ou não respondeu)");
+            }
             sb.AppendLine(L.T("Dentro da página:"));
-            sb.AppendLine(agent ?? L.T("(sem resposta)"));
+            sb.AppendLine(agent);
             using (var f = new ReportForm(L.T("Diagnóstico desta página"),
                 L.T("O que o Akauan fez nesta página: bloqueio, regras aplicadas e o que passou."), sb.ToString(), ReportForm.FileNameFor("diagnostico")))
                 f.ShowDialog(this);

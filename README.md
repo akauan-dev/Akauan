@@ -21,6 +21,7 @@ Interface em português e inglês: segue o idioma do Windows e pode ser trocada 
 
 ## Baixar
 
+- Microsoft Store: [apps.microsoft.com/detail/9MZDKS61C53P](https://apps.microsoft.com/detail/9MZDKS61C53P)
 - Versão para extrair e usar: veja a seção **Releases** deste repositório.
 - Instruções de instalação e uso: [LEIA-ME.txt](LEIA-ME.txt) (em inglês: [README.txt](README.txt)).
 

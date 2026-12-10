@@ -46,6 +46,16 @@ namespace Pluma
         /// <summary>Ordem de criação do motor desta aba (as extensões numeram as abas na mesma ordem).</summary>
         public long ViewSeq;
         public bool HelloSinceNav;             // o script do Akauan se apresentou depois da última navegação
+        /// <summary>
+        /// A página atual recebeu de volta o "chrome.webview" (o Akauan não respondeu a tempo): ela também consegue
+        /// mandar mensagens. Até a próxima navegação, os avisos que chegam dela são ignorados.
+        /// </summary>
+        public bool AgentExposed;
+        // Diagnóstico pedido ao script da página (resposta por mensagem).
+        public int DiagId;
+        public System.Threading.Tasks.TaskCompletionSource<string> DiagWait;
+        // Site da lista de malware barrado nesta aba: endereço, regra e o site liberado uma vez ("abrir mesmo assim").
+        public string MalwareUrl, MalwareRule, MalwareAllowHost;
         // Para o diagnóstico: últimos sites bloqueados e últimos scripts de outros sites que passaram.
         public readonly Queue<string> RecentBlocked = new Queue<string>();
         public readonly Queue<string> RecentAllowedScripts = new Queue<string>();

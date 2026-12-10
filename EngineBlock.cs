@@ -149,8 +149,10 @@ namespace Pluma
             var allowPages = new SortedSet<string>(set.PageAllowed, StringComparer.Ordinal);
             foreach (var s in cfg.ProtectedSites.Concat(cfg.BlockingDisabledSites))
             {
-                var k = Url.SiteKey((s ?? "").Trim().ToLowerInvariant());
-                if (k.Length > 0) allowPages.Add(k);
+                var k = Url.SiteKey(Url.AsciiHost((s ?? "").Trim().ToLowerInvariant()));
+                // Só ASCII: um nome com acento faria o motor recusar o arquivo de regras inteiro.
+                if (k.Length > 0 && Ascii(k)) allowPages.Add(k);
+                else if (k.Length > 0) Log.Write("Regras do motor: site fora do formato ignorado (" + k + ")");
             }
             var listBlocked = set.Blocked.Where(d => !starterSet.Contains(d)).OrderBy(d => d, StringComparer.Ordinal).ToList();
             var allowed = set.Allowed.OrderBy(d => d, StringComparer.Ordinal).ToList();

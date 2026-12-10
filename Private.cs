@@ -35,15 +35,7 @@ namespace Pluma
         /// Grava num arquivo ao lado e troca de uma vez (File.Replace): se a energia cair no meio, fica o arquivo antigo
         /// inteiro, nunca um pela metade.
         /// </summary>
-        internal static void WriteAtomic(string path, string text)
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(path));
-            var tmp = path + ".tmp";
-            File.WriteAllText(tmp, text, new System.Text.UTF8Encoding(false));
-            if (!File.Exists(path)) { File.Move(tmp, path); return; }
-            try { File.Replace(tmp, path, null); }
-            catch (IOException) { File.Copy(tmp, path, true); File.Delete(tmp); } // (antivírus segurando o arquivo)
-        }
+        internal static void WriteAtomic(string path, string text) => AtomicFile.Write(path, text); // (Common.cs)
 
         /// <summary>A principal e as anônimas abertas.</summary>
         IEnumerable<MainForm> AllWindows()

@@ -92,6 +92,9 @@ namespace Pluma
                     string ascii = new IdnMapping().GetAscii(domain);
                     using (var resp = await Http.GetAsync(server + "domain/" + ascii).ConfigureAwait(false))
                     {
+                        // Só servidores https (ParseBootstrap) e só respostas que continuaram em https depois de um
+                        // redirecionamento (como nas listas, FilterEngine): uma resposta por http poderia "envelhecer" uma loja falsa.
+                        if (resp.RequestMessage?.RequestUri?.Scheme != Uri.UriSchemeHttps) throw new InvalidOperationException("redirecionada para endereço sem https");
                         if (resp.IsSuccessStatusCode)
                         {
                             created = ParseCreated(await resp.Content.ReadAsStringAsync().ConfigureAwait(false));
@@ -230,10 +233,7 @@ namespace Pluma
             try
             {
                 Directory.CreateDirectory(Paths.Root);
-                var tmp = CacheFile + ".tmp";
-                File.WriteAllText(tmp, Json.S.Serialize(_cache));
-                if (File.Exists(CacheFile)) File.Delete(CacheFile);
-                File.Move(tmp, CacheFile);
+                AtomicFile.Write(CacheFile, Json.S.Serialize(_cache));
             }
             catch (Exception ex) { Log.Write("Gravar idade dos sites: " + ex.Message); }
         }

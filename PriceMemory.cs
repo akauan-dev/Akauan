@@ -193,10 +193,7 @@ namespace Pluma
                 try
                 {
                     Directory.CreateDirectory(Paths.Root);
-                    var tmp = FilePath + ".tmp";
-                    File.WriteAllText(tmp, Json.S.Serialize(_items));
-                    if (File.Exists(FilePath)) File.Delete(FilePath);
-                    File.Move(tmp, FilePath);
+                    AtomicFile.Write(FilePath, Json.S.Serialize(_items));
                     _dirty = false;
                 }
                 catch (Exception ex) { Log.Write("Gravar memória de preços: " + ex.Message); }

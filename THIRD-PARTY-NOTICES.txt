@@ -69,7 +69,16 @@ The rule syntax follows uBlock Origin and AdGuard; the code that interprets it
 is Akauan's own.
 
 
-5. PDF.js (PDF editor / editor de PDF)
+5. Public Suffix List (top-level domains / terminações de domínio)
+------------------------------------------------------------------
+Mozilla Foundation and contributors. https://publicsuffix.org
+License: Mozilla Public License 2.0 (https://mozilla.org/MPL/2.0/).
+Akauan carries only the list of top-level domains from its ICANN section
+(file Tlds.cs, version of 2025-04-07), used by the address bar to tell an
+address from a search.
+
+
+6. PDF.js (PDF editor / editor de PDF)
 --------------------------------------
 Copyright Mozilla Foundation and PDF.js contributors.
 https://github.com/mozilla/pdf.js (version 6.4.299)

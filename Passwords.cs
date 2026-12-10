@@ -96,10 +96,7 @@ namespace Pluma
                 byte[] bytes;
                 try { bytes = ProtectedData.Protect(plain, Entropy, DataProtectionScope.CurrentUser); }
                 finally { Array.Clear(plain, 0, plain.Length); }
-                var tmp = MirrorFile + ".tmp";
-                File.WriteAllBytes(tmp, bytes);
-                if (File.Exists(MirrorFile)) File.Delete(MirrorFile);
-                File.Move(tmp, MirrorFile);
+                AtomicFile.Write(MirrorFile, bytes);
             }
             catch (Exception ex) { Log.Write("Salvar cópia das senhas: " + ex.Message); }
         }

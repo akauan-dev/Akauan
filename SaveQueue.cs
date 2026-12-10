@@ -37,18 +37,24 @@ namespace Pluma
         {
             while (true)
             {
-                string path, text;
-                long seq;
-                lock (Pending)
+                // Gate segurado desde antes de tirar o item da fila até ele estar no disco: um Flush (ao fechar o Akauan)
+                // nunca encontra a fila vazia com uma gravação ainda a caminho. Antes, entre os dois passos, o Flush
+                // voltava antes da hora e a última sessão podia não chegar ao disco.
+                lock (Gate)
                 {
-                    if (Pending.Count == 0) { _draining = false; return; }
-                    var e = Pending.GetEnumerator();
-                    e.MoveNext();
-                    path = e.Current.Key;
-                    (seq, text) = e.Current.Value;
-                    Pending.Remove(path);
+                    string path, text;
+                    long seq;
+                    lock (Pending)
+                    {
+                        if (Pending.Count == 0) { _draining = false; return; }
+                        var e = Pending.GetEnumerator();
+                        e.MoveNext();
+                        path = e.Current.Key;
+                        (seq, text) = e.Current.Value;
+                        Pending.Remove(path);
+                    }
+                    WriteIfNewer(path, seq, text);
                 }
-                WriteIfNewer(path, seq, text);
             }
         }
 

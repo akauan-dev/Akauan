@@ -84,10 +84,7 @@ namespace Pluma
             {
                 Directory.CreateDirectory(Root);
                 try { File.Delete(UpToDateFile); } catch { } // lista mudou: a próxima abertura confere as pastas
-                var tmp = ListFile + ".tmp";
-                File.WriteAllText(tmp, Json.S.Serialize(List));
-                if (File.Exists(ListFile)) File.Delete(ListFile);
-                File.Move(tmp, ListFile);
+                AtomicFile.Write(ListFile, Json.S.Serialize(List));
             }
             catch (Exception ex) { Log.Write("Salvar lista de extensões: " + ex.Message); }
         }
@@ -121,11 +118,11 @@ namespace Pluma
 
         static string CrxUrl(string id, string store, string prod) => store == "edge"
             ? "https://edge.microsoft.com/extensionwebstorebase/v1/crx?response=redirect&prod=chromiumcrx&prodchannel=&x=id%3D" + id + "%26installsource%3Dondemand%26uc"
-            : "https://clients2.google.com/service/update2/crx?response=redirect&prodversion=" + prod + "&acceptformat=crx2,crx3&x=id%3D" + id + "%26uc";
+            : "https://clients2.google.com/service/update2/crx?response=redirect&prodversion=" + prod + "&acceptformat=crx3&x=id%3D" + id + "%26uc";
 
         static string UpdateCheckUrl(ExtRecord r, string prod) => r.Store == "edge"
             ? "https://edge.microsoft.com/extensionwebstorebase/v1/crx?response=updatecheck&prod=chromiumcrx&prodchannel=&x=id%3D" + r.Id + "%26v%3D" + Uri.EscapeDataString(r.Version) + "%26uc"
-            : "https://clients2.google.com/service/update2/crx?response=updatecheck&prodversion=" + prod + "&acceptformat=crx2,crx3&x=id%3D" + r.Id + "%26v%3D" + Uri.EscapeDataString(r.Version) + "%26uc";
+            : "https://clients2.google.com/service/update2/crx?response=updatecheck&prodversion=" + prod + "&acceptformat=crx3&x=id%3D" + r.Id + "%26v%3D" + Uri.EscapeDataString(r.Version) + "%26uc";
 
         public static string StorePage(ExtRecord r) => r.Store == "edge"
             ? "https://microsoftedge.microsoft.com/addons/detail/" + r.Id
@@ -169,19 +166,9 @@ namespace Pluma
                 publicKey = Crx3Verified(crx, 12, headerLen, zipStart);
                 if (publicKey == null) throw new InvalidDataException(L.T("a assinatura do pacote não confere"));
             }
-            else if (version == 2)
-            {
-                int keyLen = BitConverter.ToInt32(crx, 8), sigLen = BitConverter.ToInt32(crx, 12);
-                if (keyLen <= 0 || sigLen < 0 || 16 + keyLen + sigLen > crx.Length) throw new InvalidDataException(L.T("pacote corrompido"));
-                publicKey = new byte[keyLen];
-                Buffer.BlockCopy(crx, 16, publicKey, 0, keyLen);
-                zipStart = 16 + keyLen + sigLen;
-                var sig2 = new byte[sigLen];
-                Buffer.BlockCopy(crx, 16 + keyLen, sig2, 0, sigLen);
-                byte[] h1;
-                using (var sha1 = SHA1.Create()) h1 = sha1.ComputeHash(crx, zipStart, crx.Length - zipStart);
-                if (!RsaVerify(publicKey, h1, sig2, HashAlgorithmName.SHA1)) throw new InvalidDataException(L.T("a assinatura do pacote não confere"));
-            }
+            // CRX2 (assinatura com SHA-1, abandonado pelo Chromium): não é mais aceito. As duas lojas entregam CRX3, e o
+            // pedido à loja do Chrome agora aceita só CRX3.
+            else if (version == 2) throw new InvalidDataException(L.T("pacote no formato antigo (CRX2), que não é mais aceito"));
             else throw new InvalidDataException(L.T("formato de pacote desconhecido (") + version + ")");
 
             if (publicKey == null) throw new InvalidDataException(L.T("o pacote não traz a chave da extensão"));

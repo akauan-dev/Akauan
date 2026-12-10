@@ -371,7 +371,7 @@ namespace Pluma
                 // A lista só guarda o que aparece (o Id e o rótulo); o número inteiro não fica pendurado na tela.
                 var it = new ListViewItem(c.Label) { Tag = c.Id };
                 it.SubItems.Add(c.Holder);
-                it.SubItems.Add(c.Expiry + (c.Expired ? " (vencido)" : ""));
+                it.SubItems.Add(c.Expiry + (c.Expired ? L.T(" (vencido)") : ""));
                 if (c.Expired) it.ForeColor = SystemColors.GrayText;
                 _list.Items.Add(it);
                 if (c.Id == keep) it.Selected = true;
@@ -473,7 +473,7 @@ namespace Pluma
             if (card.ExpMonth >= 1 && card.ExpMonth <= 12) _month.SelectedIndex = card.ExpMonth - 1;
             if (card.ExpYear > 0) _year.SelectedItem = card.ExpYear.ToString();
 
-            Row("Apelido (opcional):", _nick, 180);
+            Row(L.T("Apelido (opcional):"), _nick, 180);
             _nick.MaxLength = 30;
             _nick.Text = card.Nickname;
 

@@ -27,8 +27,12 @@ Além das páginas que você abre, o Akauan só fala com terceiros nestes casos:
 - Tradução (quando você pede): a página é aberta pelo serviço de tradução do Google.
 - Aviso de loja recém-criada (se ligado): o nome do site da loja é consultado no registro
   público de domínios (RDAP, como o Registro.br) para saber a data de criação.
-- Extensões: ao instalar ou atualizar extensões, o Akauan as baixa da loja de origem
-  (Chrome Web Store ou Microsoft Edge Add-ons).
+- Aviso de endereço que imita marca conhecida (se ligado): quando um site usa o nome de um
+  banco, órgão público ou loja sem ser o oficial, o nome desse site é consultado no mesmo
+  registro público (RDAP) para saber a data de criação. Só nesses casos, não a cada página.
+- Extensões: ao instalar extensões, e periodicamente para saber se há versão nova, o Akauan
+  consulta a loja de origem (Chrome Web Store ou Microsoft Edge Add-ons). Vão o identificador
+  e a versão de cada extensão instalada.
 - Teste de DNS (quando você o roda): consultas de teste aos servidores de DNS comparados.
 - Motor do navegador: o Akauan usa o Microsoft Edge WebView2. O motor pode consultar a
   Microsoft para proteger contra sites e downloads perigosos (Microsoft Defender
@@ -37,7 +41,8 @@ Cada serviço acima trata os dados conforme a política dele.
 
 Seus controles
 Você pode apagar o histórico, as senhas e os cartões salvos pelo próprio
-Akauan, e desligar as sugestões de pesquisa, a tradução e o aviso de loja nas Configurações.
+Akauan, e desligar nas Configurações as sugestões de pesquisa, a tradução, o aviso de loja
+recém-criada e o aviso de endereço que imita marca.
 Ao desinstalar o Akauan instalado pela Microsoft Store, a pasta de dados é apagada junto.
 
 Este site
@@ -60,4 +65,4 @@ antes, com a nova data.
 Contato
 support@akauan.app
 
-Última atualização: 7 de dezembro de 2026
+Última atualização: 10 de dezembro de 2026

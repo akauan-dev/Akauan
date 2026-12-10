@@ -77,10 +77,7 @@ namespace Pluma
             try
             {
                 Directory.CreateDirectory(Paths.Root);
-                var tmp = File_ + ".tmp";
-                File.WriteAllText(tmp, Json.Of(Data), Encoding.UTF8);
-                if (File.Exists(File_)) File.Delete(File_);
-                File.Move(tmp, File_);
+                AtomicFile.Write(File_, Json.Of(Data), Encoding.UTF8);
             }
             catch (Exception ex) { Log.Write("Salvar favoritos: " + ex.Message); }
         }

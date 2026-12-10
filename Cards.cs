@@ -70,10 +70,7 @@ namespace Pluma
                     var plain = Encoding.UTF8.GetBytes(Json.S.Serialize(list));
                     var bytes = ProtectedData.Protect(plain, Entropy, DataProtectionScope.CurrentUser);
                     Array.Clear(plain, 0, plain.Length);
-                    var tmp = FilePath + ".tmp";
-                    File.WriteAllBytes(tmp, bytes);
-                    if (File.Exists(FilePath)) File.Delete(FilePath);
-                    File.Move(tmp, FilePath);
+                    AtomicFile.Write(FilePath, bytes);
                 }
                 catch (Exception ex) { Log.Write("Salvar cartões: " + ex.Message); throw; }
             }

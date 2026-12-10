@@ -200,7 +200,7 @@ namespace Pluma
 
         /// <summary>Linha do diagnóstico: quantos avisos de som chegaram e quantas vezes a barra foi mexida.</summary>
         string MediaDiag() =>
-            "Mini player: " + (_cfg.MediaBar ? L.T("ligado") : L.T("desligado")) + (_thumbAdded ? "" : (_thumbFailed ? " (o Windows recusou)" : L.T(" (botões ainda não criados)"))) +
+            "Mini player: " + (_cfg.MediaBar ? L.T("ligado") : L.T("desligado")) + (_thumbAdded ? "" : (_thumbFailed ? L.T(" (o Windows recusou)") : L.T(" (botões ainda não criados)"))) +
             L.T(" · avisos de som: ") + _mediaEvents + L.T(" · atualizações da barra: ") + _mediaApplied + L.T(" · a mais lenta: ") + _mediaSlowest + " ms";
 
         async Task OnThumbButton(int id)

@@ -190,8 +190,7 @@ namespace Pluma
                     fs.Position = offsetAt;
                     w.Write(domainsAt);
                 }
-                if (File.Exists(FilePath)) File.Delete(FilePath);
-                File.Move(tmp, FilePath);
+                AtomicFile.Commit(tmp, FilePath);
             }
             catch (Exception ex)
             {

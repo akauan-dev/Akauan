@@ -173,7 +173,7 @@ namespace Pluma
             _priceMem.Margin = new Padding(S(18), _priceMem.Margin.Top, 0, _priceMem.Margin.Bottom);
             f.Controls.Add(_priceMem);
             int priceCount = PriceBook.Count;
-            var forgetPrices = new Button { Text = L.T("Apagar os preços anotados") + (priceCount > 0 ? " (" + priceCount + " produtos)" : ""), AutoSize = true };
+            var forgetPrices = new Button { Text = L.T("Apagar os preços anotados") + (priceCount > 0 ? " (" + priceCount + L.T(" produtos)") : ""), AutoSize = true };
             forgetPrices.Margin = new Padding(S(18), 0, 0, S(6));
             forgetPrices.Click += (s, e) =>
             {
@@ -322,7 +322,7 @@ namespace Pluma
             var f = Flow(p);
             f.Controls.Add(Note(L.T("Listas de bloqueio"), true));
             _ads = Check(L.T("Anúncios (EasyList e AdGuard DNS)"), _cfg.ListAds);
-            _trackers = Check("Rastreadores (EasyPrivacy)", _cfg.ListTrackers);
+            _trackers = Check(L.T("Rastreadores (EasyPrivacy)"), _cfg.ListTrackers);
             _annoy = Check(L.T("Incômodos: avisos de cookies, pop-ups e chats de atendimento"), _cfg.ListAnnoyances);
             _regional = Check(L.T("Lista regional (português e espanhol)"), _cfg.ListRegional);
             _malware = Check(L.T("Sites maliciosos e mineradores de criptomoeda (URLhaus, NoCoin)"), _cfg.ListMalware);
@@ -479,7 +479,7 @@ namespace Pluma
                 {
                     s = s.ToLowerInvariant();
                     var h = Url.Host(s.Contains("://") ? s : "https://" + s);
-                    s = Url.SiteKey(h);
+                    s = Url.SiteKey(Url.AsciiHost(h)); // "café.com.br" vira punycode, como o motor entrega os endereços
                 }
                 if (s.Length > 0 && !result.Contains(s)) result.Add(s);
             }

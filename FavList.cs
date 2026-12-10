@@ -260,7 +260,7 @@ namespace Pluma
             var ir = new Rectangle(r.X + Dpi.S(this, 10), r.Y + (r.Height - icon) / 2, icon, icon);
             string text;
             var color = _theme.Text;
-            if (row.Empty) { text = "(vazia)"; color = _theme.SubText; }
+            if (row.Empty) { text = L.T("(vazia)"); color = _theme.SubText; }
             else if (row.Node.IsFolder)
             {
                 text = string.IsNullOrWhiteSpace(row.Node.Title) ? L.T("(pasta)") : row.Node.Title;

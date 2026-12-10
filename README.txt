@@ -1,7 +1,46 @@
-AKAUAN 1.5.66 · lightweight browser
+AKAUAN 1.5.67 · lightweight browser
 ===================================
 
 (Em português: LEIA-ME.txt)
+
+INSTALLED FROM THE MICROSOFT STORE?
+Some parts of this manual are for the version you extract (zip). In the Store
+version:
+- Installing and updating: the Store does both. Ignore "INSTALL" and replacing
+  the files in the folder.
+- Your data is in the package folder, under %LOCALAPPDATA%\Packages (the full
+  path is in menu (⋯) > About Akauan), not in %LOCALAPPDATA%\Pluma. The
+  erros.log file is there too. Data from the zip version does not move to the
+  Store version by itself.
+- Quick start: turn it on in Windows Settings > Apps > Startup (Akauan's
+  Settings have a link there).
+- Default browser: Settings > General > "Make Akauan the default browser" opens
+  the right Windows page.
+- Uninstall: Windows Settings > Apps > Installed apps > Akauan > Uninstall. The
+  data folder is removed with it.
+- The test version ("canal-teste") does not exist in the Store.
+
+NEW IN 1.5.67
+- Malicious sites (URLhaus and NoCoin lists) are now blocked when you open them
+  too: a clicked link, a typed address or a redirect. A notice appears with
+  "Open anyway". Before, the list only applied when the address was embedded in
+  another page.
+- Address bar: "report.pdf", "node.js" and other names whose ending is not a
+  real domain become a search, instead of an error page.
+- "Suspicious address" no longer flags legitimate sites in other alphabets
+  (Russian, Greek, Chinese, Arabic...) or with Polish, Czech or Turkish letters.
+  It flags mixed alphabets and letters that imitate ours.
+- Sites with accents typed in Settings (protected, no blocking...) now work.
+- Security: pages can no longer reach Akauan's script (before, a site could
+  turn off the word filter and hidden elements, or send a made-up Pix code to
+  the payment check). The PDF editor only answers the editor tab.
+- Pix check: reads the right code even when a number with "000201" appears
+  before it, and ignores hidden fields.
+- Cards, passwords, bookmarks and settings are saved in a way that never leaves
+  a file half-written or missing.
+- Extensions: only the current package format (CRX3).
+- PDF editor: a PDF taken from a site can be up to 50 MB (larger: save it and
+  use "Edit a PDF from the computer…").
 
 NEW IN 1.5.66: AKAUAN IS NOW ALSO IN ENGLISH
 - Akauan opens in the Windows language: Portuguese on Windows in Portuguese;
@@ -28,7 +67,7 @@ update.
 - If Pluma was the default browser, it still is: the Windows registration is
   updated by itself and shows up as "Akauan".
 
-INSTALL
+INSTALL (zip version)
 1. Before extracting: right-click Akauan.zip > Properties > check "Unblock" >
    OK. (This avoids Windows warnings about files from the internet.)
 2. Extract the Akauan folder to a permanent place, for example
@@ -63,8 +102,8 @@ English. Vale ao reabrir o Akauan.
 SECURITY
 - The padlock to the left of the address means a secure connection.
   "Not secure" (red) = a connection without encryption: don't type passwords.
-  "Suspicious address" = the domain uses letters from another alphabet that
-  imitate ours (a common trick on fake bank sites).
+  "Suspicious address" = the domain mixes alphabets or uses letters from another
+  alphabet that imitate ours (a common trick on fake bank sites).
 - Click the padlock to see the site's status and turn things on or off:
   protected site, ad blocking and pop-ups.
 - Protected sites (banks, government and other sensitive systems, editable in
@@ -76,7 +115,8 @@ SECURITY
   screen shows an address bar without that notice, be suspicious: it is drawn
   by the site. Esc exits full screen.
 - Cryptocurrency miners (scripts that push the CPU to 100% to mine coins for the
-  site owner) are blocked, along with the malicious sites list.
+  site owner) are blocked, along with the malicious sites list: inside pages
+  and also when you open the address (a notice appears, with "Open anyway").
 - Text starting with "javascript:" or "data:" pasted into the address bar is
   not opened (a common scam: "paste this into the bar"). It becomes a search.
 - Fake "captcha" that tells you to press Win+R and paste (a scam that installs
@@ -119,6 +159,8 @@ half a second over it: the tab opens. Drop it in the chat, and the image is read
 to send, as in Edge.
 
 QUICK START (optional)
+(In the Store version, opening with Windows is turned on in Windows Settings >
+Apps > Startup.)
 Settings > Performance > "Quick start": Akauan opens hidden when Windows starts
 and keeps the engine ready. Clicking the icon shows the window almost instantly
 (about 0.3 s, against 0.8 to 1 s without it), even right after turning on the
@@ -632,6 +674,7 @@ WHERE THINGS ARE
   page".
 
 YOUR DATA
+(Store version: in the package folder, see "INSTALLED FROM THE MICROSOFT STORE?".)
 Everything is in %LOCALAPPDATA%\Pluma (the browser's old name stayed on the
 folder, so nobody lost anything in the name change): settings, session,
 favoritos.json, historico.db, icons, lists, and passwords and cookies in the
@@ -639,12 +682,15 @@ Perfil subfolder).
 History can be cleared in menu (⋯) > History > "Clear all history".
 
 UNINSTALL
+Store version: Windows Settings > Apps > Installed apps > Akauan > Uninstall (the
+data goes with it). Zip version:
 If Akauan is in the Windows list of browsers, first switch the default browser to
 another one and use Settings > General > "Remove Akauan from the Windows list of
 browsers". Then delete the Akauan folder and the %LOCALAPPDATA%\Pluma folder.
 
 TROUBLESHOOTING
-Errors are logged in %LOCALAPPDATA%\Pluma\erros.log.
+Errors are logged in %LOCALAPPDATA%\Pluma\erros.log (in the Store version, in the
+erros.log of the data folder shown in About Akauan).
 A site with an ad or notice that won't go away: menu (⋯) > More tools >
 "Diagnostics for this page". The report opens in a window, with buttons to copy
 or save it to a file, to send along with your request for help.

@@ -61,3 +61,4 @@ golpes: comandos barrados na área de transferência 	scams: commands blocked on
  · alertas em série barrados 	 · repeated alerts blocked 
 erros: 	errors: 
 nenhum	none
+erro: 	error: 

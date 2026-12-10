@@ -1,7 +1,46 @@
-AKAUAN 1.5.66 · navegador leve
+AKAUAN 1.5.67 · navegador leve
 ==============================
 
 (In English: README.txt)
+
+INSTALADO PELA MICROSOFT STORE?
+Algumas partes deste manual são da versão para extrair (zip). Na versão da Loja:
+- Instalar e atualizar: a Loja faz as duas coisas. Ignore "INSTALAR" e a troca
+  de arquivos da pasta.
+- Seus dados ficam na pasta do pacote, dentro de
+  %LOCALAPPDATA%\Packages (o caminho completo aparece em menu (⋯) > Sobre o
+  Akauan), e não em %LOCALAPPDATA%\Pluma. O erros.log fica lá também. Os dados
+  da versão zip não passam sozinhos para a da Loja.
+- Inicialização rápida: ligue em Configurações do Windows > Aplicativos >
+  Inicialização (as Configurações do Akauan têm um link para lá).
+- Navegador padrão: Configurações > Geral > "Tornar o Akauan o navegador padrão"
+  abre a página certa do Windows.
+- Desinstalar: Configurações do Windows > Aplicativos > Aplicativos instalados >
+  Akauan > Desinstalar. A pasta de dados sai junto.
+- A versão de testes ("canal-teste") não existe na Loja.
+
+NOVO NA 1.5.67
+- Sites maliciosos (listas URLhaus e NoCoin) agora são barrados também quando
+  você os abre: link clicado, endereço digitado ou redirecionamento. Aparece um
+  aviso com "Abrir mesmo assim". Antes, a lista só valia quando o endereço vinha
+  embutido em outra página.
+- Barra de endereço: "relatorio.pdf", "node.js" e outros nomes cuja terminação
+  não é de site viram pesquisa, em vez de página de erro.
+- "Endereço suspeito" deixou de marcar sites legítimos em outros alfabetos
+  (russo, grego, chinês, árabe...) ou com letras do polonês, tcheco e turco. Ele
+  marca a mistura de alfabetos e as letras que imitam as nossas.
+- Sites com acento digitados nas Configurações (protegidos, sem bloqueio...)
+  passam a valer.
+- Segurança: as páginas não alcançam mais o script do Akauan (antes um site podia
+  desligar o filtro de palavras e os elementos escondidos, ou mandar um Pix
+  inventado para a conferência). O editor de PDF só atende a aba do editor.
+- Conferência de Pix: lê o código certo mesmo quando um número com "000201"
+  aparece antes dele, e ignora campos escondidos.
+- Cartões, senhas, favoritos e configurações são gravados de um jeito que nunca
+  deixa o arquivo pela metade nem some com ele.
+- Extensões: só o formato atual de pacote (CRX3).
+- Editor de PDF: o PDF pego do site vai até 50 MB (maior: salve e abra pelo
+  "Editar um PDF do computador…").
 
 NOVO NA 1.5.66: O AKAUAN AGORA TAMBÉM ESTÁ EM INGLÊS
 - O Akauan abre no idioma do Windows: em português no Windows em português; em
@@ -28,7 +67,7 @@ Vindo do Pluma: substitua os arquivos da pasta pelos novos, como numa atualizaç
 - Se o Pluma era o navegador padrão, continua sendo: o registro no Windows é
   atualizado sozinho e passa a aparecer como "Akauan".
 
-INSTALAR
+INSTALAR (versão zip)
 1. Antes de extrair: clique com o botão direito no Akauan.zip > Propriedades >
    marque "Desbloquear" > OK. (Evita avisos do Windows sobre arquivos da internet.)
 2. Extraia a pasta Akauan para um lugar fixo, por exemplo C:\Users\<você>\Akauan.
@@ -62,7 +101,8 @@ English. It takes effect when Akauan reopens.
 SEGURANÇA
 - O cadeado à esquerda do endereço indica conexão segura. "Não seguro" (vermelho)
   = conexão sem criptografia: não digite senhas. "Endereço suspeito" = o domínio
-  usa letras de outro alfabeto que imitam as nossas (golpe comum em sites de banco).
+  mistura alfabetos ou usa letras de outro alfabeto que imitam as nossas (golpe
+  comum em sites de banco).
 - Clique no cadeado para ver o status do site e ligar ou desligar: site protegido,
   bloqueio de anúncios e pop-ups.
 - Sites protegidos (bancos, gov.br, jus.br, mp.br e outros, editáveis em
@@ -73,7 +113,9 @@ SEGURANÇA
   Se a tela cheia mostrar uma barra de endereço sem esse aviso, desconfie: é
   desenho do site. Esc sai da tela cheia.
 - Mineradores de criptomoeda (scripts que deixam a CPU em 100% para minerar moedas
-  para o dono do site) são bloqueados, junto com a lista de sites maliciosos.
+  para o dono do site) são bloqueados, junto com a lista de sites maliciosos:
+  dentro das páginas e também quando você abre o endereço (aparece um aviso, com
+  "Abrir mesmo assim").
 - Textos que começam com "javascript:" ou "data:" colados na barra de endereço
   não são abertos (golpe comum: "cole isto na barra"). Viram pesquisa.
 - "Captcha" falso que manda apertar Win+R e colar (golpe que instala vírus pelo
@@ -116,6 +158,8 @@ meio segundo em cima dela: a aba abre. Solte na conversa, e a imagem fica pronta
 para envio, como no Edge.
 
 INICIALIZAÇÃO RÁPIDA (opcional)
+(Na versão da Loja, a abertura com o Windows se liga em Configurações do Windows >
+Aplicativos > Inicialização.)
 Configurações > Desempenho > "Inicialização rápida": o Akauan abre escondido quando o
 Windows liga e deixa o motor pronto. Clicar no ícone mostra a janela quase na hora
 (uns 0,3 s, contra 0,8 a 1 s sem ela), mesmo logo depois de ligar o computador.
@@ -609,19 +653,23 @@ ONDE FICA CADA COISA
 - Ver o que foi escondido na página atual: menu > "Mostrar conteúdo oculto nesta página".
 
 SEUS DADOS
+(Versão da Loja: na pasta do pacote, veja "INSTALADO PELA MICROSOFT STORE?".)
 Tudo fica em %LOCALAPPDATA%\Pluma (o nome antigo do navegador ficou na pasta, para
 ninguém perder nada na troca de nome): configurações, sessão, favoritos.json,
 historico.db, ícones, listas, e senhas e cookies na subpasta Perfil).
 O histórico pode ser apagado em menu (⋯) > Histórico > "Limpar todo o histórico".
 
 DESINSTALAR
+Versão da Loja: Configurações do Windows > Aplicativos > Aplicativos instalados >
+Akauan > Desinstalar (os dados saem junto). Versão zip:
 Se o Akauan estiver na lista de navegadores do Windows, antes troque o navegador
 padrão para outro e use Configurações > Geral > "Tirar o Akauan da lista de
 navegadores do Windows". Depois apague a pasta do Akauan e a pasta
 %LOCALAPPDATA%\Pluma.
 
 PROBLEMAS
-Erros ficam registrados em %LOCALAPPDATA%\Pluma\erros.log.
+Erros ficam registrados em %LOCALAPPDATA%\Pluma\erros.log (na versão da Loja, no
+erros.log da pasta de dados mostrada em Sobre o Akauan).
 Site com anúncio ou aviso que não some: menu (⋯) > Mais ferramentas >
 "Diagnóstico desta página". O relatório abre numa janela, com botões para
 copiar ou salvar em arquivo, para mandar junto com o seu pedido de ajuda.

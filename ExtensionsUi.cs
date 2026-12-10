@@ -227,8 +227,10 @@ namespace Pluma
             if (string.IsNullOrEmpty(r.Icon)) return null;
             try
             {
-                var path = Path.Combine(Extensions.Folder(r.Id), r.Icon.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
-                if (!File.Exists(path)) return null;
+                // Só de dentro da pasta da extensão: um "../" no manifest não leva a outro arquivo do computador.
+                var root = Path.GetFullPath(Extensions.Folder(r.Id)).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                var path = Path.GetFullPath(Path.Combine(root, r.Icon.TrimStart('/').Replace('/', Path.DirectorySeparatorChar)));
+                if (!path.StartsWith(root, StringComparison.OrdinalIgnoreCase) || !File.Exists(path)) return null;
                 using (var ms = new MemoryStream(File.ReadAllBytes(path)))
                 using (var src = Image.FromStream(ms))
                 {

@@ -1,6 +1,6 @@
 AKAUAN NA MICROSOFT STORE · PASSO A PASSO
 
-O que já está pronto no código (versão 1.5.66)
+O que já está pronto no código (versão 1.5.67)
 - Pasta Loja: o projeto do pacote MSIX (Akauan.Loja.wapproj), o manifesto
   (Package.appxmanifest) e as imagens. Akauan.sln, na pasta de cima, junta o Akauan e o pacote.
   O ícone em alta está em akauan-icone.png (1024 x 1024); as imagens PNG da pasta Images e o

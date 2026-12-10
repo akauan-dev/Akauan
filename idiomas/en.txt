@@ -632,7 +632,7 @@ Não mostrar mais	Don't show again
 O editor de PDF não está na pasta do Akauan (falta a pasta "pdfjs"). Baixe o Akauan de novo.	The PDF editor is not in Akauan's folder (the "pdfjs" folder is missing). Download Akauan again.
 documento	document
 a página não respondeu	the page didn't respond
-o PDF tem mais de 200 MB	the PDF is larger than 200 MB
+o PDF tem mais de 50 MB	the PDF is larger than 50 MB
 o site recusou (	the site refused (
 o site não devolveu o PDF de novo (alguns sistemas geram o arquivo uma vez só)	the site didn't return the PDF again (some systems generate the file only once)
 Não consegui pegar este PDF para editar: 	I couldn't get this PDF to edit: 
@@ -876,3 +876,26 @@ Navegador leve para Windows	Lightweight browser for Windows
 Página da web do 	Web page from 
 Leia-me	Read me
 os autores do Akauan	the Akauan authors
+# 1.5.67
+Akauan	Akauan
+ (vencido)	 (expired)
+Apelido (opcional):	Nickname (optional):
+pacote no formato antigo (CRX2), que não é mais aceito	the package uses the old format (CRX2), which is no longer accepted
+(vazia)	(empty)
+  (o menor)	  (the lowest)
+Sites maliciosos barrados também ao abrir: 	Malicious sites also blocked when opened: 
+lista desligada nas Configurações	list turned off in Settings
+site protegido: o script do Akauan não age nesta página	protected site: Akauan's script does not run on this page
+o script do Akauan não recebeu resposta a tempo e devolveu o acesso à página; os avisos desta página estão sendo ignorados	Akauan's script got no answer in time and handed access back to the page; this page's notices are being ignored
+o script do Akauan não se apresentou nesta página (ou não respondeu)	Akauan's script did not introduce itself on this page (or did not answer)
+ainda não carregada	not loaded yet
+ domínios e 	 domains and 
+ endereços	 addresses
+página aberta barrada (lista 	opened page blocked (list 
+O Akauan barrou 	Akauan blocked 
+: o endereço está na lista de sites maliciosos (	: the address is on the malicious sites list (
+). Costuma ser golpe ou vírus.	). It is usually a scam or malware.
+Abrir mesmo assim	Open anyway
+ (o Windows recusou)	 (Windows refused)
+ produtos)	 products)
+Rastreadores (EasyPrivacy)	Trackers (EasyPrivacy)

@@ -16,8 +16,17 @@
   const CFG = /*PLUMA_CONFIG*/{};
 
   const isTop = window.top === window;
+  // Estado interno do script. Fica só aqui dentro: a página não alcança nada dele. (Até a 1.5.66 ele ficava em
+  // window.__pluma, e qualquer site podia chamar as funções: desligar o filtro de palavras e os ocultamentos, ou
+  // mandar um Pix inventado para a barra de conferência.) Em window fica só a marca "já rodou", sem nada dentro.
   const P = {};
-  try { Object.defineProperty(window, '__pluma', { value: P, configurable: false }); } catch (e) { return; }
+  try { Object.defineProperty(window, '__pluma', { value: true, configurable: false }); } catch (e) { return; }
+  // Código desta cópia do script: vai em toda mensagem ao Akauan, e o Akauan só aceita as que o trazem. A página
+  // não o vê (o "chrome.webview" fica escondido dela logo abaixo).
+  const nonce = (() => {
+    try { const a = new Uint32Array(4); crypto.getRandomValues(a); return Array.from(a, (x) => x.toString(36)).join(''); }
+    catch (e) { return Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2); }
+  })();
 
   // O Prime Video (e outros sites com aplicativo próprio para Windows) acham que estão dentro do
   // aplicativo deles quando enxergam o "chrome.webview" do motor, tentam conversar com ele e travam
@@ -56,10 +65,19 @@
     else fn();
   };
   let held = null;
+  // A página recebeu o "chrome.webview" de volta (seção final): o Akauan passa a ignorar os avisos desta página.
+  let exposed = false;
+  // Guardados antes de qualquer script do site: ele não consegue trocar o código das mensagens nem a fila (um
+  // "Object.prototype.nonce" ou um "Array.prototype.push" trocado pela página fariam as mensagens sumirem).
+  const defProp = Object.defineProperty;
   const post = (m) => {
+    if (m && typeof m === 'object') defProp(m, 'nonce', { value: nonce, enumerable: true, writable: true, configurable: true });
     if (prerendering()) {
-      if (!held) { held = []; whenShown(() => { const q = held; held = null; for (const x of q) post(x); }); }
-      if (held.length < 500) held.push(m);
+      if (!held) {
+        held = { n: 0, q: Object.create(null) };
+        whenShown(() => { const h = held; held = null; for (let i = 0; i < h.n; i++) post(h.q[i]); });
+      }
+      if (held.n < 500) held.q[held.n++] = m;
       return;
     }
     try { if (WV) WV.post(m); } catch (e) {}
@@ -91,7 +109,35 @@
   //     parada; uma olhada nos campos da página ao carregar e depois de cliques seus (no máximo 12 por página).
   let payLook = null;
   if (CFG.payCheck) (() => {
-    const PIX = /000201[^\n\r]{20,900}?6304[0-9A-Fa-f]{4}/;
+    const PIX = /000201[^\n\r]{20,900}?6304[0-9A-Fa-f]{4}/y;
+    const GUI = /br\.gov\.bcb\.pix/i;
+    // O código Pix lido campo a campo (2 dígitos de tipo, 2 de tamanho, o valor) a partir de "at", até o campo 63
+    // (o CRC). Null se a estrutura não fecha.
+    const TWO = /^\d\d$/;
+    const pixAt = (t, at) => {
+      const end = Math.min(t.length, at + 1000);
+      let i = at;
+      while (i + 4 <= end) {
+        const id = t.substr(i, 2), ls = t.substr(i + 2, 2);
+        if (!TWO.test(id) || !TWO.test(ls)) return null;
+        const len = +ls;
+        if (id === '63') return len === 4 && /^[0-9A-Fa-f]{4}$/.test(t.substr(i + 4, 4)) ? t.slice(at, i + 8) : null;
+        i += 4 + len;
+      }
+      return null;
+    };
+    // "000201" pode aparecer antes do código (número de pedido, CEP, código de produto). Antes, a leitura começava
+    // no primeiro, pegava lixo junto e o Pix de verdade passava sem aviso. Agora tenta cada ocorrência: vale a primeira
+    // cuja estrutura fecha; se nenhuma fechar (código adulterado), a primeira que parece um Pix, como antes.
+    const pixIn = (t) => {
+      let loose = null;
+      for (let at = t.indexOf('000201'), n = 0; at >= 0 && n < 40; at = t.indexOf('000201', at + 1), n++) {
+        const c = pixAt(t, at);
+        if (c && GUI.test(c)) return c;
+        if (!loose) { PIX.lastIndex = at; const m = PIX.exec(t); if (m && GUI.test(m[0])) loose = m[0]; }
+      }
+      return loose;
+    };
     const BOL = /(?:^|[^\d.])(\d{5}[.\s]?\d{5}\s+\d{5}[.\s]?\d{6}\s+\d{5}[.\s]?\d{6}\s+\d\s+\d{14})(?!\d)/;
     const ARR = /(?:^|[^\d])((?:\d{11}[-\s]?\d\s+){3}\d{11}[-\s]?\d)(?!\d)/;
     const RAW = /(?:^|[^\d])(\d{47,48})(?!\d)/;
@@ -100,7 +146,7 @@
       if (typeof t !== 'string' || t.length < 44) return false;
       if (t.length > 300000) t = t.slice(0, 300000);
       let m, kind = '', code = '';
-      if (t.indexOf('000201') >= 0 && /br\.gov\.bcb\.pix/i.test(t) && (m = PIX.exec(t))) { kind = 'pix'; code = m[0]; }
+      if (t.indexOf('000201') >= 0 && GUI.test(t) && (code = pixIn(t))) kind = 'pix';
       else if ((m = BOL.exec(t)) || (m = ARR.exec(t))) { kind = 'boleto'; code = m[1]; }
       else if ((m = RAW.exec(t))) { kind = 'numero'; code = m[1]; }
       else return false;
@@ -111,7 +157,6 @@
       return true;
     };
     payLook = look;
-    P.payLook = look; // para os testes
     // Você copiou (Ctrl+C ou o botão "copiar código" da página).
     document.addEventListener('copy', () => {
       let t = '';
@@ -147,8 +192,12 @@
       try {
         const els = document.querySelectorAll('input,textarea');
         for (let i = 0; i < els.length && i < 300; i++) {
-          const v = els[i].value;
-          if (v && v.length >= 44 && look(v, 'page')) return;
+          const el = els[i];
+          if (el.type === 'hidden') continue; // campo que você não vê não conta (um site poderia pôr ali um código de fachada)
+          const v = el.value;
+          if (!v || v.length < 44) continue;
+          if (!el.getClientRects().length) continue; // escondido (display: none)
+          if (look(v, 'page')) return;
         }
         if (paying() && document.body) {
           // Clique que não mudou o texto da página (o mais comum): os códigos dela já foram procurados.
@@ -191,7 +240,6 @@
       QUOTES.lastIndex = 0; SPACES.lastIndex = 0;
       return rApply(rxTest, RX, [n]);
     };
-    P.risky = risky; // para os testes
     let warned = 0;
     const warn = (t) => { P.clipBlocked = (P.clipBlocked || 0) + 1; if (++warned <= 5) post({ type: 'clip', text: rApply(sSlice, Str(t), [0, 8000]) }); };
     // Vale para esta página e para quadros em branco que ela crie (about:blank), onde o motor não põe o agente:
@@ -1150,7 +1198,6 @@
   const userStyle = makeStyle('pluma-escondidos');
   const genericStyle = makeStyle('pluma-generico');
   const allStyles = [wordStyle, cosmeticStyle, userStyle, genericStyle];
-  const nonce = Math.random().toString(36).slice(2);
 
   P.toggleShow = () => {
     const on = !wordStyle.disabled;
@@ -2055,6 +2102,18 @@
         if (typeof d === 'string') { if (d.startsWith(gHead) && d.length > gHead.length) addGenericCss(d.slice(gHead.length)); return; }
         if (!d || d.nonce !== nonce) return;
         if (d.type === 'generic') { if (d.css) addGenericCss(d.css); return; }
+        // Pedidos do Akauan (menu e diagnóstico). Antes chegavam chamando window.__pluma, que a página também alcançava.
+        if (d.type === 'cmd') {
+          if (d.cmd === 'toggleShow') P.toggleShow();
+          else if (d.cmd === 'hideLastContext') P.hideLastContext();
+          else if (d.cmd === 'startPicker') P.startPicker();
+          else if (d.cmd === 'diag') {
+            let text;
+            try { text = String(P.diag()); } catch (e) { text = 'erro: ' + (e && e.message); }
+            post({ type: 'diag', id: d.id, text: text.slice(0, 50000) });
+          }
+          return;
+        }
         if (d.type !== 'site') return;
         siteGot = true;
         if (d.blocking === false) { stopTokens(); antiOn = false; }
@@ -2158,7 +2217,14 @@
     queueRoot(document.documentElement || document);
     // Garantia: se o Akauan não respondeu (motor que só conversa pelo endereço público), devolve o
     // "chrome.webview" à página e se apresenta de novo. Os quadros internos nunca recebem resposta.
-    if (isTop && WV) whenShown(() => setTimeout(() => { if (!siteGot) { WV.restore(); post({ type: 'hello', nonce }); } }, 8000));
+    // Daí em diante a página também consegue mandar mensagens (e ler o código das respostas): a apresentação avisa
+    // ("exposed"), e o Akauan passa a ignorar os avisos desta página (Pix, área de transferência, compras...).
+    if (isTop && WV) whenShown(() => setTimeout(() => {
+      if (siteGot) return;
+      exposed = true;
+      WV.restore();
+      post({ type: 'hello', nonce, exposed });
+    }, 8000));
   }
 
   // Voltar instantâneo: a página voltou inteira da memória (sem recarregar). O Akauan pode ter aberto outra
@@ -2166,6 +2232,6 @@
   addEventListener('pageshow', (e) => {
     if (!e.persisted) return;
     P.bfRestores = (P.bfRestores || 0) + 1;
-    post({ type: 'hello', nonce });
+    post({ type: 'hello', nonce, exposed });
   });
 })();
