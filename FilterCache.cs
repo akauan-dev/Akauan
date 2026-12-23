@@ -25,10 +25,10 @@ namespace Pluma
         /// (regra nova aceita, limpeza diferente). Antes o cache dependia da versão do Akauan inteiro e era
         /// refeito a cada atualização: a primeira abertura depois de atualizar levava cerca de 1,5 s a mais.
         /// </summary>
-        public const int ParserVersion = 6; // 2: regras de endereço (caminho, curingas, opções) e de pop-up · 3: $badfilter em qualquer posição · 4: regras próprias (Netflix) · 5: listas do uBlock (!#if, !#include) e assinatura da rede · 6: sites das regras +js em ordem (busca binária)
+        public const int ParserVersion = 8; // 8: regras +js encolhidas (Scriptlets.Pack) · 7: "site.com,~sub.site.com" · 2: regras de endereço (caminho, curingas, opções) e de pop-up · 3: $badfilter em qualquer posição · 4: regras próprias (Netflix) · 5: listas do uBlock (!#if, !#include) e assinatura da rede · 6: sites das regras +js em ordem (busca binária)
         // 2: regras repetidas removidas · 3: regras +js e domínios redundantes enxugados · 4: dados +js prontos
         // 5: domínios no fim do arquivo, lidos à parte só quando necessários · 6: regras de endereço e de pop-up
-        const int Format = 8; // 7: assinatura só da parte de rede · 8: sem as regras +js cruas (só os dados prontos)
+        const int Format = 9; // 7: assinatura só da parte de rede · 8: sem as regras +js cruas (só os dados prontos) · 9: seletores num texto por chave
         const int MaxCount = 5000000; // arquivo corrompido não pode pedir memória sem fim
 
         public static string FilePath => Path.Combine(Paths.Lists, "compilado.bin");
@@ -72,8 +72,8 @@ namespace Pluma
                     // Cada conjunto já nasce do tamanho certo: sem refazer a tabela várias vezes durante a leitura.
                     set.Allowed = ReadNewSet(r);
                     set.PageAllowed = ReadNewSet(r);
-                    set.Cosmetic = ReadLists(r);
-                    set.Generic = ReadLists(r);
+                    set.Cosmetic = ReadTexts(r);
+                    set.Generic = ReadTexts(r);
                     set.GenericExceptions = ReadNewSet(r);
                     int n = Count(r);
                     var siteExceptions = new Dictionary<string, HashSet<string>>(n, StringComparer.Ordinal);
@@ -85,7 +85,6 @@ namespace Pluma
                     set.SiteExceptions = siteExceptions;
                     set.GenericHideSites = ReadNewSet(r);
                     set.ElemHideSites = ReadNewSet(r);
-                    ReadLists(r); // (vazio desde o formato 8: as regras +js vão prontas em ScriptletData)
                     set.ScriptletData = r.ReadString();
                     set.ScriptletRuleCount = r.ReadInt32();
                     set.PopupRules = ReadList(r);
@@ -168,14 +167,13 @@ namespace Pluma
                     w.Write(set.Blocked.Count);
                     WriteSet(w, set.Allowed);
                     WriteSet(w, set.PageAllowed);
-                    WriteLists(w, set.Cosmetic);
-                    WriteLists(w, set.Generic);
+                    WriteTexts(w, set.Cosmetic);
+                    WriteTexts(w, set.Generic);
                     WriteSet(w, set.GenericExceptions);
                     w.Write(set.SiteExceptions.Count);
                     foreach (var kv in set.SiteExceptions) { w.Write(kv.Key); WriteSet(w, kv.Value); }
                     WriteSet(w, set.GenericHideSites);
                     WriteSet(w, set.ElemHideSites);
-                    WriteLists(w, new Dictionary<string, List<string>>()); // lugar mantido; o conteúdo está em ScriptletData
                     w.Write(set.ScriptletData ?? "");
                     w.Write(set.ScriptletRuleCount);
                     WriteList(w, set.PopupRules);
@@ -221,17 +219,14 @@ namespace Pluma
             for (int i = 0; i < n; i++) hs.Add(r.ReadString());
         }
 
-        static Dictionary<string, List<string>> ReadLists(BinaryReader r)
+        static Dictionary<string, string> ReadTexts(BinaryReader r)
         {
             int n = Count(r);
-            var d = new Dictionary<string, List<string>>(n, StringComparer.Ordinal);
+            var d = new Dictionary<string, string>(n, StringComparer.Ordinal);
             for (int i = 0; i < n; i++)
             {
                 var key = r.ReadString();
-                int m = Count(r);
-                var list = new List<string>(m);
-                for (int j = 0; j < m; j++) list.Add(r.ReadString());
-                d[key] = list;
+                d[key] = r.ReadBoolean() ? key : r.ReadString();
             }
             return d;
         }
@@ -242,14 +237,15 @@ namespace Pluma
             foreach (var s in hs) w.Write(s);
         }
 
-        static void WriteLists(BinaryWriter w, Dictionary<string, List<string>> d)
+        static void WriteTexts(BinaryWriter w, Dictionary<string, string> d)
         {
             w.Write(d.Count);
             foreach (var kv in d)
             {
                 w.Write(kv.Key);
-                w.Write(kv.Value.Count);
-                foreach (var s in kv.Value) w.Write(s);
+                bool same = kv.Value == kv.Key;
+                w.Write(same);
+                if (!same) w.Write(kv.Value);
             }
         }
     }

@@ -127,7 +127,7 @@ namespace Pluma
                 _history.ScheduleLoad(); // na fila de folga (ou já, se você for digitar no endereço)
             }
 
-            Text = _private ? Channel.Name + L.T(" (anônimo)") : Channel.Name;
+            Text = _private ? Channel.Title + L.T(" (anônimo)") : Channel.Title;
             try { Icon = AppIcon(); } catch { }
             AutoScaleMode = AutoScaleMode.Dpi;
             var work = Screen.PrimaryScreen.WorkingArea;
@@ -351,7 +351,7 @@ namespace Pluma
             if (!_private) _miQuit = Item(L.T("Sair do Akauan"), null, QuitForReal);
             _menu.Opening += (s, e) =>
             {
-                bool web = _active?.View?.CoreWebView2 != null && _active.PageHost.Length > 0;
+                bool web = _active?.View?.CoreWebView2 != null && SiteOf(_active).Length > 0;
                 foreach (ToolStripItem it in _menu.Items)
                 {
                     it.ForeColor = _theme.Text;
@@ -365,7 +365,7 @@ namespace Pluma
                     }
                 }
                 _miBlockSite.Enabled = web;
-                _miBlockSite.Checked = web && !_cfg.IsBlockingDisabled(_active.PageHost);
+                _miBlockSite.Checked = web && !_cfg.IsBlockingDisabled(SiteOf(_active));
                 _miFavBar.Checked = _cfg.ShowFavoritesBar;
                 _miSplit.Text = InSplit ? L.T("Desfazer a tela dividida") : L.T("Dividir a tela");
                 _miShowButtons.Visible = _cfg.HiddenToolbarItems.Count > 0;
@@ -385,6 +385,7 @@ namespace Pluma
             foreach (var b in new[] { _back, _forward, _reload, _reader, _pdf, _splitBtn, _downloadsBtn, _shield, _menuButton }.Concat(_extButtons.Values).Concat(_extButton != null ? new[] { _extButton } : new IconButton[0]))
             { b.Theme = _theme; b.BackColor = _theme.Toolbar; b.Invalidate(); }
             _notice?.ApplyTheme(_theme);
+            ThemeSidePanel();
             _address.Theme = _theme;
             _favBar.Theme = _theme;
             _favBar.BackColor = _theme.Toolbar;
@@ -741,6 +742,7 @@ namespace Pluma
             UpdateAway();
             if (min == _minimized) return;
             _minimized = min;
+            SyncSidePanel();
             // O giro das abas carregando: parado fora da vista (antes acordava 10 vezes por segundo para não desenhar
             // nada); de volta à vista, segue de onde estiver.
             if (min) _spinner.Stop();
@@ -961,6 +963,19 @@ namespace Pluma
             }));
         }
 
+        /// <summary>
+        /// Senha que só o script do Akauan conhece (nova a cada abertura). O código por página (AgentNonce) não serve para os
+        /// quadros internos: eles não se apresentam, e o Akauan nunca lhes responde.
+        /// </summary>
+        static readonly string AgentKey = NewKey();
+        static string NewKey()
+        {
+            var b = new byte[16];
+            using (var r = System.Security.Cryptography.RandomNumberGenerator.Create()) r.GetBytes(b);
+            return BitConverter.ToString(b).Replace("-", "");
+        }
+        static bool HasKey(Dictionary<string, object> m) => m.TryGetValue("key", out var k) && k as string == AgentKey;
+
         static string LoadAgentTemplate()
         {
             using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("Pluma.agent.js"))
@@ -972,6 +987,8 @@ namespace Pluma
         {
             var cfg = new Dictionary<string, object>
             {
+                { "key", AgentKey },
+                { "track", _cfg.CleanLinks ? LinkCleaner.ParamNames : null },
                 { "blockAv1", _cfg.BlockAv1 },
                 { "ytLite", _cfg.YouTubeLite },
                 { "blockAutoplay", _cfg.BlockAutoplay },
@@ -1075,9 +1092,10 @@ namespace Pluma
             // Você começou a digitar no endereço enquanto a aba montava: o foco fica lá (antes, ia para a página
             // ou selecionava tudo, e a próxima tecla apagava o que já estava escrito).
             if (_addressKeys != keys0 && _address.Box.Focused) { }
-            else if (Url.Display(tab.Url).Length == 0) { if (!_address.Box.Focused) FocusAddress(); }
+            else if (Url.Display(tab.Url).Length == 0 && !tab.OpenedByPage) { if (!_address.Box.Focused) FocusAddress(); }
             else tab.View.Focus();
             UpdateToolbar();
+            ExtTabActivated(tab);
         }
 
         int _addressKeys; // teclas na barra de endereço (para saber se você digitou enquanto a aba montava)
@@ -1087,6 +1105,10 @@ namespace Pluma
             if (tab.View != null || tab.Creating) return;
             tab.Creating = true;
             WebView2 v = null;
+            // O editor de PDF abre num perfil só dele: extensão que lê "todos os sites" leria também o PDF do computador ou
+            // do banco (o Chrome não deixa sem uma permissão à parte). Outro endereço nessa aba: volta à conta principal.
+            if (!_private && IsPdfEditorUrl(tab.Url)) tab.Account = BrowserTab.PdfAccount;
+            else if (tab.Account == BrowserTab.PdfAccount) tab.Account = null;
             try
             {
                 var env = await _envTask;
@@ -1147,7 +1169,8 @@ namespace Pluma
                 if (tab == _active) v.BringToFront();
                 HookSplit(tab, v);
                 Startup.Mark("aba pronta");
-                if (!_pendingExtensionsDone && !_private && tab.Account == null) _ = AddPendingExtensionsAsync(v.CoreWebView2?.Profile);
+                ExtTabReady(tab);
+                if (!_pendingExtensionsDone && !_private && tab.Account == null) _ = Guarded(StartExtensionsAsync(v.CoreWebView2?.Profile));
                 if (navigate) NavigateCore(tab, tab.Url);
             }
             catch (Exception ex)
@@ -1225,6 +1248,7 @@ namespace Pluma
             core.NavigationCompleted += (s, e) =>
             {
                 if (e.NavigationId == tab.CanceledNavigationId) return; // trocada pelo endereço limpo
+                if (!e.IsSuccess && e.NavigationId == tab.NavigationId) BackToShownSite(tab);
                 OnNavigationCompleted(tab, e.IsSuccess);
             };
             core.SourceChanged += (s, e) => OnSourceChanged(tab);
@@ -1237,9 +1261,11 @@ namespace Pluma
             core.WebMessageReceived += (s, e) => OnMessage(tab, e);
             HookCards(tab, core); // cartões: também nos quadros internos (onde ficam os campos dos intermediadores)
             HookMedia(tab, core); // som tocando: botões de música na barra de tarefas
-            HookPdfEditor(tab, core); // editor de PDF (PdfEditor.cs): endereço interno https://pdf.pluma/
+            HookPdfEditor(tab, core); // editor de PDF (PdfEditor.cs): endereço interno https://pdf.akauan/
             core.ContextMenuRequested += (s, e) => OnContextMenu(tab, e);
             core.PermissionRequested += (s, e) => OnPermission(tab, e);
+            // Certificado recusado: a página de aviso continua sendo a do motor; aqui só fica a marca para o cadeado não mentir.
+            core.ServerCertificateErrorDetected += (s, e) => { Security.MarkBadCertificate(e.RequestUri); if (tab == _active) BeginInvoke((Action)UpdateSiteChip); };
             core.ContainsFullScreenElementChanged += (s, e) => SetFullscreen(core.ContainsFullScreenElement, Url.Host(core.Source));
             core.ProcessFailed += (s, e) => OnProcessFailed(tab, e);
             if (_private) core.DownloadStarting += (s, e) => OnPrivateDownload(tab, e); // programa: pede confirmação (Guard.cs)
@@ -1285,6 +1311,7 @@ namespace Pluma
         {
             var core = tab.View?.CoreWebView2;
             if (core == null) { tab.Url = url; return; }
+            tab.OwnUri = url;
             try { core.Navigate(url); }
             catch (ArgumentException) { try { core.Navigate(_cfg.SearchUrl(url)); } catch { } }
         }
@@ -1292,6 +1319,7 @@ namespace Pluma
         void Navigate(BrowserTab tab, string url)
         {
             if (tab == null || url == null) return;
+            if (tab.Account == BrowserTab.PdfAccount && tab.View != null && !IsPdfEditorUrl(url)) { _ = NewTab(url, true, tab); return; } // o PDF em edição fica
             tab.Url = url;
             if (tab.View == null) _ = EnsureView(tab, true);
             else NavigateCore(tab, url);
@@ -1322,6 +1350,7 @@ namespace Pluma
                 if (showing && tab == _active) next = p;
             }
             _tabs.RemoveAt(i);
+            ExtTabGone(tab);
             DisposeView(tab);
             tab.Favicon?.Dispose();
             tab.Favicon = null;
@@ -1339,6 +1368,7 @@ namespace Pluma
         {
             var v = tab.View;
             tab.View = null;
+            tab.ExtTarget = null;
             tab.AgentScriptIds.Clear();
             tab.AgentGen++;
             tab.AgentStale = false; // o motor novo, quando vier, registra o script atual (Configure)
@@ -1467,10 +1497,14 @@ namespace Pluma
 
         void OnNavigationStarting(BrowserTab tab, CoreWebView2NavigationStartingEventArgs e)
         {
-            if (PopupLandedOnAd(tab, e) || BlockTabUnder(tab, e)) return; // propaganda (Guard.cs)
+            if (tab.OwnUri != null && SameAddress(tab.OwnUri, e.Uri)) { tab.OwnNavigationId = e.NavigationId; tab.OwnUri = null; }
+            bool cleaned = tab.CleanUri != null && SameAddress(tab.CleanUri, e.Uri); // o pedido original já passou por aqui
+            tab.CleanUri = null; // qualquer outra navegação no lugar dela: o pedido antigo não vale mais
+            if (PopupLandedOnAd(tab, e) || (!cleaned && BlockTabUnder(tab, e))) return; // propaganda (Guard.cs)
             if (BlockMalwareNavigation(tab, e)) return; // site das listas de malware (Malware.cs)
             if (!tab.ReaderPending && TryCleanNavigation(tab, e)) return;
             tab.PendingNavigationUri = e.Uri;
+            tab.NavigationId = e.NavigationId;
             // Só a navegação do próprio modo leitura (página montada pelo Akauan) consome o "pendente": se a página
             // original disparar outra navegação no mesmo instante, o endereço da barra não fica preso ao site antigo.
             if (tab.ReaderPending && IsReaderUri(e.Uri)) { tab.ReaderPending = false; tab.PageHost = tab.ReaderHost ?? ""; }
@@ -1493,6 +1527,9 @@ namespace Pluma
         /// <summary>
         /// Link de rastreio (redirecionamento ou parâmetros utm_, fbclid...): cancela e abre o endereço limpo.
         /// Voltar, avançar e recarregar não são mexidos.
+        /// Se foi a página que pediu, é ela que abre o endereço limpo (OpenFromPage). Aberto pelo Akauan, o endereço
+        /// chegaria ao outro site como se você o tivesse digitado, com os cookies que o navegador só manda nesse caso
+        /// (SameSite=Strict): um site malicioso poria um "utm_" no endereço de uma ação do seu banco para usar a sua sessão.
         /// </summary>
         bool TryCleanNavigation(BrowserTab tab, CoreWebView2NavigationStartingEventArgs e)
         {
@@ -1505,14 +1542,111 @@ namespace Pluma
             if (clean == null) return false;
             // Sites protegidos (bancos e afins): nada é mexido, nem na ida nem na chegada.
             if (_cfg.IsProtected(Url.Host(uri)) || _cfg.IsProtected(Url.Host(clean))) return false;
+            bool own = e.NavigationId == tab.OwnNavigationId;
+            if (!own)
+            {
+                // Redirecionamento: o endereço de destino é segredo do outro site, a página não pode ficar sabendo dele.
+                // Mesmo site da página: ele já sabe de onde você veio. Nos dois casos, o parâmetro sai na chegada (agent.js).
+                if (e.IsRedirected || Url.Registrable(ShownHost(tab)) == Url.Registrable(Url.Host(clean))) return false;
+                // Formulário enviado: aberto de novo, perderia o que você escreveu.
+                try { if (e.RequestHeaders.Contains("Content-Type") || e.RequestHeaders.Contains("Origin")) return false; } catch { }
+            }
             // O site devolveu o parâmetro de novo (redirecionamento que exige o utm): deixa passar, sem laço.
             if (clean == tab.LastCleanedUrl && (DateTime.UtcNow - tab.LastCleanedAt).TotalSeconds < 10) return false;
             tab.LastCleanedUrl = clean;
             tab.LastCleanedAt = DateTime.UtcNow;
             e.Cancel = true;
             tab.CanceledNavigationId = e.NavigationId;
-            BeginInvoke((Action)(() => { if (_tabs.Contains(tab)) NavigateCore(tab, clean); }));
+            BeginInvoke((Action)(() => { if (!_tabs.Contains(tab)) return; if (own) NavigateCore(tab, clean); else _ = OpenFromPage(tab, clean); }));
             return true;
+        }
+
+        /// <summary>O mesmo endereço, escrito de jeitos diferentes ("site.com" e "site.com/", acento e %C3%A1)?</summary>
+        static bool SameAddress(string a, string b)
+        {
+            if (a == b) return true;
+            try { return Uri.UnescapeDataString(new Uri(a).AbsoluteUri) == Uri.UnescapeDataString(new Uri(b).AbsoluteUri); }
+            catch { return false; }
+        }
+
+        /// <summary>
+        /// A página que está na tela abre o endereço, como num link dela. Sem dizer de que página veio (o link original
+        /// pode ter pedido isso). Se a página atrapalhar o link, vai pelo "location", que ela não consegue trocar.
+        /// </summary>
+        async Task OpenFromPage(BrowserTab tab, string url)
+        {
+            var js = Json.Of(url);
+            tab.CleanUri = url;
+            try
+            {
+                await tab.View.CoreWebView2.ExecuteScriptAsync(
+                    "(function(u){try{var a=document.createElement('a');a.rel='noreferrer';a.href=u;a.click()}catch(e){location.href=u}})(" + js + ")");
+                await Task.Delay(1000);
+                if (tab.CleanUri != url || !_tabs.Contains(tab) || tab.View?.CoreWebView2 == null) return; // já foi
+                await tab.View.CoreWebView2.ExecuteScriptAsync("location.href=" + js);
+            }
+            catch (Exception ex) { Log.Write("Abrir o link limpo: " + ex.Message); }
+        }
+
+        /// <summary>
+        /// O site que está na tela. PageHost muda quando a navegação começa (o bloqueio precisa dele antes de a página
+        /// chegar), e a página da tela pode pedir o endereço de um banco e desistir no meio: com PageHost, ela ganharia o
+        /// selo de "site protegido", os pop-ups liberados para o outro site e o silêncio dos avisos de golpe.
+        /// </summary>
+        static string ShownHost(BrowserTab t)
+        {
+            try { return t == null ? "" : Url.Host(t.ReaderOf ?? t.View?.CoreWebView2?.Source ?? ""); } catch { return ""; }
+        }
+
+        /// <summary>
+        /// Site com a marca de certificado ruim que abriu: o certificado agora é bom, ou você mandou continuar mesmo assim?
+        /// Pergunta ao motor, só nesse caso. "secure" é a resposta dele quando nada está errado (e quando você nunca aceitou
+        /// o certificado ruim desse site: o que veio por ele pode ter ficado no cache). Sem resposta, a marca fica.
+        /// </summary>
+        async Task RecheckCertificateAsync(BrowserTab tab, string url)
+        {
+            var core = tab.View?.CoreWebView2;
+            if (core == null) return;
+            var got = new TaskCompletionSource<string>();
+            CoreWebView2DevToolsProtocolEventReceiver r = null;
+            EventHandler<CoreWebView2DevToolsProtocolEventReceivedEventArgs> on = (s, e) => got.TrySetResult(e.ParameterObjectAsJson);
+            try
+            {
+                r = core.GetDevToolsProtocolEventReceiver("Security.visibleSecurityStateChanged");
+                r.DevToolsProtocolEventReceived += on;
+                await core.CallDevToolsProtocolMethodAsync("Security.enable", "{}");
+                await Task.WhenAny(got.Task, Task.Delay(2000));
+                if (!got.Task.IsCompleted || core.Source != url) return;
+                var state = (Json.S.DeserializeObject(got.Task.Result) as Dictionary<string, object>)?["visibleSecurityState"] as Dictionary<string, object>;
+                if (state == null || state["securityState"] as string != "secure") return;
+                Security.ClearBadCertificate(url);
+                if (tab == _active) UpdateSiteChip();
+            }
+            catch (Exception ex) { Log.Write("Conferir o certificado: " + ex.Message); }
+            finally
+            {
+                if (r != null) r.DevToolsProtocolEventReceived -= on;
+                try { await core.CallDevToolsProtocolMethodAsync("Security.disable", "{}"); } catch { }
+            }
+        }
+
+        /// <summary>O site da tela; numa aba que ainda não mostrou nada, o que está vindo. (Menus e botões do site.)</summary>
+        static string SiteOf(BrowserTab t) { var h = ShownHost(t); return h.Length > 0 ? h : t?.PageHost ?? ""; }
+
+        bool ShownProtected(BrowserTab t) => _cfg.IsProtected(ShownHost(t));
+
+        /// <summary>O site da tela é protegido ou está com o bloqueio desligado por você?</summary>
+        bool ShownFree(BrowserTab t) { var h = ShownHost(t); return _cfg.IsProtected(h) || _cfg.IsBlockingDisabled(h); }
+
+        /// <summary>A navegação não deu em página nova (desistência, download, resposta vazia): a aba volta a ser a do site que ficou na tela.</summary>
+        void BackToShownSite(BrowserTab tab)
+        {
+            var host = ShownHost(tab);
+            if (host == tab.PageHost) return; // (página de erro do motor: já é o endereço pedido)
+            tab.PageHost = host;
+            ApplySiteFlags(tab);
+            SyncResourceFilter(tab);
+            OnSourceChanged(tab);
         }
 
         void OnNavigationCompleted(BrowserTab tab, bool success)
@@ -1520,6 +1654,7 @@ namespace Pluma
             Startup.Finish("página carregada"); // só conta a primeira vez
             tab.Loading = false;
             var src = tab.View?.CoreWebView2?.Source;
+            if (success && src != null && Security.HasBadCertificate(src)) _ = RecheckCertificateAsync(tab, src);
             if (success && src != null && !_private) _history.Visit(src, tab.TitleFiltered ? "" : tab.Title, tab.TypedNavigation);
             if (success && _engineNeedsTest && tab == _active && tab.Account == null && Url.IsWeb(src) && !tab.BlockingOff) _ = TestEngineBlockAsync(tab);
             // (O script quase sempre já se apresentou a esta altura: aí nem há o que conferir depois.)
@@ -1528,6 +1663,7 @@ namespace Pluma
             if (success && tab == _active && AltKey(tab) != null && Url.IsWeb(src) && !tab.BlockingOff) _ = AltEngineStepAsync(tab);
             if (success && tab == _active) CheckLookalike(tab, src); // endereço que imita marca conhecida (Lookalike.cs)
             _strip.InvalidateTab(tab); // só a aba que terminou de carregar
+            ExtTabChanged(tab, ("status", "complete"));
             if (tab == _active) UpdateToolbar();
             ScheduleSave();
         }
@@ -1549,7 +1685,7 @@ namespace Pluma
                 if (r != "\"undefined|1\"") return;
                 _cfg.PrerenderOff = true;
                 _cfg.Save();
-                Log.Write("Montagem no clique desligada: o motor não pôs o script do Akauan numa página montada de antemão (" + Url.Host(src) + ")");
+                Log.Write("Montagem no clique desligada: o motor não pôs o script do Akauan numa página montada de antemão (" + Seen(Url.Host(src)) + ")");
                 await RefreshAgents();
             }
             catch (Exception ex) { Log.Write("Conferir página montada no clique: " + ex.Message); }
@@ -1579,6 +1715,7 @@ namespace Pluma
             if (t == tab.Title) return; // aviso repetido: nada mudou
             tab.Title = t;
             tab.TitleFiltered = _titleFilter.Matches(t);
+            ExtTabChanged(tab, ("title", t));
             // Sites de conversa e e-mail piscam o título com a aba escondida ("Fulano mandou mensagem" / "Facebook",
             // a cada segundo). Antes, cada troca ia para o histórico (e para o disco, a cada 5 s) e redesenhava a
             // faixa inteira. Agora o histórico só recebe o título que ficou parado uns segundos, e só a aba é redesenhada.
@@ -1686,7 +1823,7 @@ namespace Pluma
         async void OnNewWindow(BrowserTab opener, CoreWebView2NewWindowRequestedEventArgs e)
         {
             // Janela pedida sem clique seu: bloqueada (como no Edge), com aviso discreto na barra.
-            if (_cfg.BlockPopups && !e.IsUserInitiated && !_cfg.IsPopupAllowed(opener.PageHost))
+            if (_cfg.BlockPopups && !e.IsUserInitiated && !_cfg.IsPopupAllowed(ShownHost(opener)))
             {
                 e.Handled = true; // o site recebe "null", como em qualquer navegador que bloqueia pop-ups
                 var u = e.Uri;
@@ -1700,9 +1837,16 @@ namespace Pluma
                 if (opener == _active) UpdatePopupIndicator();
                 return;
             }
+            if (opener.Account == BrowserTab.PdfAccount) // link dentro do PDF: abre na conta principal
+            {
+                e.Handled = true;
+                if (Url.IsWeb(e.Uri)) _ = NewTab(e.Uri, true, opener);
+                return;
+            }
             if (BlockPopupAd(opener, e)) return; // propaganda conhecida ou pop-under (Guard.cs)
             var deferral = e.GetDeferral();
             BrowserTab nt = null;
+            string asked = null;
             bool background = (ModifierKeys & Keys.Control) != 0 || (MouseButtons & MouseButtons.Middle) != 0;
             try
             {
@@ -1715,10 +1859,21 @@ namespace Pluma
                 _tabs.Insert(idx < 0 ? _tabs.Count : idx + 1, nt);
                 _strip.Invalidate();
                 await EnsureView(nt, false);
-                if (nt.View?.CoreWebView2 != null) e.NewWindow = nt.View.CoreWebView2;
+                if (nt.View?.CoreWebView2 != null)
+                {
+                    e.NewWindow = nt.View.CoreWebView2;
+                    // Até o endereço pedido responder, a página à vista é a em branco, e o site que abriu a janela pode escrever
+                    // nela. A barra não mostra o endereço pedido antes da hora: um golpe abriria "https://seubanco..." numa
+                    // porta que não responde e desenharia ali a tela de login falsa. OnSourceChanged põe o endereço de verdade.
+                    asked = nt.Url;
+                    nt.Url = "about:blank";
+                    nt.OpenedByPage = true; // o teclado vai para a janela, não para a barra
+                }
             }
             catch (Exception ex) { Log.Write("Nova janela: " + ex.Message); }
             finally { deferral.Complete(); }
+            // O endereço pode ter chegado enquanto a janela era entregue: aí o aviso de mudança já passou.
+            if (asked != null && _tabs.Contains(nt)) OnSourceChanged(nt);
             if (nt != null && nt.View == null && _tabs.Contains(nt) && Url.IsWeb(nt.Url)) Navigate(nt, nt.Url);
             if (nt != null && !background) await Activate(nt);
         }
@@ -1830,6 +1985,8 @@ namespace Pluma
             var key = Url.SiteKey(host);
             var core = tab.View?.CoreWebView2;
             var type = typeObj as string;
+            // Quadros muito internos caem aqui, e um deles pode ser da página (em branco, sem o script do Akauan).
+            if (!HasKey(m)) return;
             // Toda mensagem do script do Akauan traz o código que ele mostrou na apresentação. Ficam de fora só a própria
             // apresentação, o aviso de PDF (a página de PDF não se apresenta; o pior que um falso faria é mudar o botão)
             // e os cartões, que têm senha própria por quadro. Antes, só "speed" e "hide" conferiam o código.
@@ -1848,7 +2005,7 @@ namespace Pluma
                     if (m.TryGetValue("exposed", out var ex) && ex is bool exb && exb && !tab.AgentExposed)
                     {
                         tab.AgentExposed = true;
-                        Log.Write("Script do Akauan exposto à página (sem resposta em 8 s): avisos desta página ignorados (" + host + ")");
+                        Log.Write("Script do Akauan exposto à página (sem resposta em 8 s): avisos desta página ignorados (" + Seen(host) + ")");
                     }
                     SendSiteRules(tab, host, false);
                     break;
@@ -2224,6 +2381,7 @@ namespace Pluma
                         e.MenuItems.Insert(Math.Min(at, e.MenuItems.Count), find);
                     }
                 }
+                AddExtensionMenu(tab, e);
                 if (target.IsEditable || _env == null) return;
                 // Salvar a página em PDF: em qualquer página, inclusive nos sites protegidos (extrato do banco, por exemplo).
                 var pdf = _env.CreateContextMenuItem(L.T("Salvar página em PDF…"), null, CoreWebView2ContextMenuItemKind.Command);
@@ -2469,7 +2627,7 @@ namespace Pluma
             Idle.Enqueue("ícones dos favoritos", () => FaviconCache.PreloadNow(urls), 5000, 3000);
             ScheduleExtensionCheck(2 * 60 * 1000);
             SchedulePasswordSync(10 * 60 * 1000);
-            Idle.Enqueue("limpar o registro", Log.ScrubDebugProbe, 30 * 1000, 10 * 1000);
+            Idle.Enqueue("limpar o registro", () => { Log.ScrubDebugProbe(); Log.SweepTempCopies(); }, 30 * 1000, 10 * 1000);
         }
 
         /// <summary>Extensões: pergunta à loja por versões novas (cada uma, uma vez por semana), a cada 6 horas.</summary>
@@ -2479,7 +2637,7 @@ namespace Pluma
             Idle.Enqueue("extensões", () =>
             {
                 try { if (Extensions.List.Count > 0) Extensions.CheckUpdatesAsync(prod).GetAwaiter().GetResult(); }
-                finally { try { if (!IsDisposed) BeginInvoke((Action)(() => ScheduleExtensionCheck(6 * 3600 * 1000))); } catch { } }
+                finally { try { if (!IsDisposed) BeginInvoke((Action)(() => { OfferExtensionUpdate(); ScheduleExtensionCheck(6 * 3600 * 1000); })); } catch { } }
             }, delayMs, 60 * 1000);
         }
 
@@ -2853,12 +3011,16 @@ namespace Pluma
             switch (sec)
             {
                 case SiteSecurity.Secure:
-                    if (t.Protected) { _address.SetChip(Glyph.Shield, "", _theme.Accent); tip = L.T("Conexão segura · site protegido (o Akauan não interfere nesta página)"); }
+                    if (_cfg.IsProtected(Url.Host(url))) { _address.SetChip(Glyph.Lock, "", _theme.Accent); tip = L.T("Conexão segura · site protegido (o Akauan não interfere nesta página)"); }
                     else { _address.SetChip(Glyph.Lock, "", _theme.SubText); tip = L.T("Conexão segura"); }
                     break;
                 case SiteSecurity.Insecure:
                     _address.SetChip(Glyph.Warning, L.T("Não seguro"), _theme.Danger);
                     tip = L.T("A conexão com este site não é criptografada. Não digite senhas nem dados de cartão aqui.");
+                    break;
+                case SiteSecurity.BadCertificate:
+                    _address.SetChip(Glyph.Warning, L.T("Não seguro"), _theme.Danger);
+                    tip = L.T("O certificado deste site não é válido: não dá para saber se ele é quem diz ser. Não digite senhas nem dados de cartão aqui.");
                     break;
                 case SiteSecurity.Suspicious:
                     _address.SetChip(Glyph.Warning, L.T("Endereço suspeito"), _theme.Danger);
@@ -2905,14 +3067,16 @@ namespace Pluma
         void ShowSiteMenu()
         {
             var t = _active;
-            if (t == null || t.PageHost.Length == 0) return;
-            var key = Url.SiteKey(t.PageHost);
+            var host = SiteOf(t); // o do menu inteiro: um clique vale para o site que o menu mostrou
+            if (host.Length == 0) return;
+            var key = Url.SiteKey(host);
             var sec = Security.Evaluate(t.View?.CoreWebView2?.Source ?? t.Url, out var unicodeHost);
             var m = ThemedMenu();
             m.Items.Add(new ToolStripLabel(key) { Font = Fonts.Get("Segoe UI", 10f, FontStyle.Bold), ForeColor = _theme.Text });
             string status =
                 sec == SiteSecurity.Secure ? L.T("Conexão segura (criptografada)") :
                 sec == SiteSecurity.Insecure ? L.T("Conexão NÃO criptografada: não digite senhas aqui") :
+                sec == SiteSecurity.BadCertificate ? L.T("Certificado inválido: não digite senhas aqui") :
                 sec == SiteSecurity.Suspicious ? L.T("Endereço com letras de outro alfabeto: ") + unicodeHost :
                 L.T("Endereço local");
             m.Items.Add(new ToolStripLabel(status) { ForeColor = sec == SiteSecurity.Secure ? _theme.SubText : _theme.Danger });
@@ -2924,9 +3088,10 @@ namespace Pluma
                 m.Items.Add(it);
                 return it;
             }
-            Check(L.T("Site protegido (o Akauan não interfere)"), t.Protected, true, () => ToggleProtected(t));
-            Check(L.T("Bloqueio de anúncios"), !t.BlockingOff, !t.Protected, ToggleBlockingForSite);
-            Check(L.T("Permitir pop-ups"), _cfg.IsPopupAllowed(t.PageHost), true, () => TogglePopups(t));
+            bool prot = _cfg.IsProtected(host);
+            Check(L.T("Site protegido (o Akauan não interfere)"), prot, true, () => ToggleProtected(t, host));
+            Check(L.T("Bloqueio de anúncios"), !prot && !_cfg.IsBlockingDisabled(host), !prot, () => ToggleBlocking(t, host));
+            Check(L.T("Permitir pop-ups"), _cfg.IsPopupAllowed(host), true, () => TogglePopups(host));
             m.Items.Add(new ToolStripSeparator());
             var cfgItem = new ToolStripMenuItem(L.T("Configurações de segurança…")) { ForeColor = _theme.Text };
             cfgItem.Click += (s, e) => OpenSettings();
@@ -2934,9 +3099,8 @@ namespace Pluma
             m.Show(_address.Chip, new Point(0, _address.Chip.Height + Dpi.S(this, 4)));
         }
 
-        async void ToggleProtected(BrowserTab t)
+        async void ToggleProtected(BrowserTab t, string host)
         {
-            var host = t.PageHost;
             if (_cfg.IsProtected(host)) _cfg.ProtectedSites.RemoveAll(x => Url.MatchesAny(host, new[] { x }));
             else _cfg.ProtectedSites.Add(Url.SiteKey(host));
             _cfg.Save();
@@ -2947,9 +3111,8 @@ namespace Pluma
             try { t.View?.CoreWebView2?.Reload(); } catch { }
         }
 
-        void TogglePopups(BrowserTab t)
+        void TogglePopups(string host)
         {
-            var host = t.PageHost;
             if (_cfg.IsPopupAllowed(host)) _cfg.PopupAllowedSites.RemoveAll(x => Url.MatchesAny(host, new[] { x }));
             else _cfg.PopupAllowedSites.Add(Url.SiteKey(host));
             _cfg.Save();
@@ -2971,8 +3134,9 @@ namespace Pluma
                 m.Items.Add(it);
             }
             m.Items.Add(new ToolStripSeparator());
-            var allow = new ToolStripMenuItem(L.T("Sempre permitir pop-ups em ") + Url.SiteKey(t.PageHost)) { ForeColor = _theme.Text };
-            allow.Click += (s, e) => { if (!_cfg.IsPopupAllowed(t.PageHost)) TogglePopups(t); t.BlockedPopups.Clear(); UpdatePopupIndicator(); };
+            var host = SiteOf(t);
+            var allow = new ToolStripMenuItem(L.T("Sempre permitir pop-ups em ") + Url.SiteKey(host)) { ForeColor = _theme.Text };
+            allow.Click += (s, e) => { if (!_cfg.IsPopupAllowed(host)) TogglePopups(host); t.BlockedPopups.Clear(); UpdatePopupIndicator(); };
             m.Items.Add(allow);
             m.Show(_address.Popup, new Point(_address.Popup.Width, _address.Popup.Height + Dpi.S(this, 4)), ToolStripDropDownDirection.BelowLeft);
         }
@@ -2981,25 +3145,26 @@ namespace Pluma
         {
             if (_shield == null) return;
             var t = _active;
-            if (t == null || t.PageHost.Length == 0)
+            var host = SiteOf(t);
+            if (host.Length == 0)
             {
                 _shield.GlyphColor = _theme.Muted;
                 _shield.SetTip(L.T("Bloqueio de anúncios"));
             }
-            else if (t.Protected)
+            else if (_cfg.IsProtected(host))
             {
                 _shield.GlyphColor = _theme.Muted;
-                _shield.SetTip(L.T("Site protegido: o Akauan não interfere em ") + Url.SiteKey(t.PageHost) + L.T(" (sem bloqueio)"));
+                _shield.SetTip(L.T("Site protegido: o Akauan não interfere em ") + Url.SiteKey(host) + L.T(" (sem bloqueio)"));
             }
-            else if (t.BlockingOff)
+            else if (_cfg.IsBlockingDisabled(host))
             {
                 _shield.GlyphColor = _theme.Muted;
-                _shield.SetTip(L.T("Bloqueio desativado em ") + Url.SiteKey(t.PageHost) + L.T("\nClique para ativar"));
+                _shield.SetTip(L.T("Bloqueio desativado em ") + Url.SiteKey(host) + L.T("\nClique para ativar"));
             }
             else
             {
                 _shield.GlyphColor = _theme.Accent;
-                _shield.SetTip(L.T("Bloqueio ativo em ") + Url.SiteKey(t.PageHost) + (_engine.Active ? L.T(" (feito pelo motor)") : "") + L.T("\nClique para desativar neste site"));
+                _shield.SetTip(L.T("Bloqueio ativo em ") + Url.SiteKey(host) + (_engine.Active ? L.T(" (feito pelo motor)") : "") + L.T("\nClique para desativar neste site"));
             }
             _shield.Invalidate();
         }
@@ -3007,7 +3172,7 @@ namespace Pluma
         void UpdateWindowTitle()
         {
             var t = _active;
-            var app = _private ? Channel.Name + L.T(" (anônimo)") : Channel.Name;
+            var app = _private ? Channel.Title + L.T(" (anônimo)") : Channel.Title;
             Text = t == null || t.DisplayTitle == L.T("Nova aba") ? app : t.DisplayTitle + " – " + app;
         }
 
@@ -3203,8 +3368,54 @@ namespace Pluma
             using (var f = new HistoryForm(_history, _titleFilter))
             {
                 f.OpenRequested += u => _ = NewTab(u, true, _active);
+                f.Cleared += sites => _ = Guarded(ClearEngineDataAsync(sites));
                 f.ShowDialog(this);
             }
+        }
+
+        /// <summary>
+        /// Limpar: o motor guarda um histórico próprio (visitas e downloads), que o "Limpar todo o histórico" não alcançava,
+        /// e o registro de erros cita sites. "sites": cookies, cache e o que os sites guardaram. Vale para todas as contas,
+        /// também as que não têm aba aberta agora.
+        /// </summary>
+        async Task ClearEngineDataAsync(bool sites)
+        {
+            var kinds = sites
+                ? CoreWebView2BrowsingDataKinds.AllSite | CoreWebView2BrowsingDataKinds.DiskCache
+                : CoreWebView2BrowsingDataKinds.BrowsingHistory | CoreWebView2BrowsingDataKinds.DownloadHistory;
+            var done = new HashSet<string>(StringComparer.Ordinal);
+            bool failed = false;
+            string home = null; // pasta onde o motor guarda os perfis
+            foreach (var w in AllWindows().ToList())
+                foreach (var t in w._tabs.ToList())
+                {
+                    var p = t.View?.CoreWebView2?.Profile;
+                    try { if (p != null && !p.IsInPrivateModeEnabled) home = home ?? Path.GetDirectoryName(p.ProfilePath); } catch { }
+                    if (p == null || !done.Add(p.IsInPrivateModeEnabled ? "anônima" : p.ProfileName)) continue;
+                    try { await p.ClearBrowsingDataAsync(kinds); }
+                    catch (Exception ex) { failed = true; Log.Write("Limpar dados: " + ex.Message); }
+                }
+            foreach (var a in BrowserTab.Accounts.Concat(new[] { BrowserTab.PdfAccount }))
+            {
+                var name = "conta" + a;
+                if (home == null || done.Contains(name) || !Directory.Exists(Path.Combine(home, name))) continue;
+                // Conta sem aba aberta: o motor só limpa por uma página dela. Uma escondida, só para isso.
+                var v = new WebView2 { Visible = false, Size = new Size(1, 1) };
+                try
+                {
+                    var env = await _envTask;
+                    var o = env.CreateCoreWebView2ControllerOptions();
+                    o.ProfileName = name;
+                    _content.Controls.Add(v);
+                    _viewSeq++;
+                    await v.EnsureCoreWebView2Async(env, o);
+                    await v.CoreWebView2.Profile.ClearBrowsingDataAsync(kinds);
+                }
+                catch (Exception ex) { failed = true; Log.Write("Limpar dados (" + name + "): " + ex.Message); }
+                finally { try { _content.Controls.Remove(v); v.Dispose(); } catch { } }
+            }
+            if (!sites) { Log.Clear(); return; }
+            ShowNotice(failed ? L.T("Nem tudo pôde ser apagado. Feche e abra o Akauan e tente de novo.") : L.T("Cookies, cache e dados dos sites apagados. Recarregue as páginas abertas."), 8);
         }
 
         void OpenImport(string preselectBrowser)
@@ -3225,13 +3436,14 @@ namespace Pluma
             _favBar.Relayout();
         }
 
-        async void ToggleBlockingForSite()
+        void ToggleBlockingForSite() => ToggleBlocking(_active, SiteOf(_active));
+
+        async void ToggleBlocking(BrowserTab t, string host)
         {
-            var t = _active;
-            if (t == null || t.PageHost.Length == 0) return;
-            var key = Url.SiteKey(t.PageHost);
-            if (_cfg.IsBlockingDisabled(t.PageHost))
-                _cfg.BlockingDisabledSites.RemoveAll(s => Url.MatchesAny(t.PageHost, new[] { s }));
+            if (t == null || host.Length == 0) return;
+            var key = Url.SiteKey(host);
+            if (_cfg.IsBlockingDisabled(host))
+                _cfg.BlockingDisabledSites.RemoveAll(s => Url.MatchesAny(host, new[] { s }));
             else
                 _cfg.BlockingDisabledSites.Add(key);
             _cfg.Save();
@@ -3281,6 +3493,7 @@ namespace Pluma
                 _ = Activate(_tabs[i]);
                 return true;
             }
+            if (ExtensionShortcut(k)) return true;
             if (!fromPage)
             {
                 // Com o foco fora da página (barra de endereço), os atalhos da página também valem.
@@ -3364,6 +3577,7 @@ namespace Pluma
                 _favBar.Visible = _cfg.ShowFavoritesBar;
                 if (_updateBarHidden) { _updateBarHidden = false; _updateBar.Visible = true; }
             }
+            SyncSidePanel();
             ResumeLayout();
             if (on) ShowFullscreenNotice(pageHost);
         }
@@ -3472,6 +3686,8 @@ namespace Pluma
             sb.AppendLine(L.T("Extensões instaladas: ") + (Extensions.List.Count == 0 ? L.T("nenhuma") :
                           string.Join(", ", Extensions.List.Select(x => x.Name + " " + x.Version + (x.Pending ? " (pendente)" : "")))) +
                           (EnvExtensions ? "" : L.T(" · motor sem extensões nesta abertura")));
+            var extDiag = await ExtensionsDiag();
+            if (extDiag != null) sb.AppendLine(extDiag);
             sb.AppendLine(L.T("Página escondida quando outra janela cobre o Akauan: ") + (_cfg.HideWhenCovered ?
                           L.T("ligado (") + (_fgHook != IntPtr.Zero ? L.T("escondeu ") + _coveredCount + L.T("x desde que abriu") : L.T("o Windows não aceitou o aviso")) + ")" : L.T("desligado")));
             sb.AppendLine(L.T("Acessibilidade das páginas: ") + (ScreenReaderKeptAccessibility ? L.T("LIGADA (havia leitor de tela ao abrir)") :

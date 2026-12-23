@@ -10,8 +10,8 @@
   if (window.__pluma) return;
   // Páginas das próprias extensões (janelinha, opções): são delas, o Akauan não mexe (nem bloqueio, nem estilos).
   if (/^(chrome-)?extension:$/.test(location.protocol)) return;
-  // Editor de PDF do Akauan (PDF.js, em https://pdf.pluma/): página do próprio Akauan, nada a bloquear ou mudar.
-  if (location.hostname === 'pdf.pluma') return;
+  // Editor de PDF do Akauan (PDF.js, em https://pdf.akauan/): página do próprio Akauan, nada a bloquear ou mudar.
+  if (location.hostname === 'pdf.akauan') return;
 
   const CFG = /*PLUMA_CONFIG*/{};
 
@@ -64,14 +64,20 @@
     if (prerendering()) document.addEventListener('prerenderingchange', fn, { once: true });
     else fn();
   };
+  // Senha desta abertura do Akauan, posta no script (a página não consegue ler o código dele). Vai em toda mensagem e nunca
+  // volta: um quadro em branco criado pela página, onde o motor não põe este script, tem o canal, mas não tem a senha.
+  const KEY = CFG.key || '';
   let held = null;
   // A página recebeu o "chrome.webview" de volta (seção final): o Akauan passa a ignorar os avisos desta página.
   let exposed = false;
   // Guardados antes de qualquer script do site: ele não consegue trocar o código das mensagens nem a fila (um
   // "Object.prototype.nonce" ou um "Array.prototype.push" trocado pela página fariam as mensagens sumirem).
-  const defProp = Object.defineProperty;
+  const defProp = Object.defineProperty, bareObj = Object.create;
+  // Descrição sem nada herdado, e "toJSON" vazio: com um "Object.prototype.toJSON" (ou "get") da página, ela leria o
+  // código das mensagens na hora em que o motor as transforma em texto.
+  const own = (m, k, v, shown) => { const d = bareObj(null); d.value = v; d.enumerable = shown; d.writable = true; d.configurable = true; defProp(m, k, d); };
   const post = (m) => {
-    if (m && typeof m === 'object') defProp(m, 'nonce', { value: nonce, enumerable: true, writable: true, configurable: true });
+    if (m && typeof m === 'object') { own(m, 'nonce', nonce, true); own(m, 'key', KEY, true); own(m, 'toJSON', undefined, false); }
     if (prerendering()) {
       if (!held) {
         held = { n: 0, q: Object.create(null) };
@@ -100,6 +106,18 @@
 
   // Site protegido (banco, governo...): o Akauan não interfere em nada nesta página.
   if (hostIn(topHost, CFG.protectedSites)) return;
+
+  // Limpeza de links, na chegada: parâmetros de rastreio (utm_, fbclid...) que vieram por um redirecionamento ou de
+  // uma página do mesmo site. Sai do endereço antes de qualquer script do site rodar. Sem parâmetros, não custa nada.
+  if (isTop && CFG.track && location.search.length > 1) try {
+    const kept = location.search.slice(1).split('&').filter((p) => {
+      let n = p.split('=')[0];
+      try { n = decodeURIComponent(n); } catch (e) {}
+      n = n.toLowerCase();
+      return !(n.startsWith('utm_') || CFG.track.includes(n));
+    }).join('&');
+    if (kept.length < location.search.length - 1) history.replaceState(history.state, '', location.pathname + (kept ? '?' + kept : '') + location.hash);
+  } catch (e) {}
 
   // ---------------------------------------------------------------------------
   // 0. Proteção contra golpes (roda também nos quadros internos).
@@ -223,105 +241,169 @@
   //     área de transferência pela página: o Akauan avisa e deixa você copiar mesmo assim, se for de propósito.
   // (Os mesmos ganchos também avisam a conferência de Pix e boleto quando um botão "copiar" usa a área de
   //  transferência sem passar pelo Ctrl+C: por isso rodam se qualquer um dos dois estiver ligado.)
+  const frameDoc = (() => { const d = window.HTMLIFrameElement && Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentDocument'); return d && d.get; })();
   if (CFG.clipGuard || CFG.payCheck) (() => {
     // As funções do próprio navegador ficam guardadas antes de o site rodar: uma página de golpe que troque
     // RegExp.prototype.test, String.prototype.replace ou Blob.prototype.text não desliga a proteção.
-    const rApply = Reflect.apply, rxTest = RegExp.prototype.test, sReplace = String.prototype.replace,
+    const rApply = Reflect.apply, rxTest = RegExp.prototype.test, rxExec = RegExp.prototype.exec, sCode = String.prototype.charCodeAt,
       sSlice = String.prototype.slice, sLower = String.prototype.toLowerCase, aFrom = Array.from, Str = String,
-      pAll = Promise.all, pThen = Promise.prototype.then, pResolve = Promise.resolve,
-      blobText = window.Blob && Blob.prototype.text, aIndex = Array.prototype.indexOf;
+      Prom = Promise, pThen = Promise.prototype.then, pResolve = Promise.resolve, pReject = Promise.reject, Arr = Array,
+      blobText = window.Blob && Blob.prototype.text, sHas = WeakSet.prototype.has, sAdd = WeakSet.prototype.add,
+      descOf = Object.getOwnPropertyDescriptor, assign = Object.assign, ITER = Symbol.iterator;
+    // Cada valor da página é lido uma vez só, e o motor recebe o que foi conferido: um objeto que responde "oi" à
+    // conferência e o comando ao motor não engana. E o que está selecionado sai das funções originais, não das da página.
+    const getter = (C, k) => { const d = C && descOf(C.prototype, k); return (d && d.get) || null; };
+    const read = (g, o) => { try { return g && o ? rApply(g, o, []) : undefined; } catch (e) { return undefined; } };
     const RX = /(\b(powershell|pwsh|mshta|rundll32|regsvr32|certutil|bitsadmin|wscript|cscript|msiexec|conhost|osascript)\b|\bforfiles(\.exe)?\s+\/|\bpcalua(\.exe)?\s+-a\b|\bcmd(\.exe)?\s*\/[ckr]\b|%comspec%|\bwt(\.exe)?\s+(new-tab\b|nt\s|-[pdw]\s|cmd\b|powershell\b|pwsh\b)|^\s*\\\\[\w.$-]+\\|start-process|invoke-(webrequest|expression|restmethod)|\biex\s*[(\s$]|\b(iwr|irm)\s+\S|frombase64string|\s-e(nc|ncodedcommand)?\s+[a-z0-9+\/=]{20}|\b(curl|wget)\b[^|\n]*\|\s*(sh|bash|iex|zsh)\b|\bbash\s+-c\b|\/bin\/(ba)?sh\b)/i;
-    const QUOTES = /[\^`"']/g, SPACES = /\s+/g, TEXTFMT = /^text(\/plain)?$/i;
+    const TEXTFMT = /^text(\/plain)?$/i;
+    for (const x of [RX, TEXTFMT]) defProp(x, 'exec', { value: rxExec }); // o "test" chama o "exec", que a página pode trocar
     const risky = (t) => {
       if (!CFG.clipGuard || typeof t !== 'string' || t.length < 6) return false;
-      let n = rApply(sSlice, t, [0, 20000]);
-      n = rApply(sReplace, n, [QUOTES, '']);
-      n = rApply(sReplace, n, [SPACES, ' ']);
-      QUOTES.lastIndex = 0; SPACES.lastIndex = 0;
+      // Sem os sinais que só disfarçam o comando ("pow^ershell") e com um espaço só. Letra a letra: o "replace" passa por
+      // funções que a página alcança.
+      let n = '', gap = false;
+      for (let i = 0; i < t.length && i < 20000; i++) {
+        const c = rApply(sCode, t, [i]);
+        if (c === 94 || c === 96 || c === 34 || c === 39) continue; // ^ ` " '
+        if (c <= 32 || c === 160 || (c >= 0x2000 && c <= 0x200a) || c === 0x2028 || c === 0x2029 || c === 0x202f || c === 0x205f || c === 0x3000 || c === 0xfeff) { gap = true; continue; }
+        if (gap) { n += ' '; gap = false; }
+        n += t[i];
+      }
       return rApply(rxTest, RX, [n]);
     };
     let warned = 0;
     const warn = (t) => { P.clipBlocked = (P.clipBlocked || 0) + 1; if (++warned <= 5) post({ type: 'clip', text: rApply(sSlice, Str(t), [0, 8000]) }); };
     // Vale para esta página e para quadros em branco que ela crie (about:blank), onde o motor não põe o agente:
     // o golpe poderia copiar o comando por um quadro desses.
-    const guarded = new WeakSet();
+    const CLIP = window.Clipboard && Clipboard.prototype.writeText;
+    const seen = new WeakSet();
+    const first = (o) => { if (rApply(sHas, seen, [o])) return false; rApply(sAdd, seen, [o]); return true; };
     const guardWin = (w) => {
+      let wipe = CLIP;
       try {
         const C = w.Clipboard && w.Clipboard.prototype;
-        if (C && !guarded.has(C)) {
-          guarded.add(C);
+        if (C && first(C)) {
           const wt = C.writeText, wr = C.write;
+          if (wt) wipe = wt;
           if (wt) C.writeText = function (t) {
             const s = Str(t);
-            if (risky(s)) { warn(s); return rApply(pResolve, Promise, []); }
+            if (risky(s)) { warn(s); return rApply(pResolve, Prom, []); }
             if (payLook) payLook(s, 'copy');
-            return rApply(wt, this, arguments);
+            return rApply(wt, this, arguments.length ? [s] : []);
           };
-          if (wr) C.write = function (items) {
-            const self = this, args = arguments;
-            try {
-              const texts = rApply(aFrom, Array, [items || []]).filter((it) => it && it.types && rApply(aIndex, it.types, ['text/plain']) >= 0);
-              if (!texts.length) return rApply(wr, self, args);
-              const reads = texts.map((it) => rApply(pThen, it.getType('text/plain'), [(b) => (blobText ? rApply(blobText, b, []) : b.text())]));
-              return rApply(pThen, rApply(pAll, Promise, [reads]), [(ts) => {
-                for (const t of ts) if (risky(t)) { warn(t); return undefined; }
-                if (payLook) for (const t of ts) payLook(t, 'copy');
-                return rApply(wr, self, args);
-              }]);
-            } catch (e) { return rApply(wr, self, args); }
+          const typesOf = getter(w.ClipboardItem, 'types'), typeOf = w.ClipboardItem && w.ClipboardItem.prototype.getType;
+          if (wr && typesOf && typeOf && blobText) C.write = function (items) {
+            const self = this;
+            let list;
+            try { list = rApply(aFrom, Arr, [items]); } catch (e) { return rApply(pReject, Prom, [e]); }
+            const n = list.length;
+            // A lista vai ao motor com um percurso próprio: o de todas as listas a página pode ter trocado.
+            defProp(list, ITER, { value: () => { let i = 0; return { next: () => (i < n ? { value: list[i++], done: false } : { value: undefined, done: true }) }; } });
+            const text = (it) => { const l = read(typesOf, it); if (l) for (let i = 0; i < l.length; i++) if (l[i] === 'text/plain') return true; return false; };
+            const step = (i) => {
+              while (i < n && !text(list[i])) i++;
+              if (i >= n) return rApply(wr, self, [list]);
+              return rApply(pThen, rApply(typeOf, list[i], ['text/plain']), [(b) => rApply(pThen, rApply(blobText, b, []), [(t) => {
+                if (risky(t)) { warn(t); return undefined; }
+                if (payLook) payLook(t, 'copy');
+                return step(i + 1);
+              }])]);
+            };
+            try { return step(0); } catch (e) { return rApply(pReject, Prom, [e]); }
           };
         }
         const D = w.DataTransfer && w.DataTransfer.prototype;
-        if (D && D.setData && !guarded.has(D)) {
-          guarded.add(D);
+        const plainOk = (f, v) => {
+          if (!rApply(rxTest, TEXTFMT, [f])) return true;
+          if (risky(v)) { warn(v); return false; }
+          if (payLook) payLook(v, 'copy');
+          return true;
+        };
+        if (D && D.setData && first(D)) {
           const sd = D.setData;
           D.setData = function (fmt, val) {
-            if (rApply(rxTest, TEXTFMT, [Str(fmt)])) {
-              const v = Str(val);
-              if (risky(v)) { warn(v); return undefined; }
-              if (payLook) payLook(v, 'copy');
-            }
-            return rApply(sd, this, arguments);
+            if (arguments.length < 2) return rApply(sd, this, arguments);
+            const f = Str(fmt), v = Str(val);
+            return plainOk(f, v) ? rApply(sd, this, [f, v]) : undefined;
+          };
+        }
+        const IL = w.DataTransferItemList && w.DataTransferItemList.prototype;
+        if (IL && IL.add && first(IL)) {
+          const add = IL.add;
+          IL.add = function (data, type) {
+            if (arguments.length < 2) return rApply(add, this, arguments); // (um arquivo)
+            const v = Str(data), f = Str(type);
+            return plainOk(f, v) ? rApply(add, this, [v, f]) : null;
           };
         }
         const DP = w.Document && w.Document.prototype;
-        if (DP && DP.execCommand && !guarded.has(DP)) {
-          guarded.add(DP);
-          const ec = DP.execCommand;
-          DP.execCommand = function (cmd) {
-            if (rApply(sLower, Str(cmd), []) === 'copy') {
-              let t = '';
-              try {
-                const a = this.activeElement;
-                if (a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT') && typeof a.selectionStart === 'number') t = rApply(sSlice, a.value, [a.selectionStart, a.selectionEnd]);
-              } catch (e) {}
-              try { if (!t) t = Str(this.getSelection ? this.getSelection() : w.getSelection()); } catch (e) {}
-              if (risky(t)) { warn(t); return false; }
+        if (DP && DP.execCommand && first(DP)) {
+          const ec = DP.execCommand, active = getter(w.Document, 'activeElement'), inShadow = getter(w.ShadowRoot, 'activeElement'), shadow = getter(w.Element, 'shadowRoot');
+          const sel = DP.getSelection, selText = w.Selection && w.Selection.prototype.toString;
+          const boxes = [w.HTMLTextAreaElement, w.HTMLInputElement].map((B) => [getter(B, 'value'), getter(B, 'selectionStart'), getter(B, 'selectionEnd')]);
+          // O que o "copiar" vai levar: o texto marcado na caixa em foco ou na página.
+          const bad = (doc) => {
+            let a = read(active, doc);
+            for (let i = 0, x; i < 20 && (x = read(inShadow, read(shadow, a))); i++) a = x;
+            for (let i = 0; i < 2; i++) {
+              const v = read(boxes[i][0], a), from = read(boxes[i][1], a), to = read(boxes[i][2], a);
+              const t = typeof v !== 'string' ? '' : typeof from === 'number' ? rApply(sSlice, v, [from, to]) : v;
+              if (risky(t)) return t;
             }
-            return rApply(ec, this, arguments);
+            let t = '';
+            try { t = Str(rApply(selText, rApply(sel, doc, []), [])); } catch (e) {}
+            return risky(t) ? t : '';
+          };
+          DP.execCommand = function (cmd, ui, val) {
+            if (!arguments.length) return rApply(ec, this, arguments);
+            const c = Str(cmd), k = rApply(sLower, c, []), copy = k === 'copy' || k === 'cut';
+            let t = copy ? bad(this) : '';
+            if (t) { warn(t); return false; }
+            const ok = rApply(ec, this, arguments.length > 2 ? [c, ui, val] : [c, ui]);
+            // A página pode trocar a seleção no meio do próprio "copiar": aí o comando sai da área de transferência.
+            if (copy && ok && (t = bad(this))) { warn(t); try { rApply(wipe, w.navigator.clipboard, ['']); } catch (e) {} return false; }
+            return ok;
           };
         }
       } catch (e) {}
+      try { guardWays(w); } catch (e) {}
     };
-    guardWin(window);
-    try {
-      const IF = HTMLIFrameElement.prototype;
+    // Os caminhos de uma janela para outra em branco: quadro, janela aberta por ela, e o quadro pego pelo número
+    // ("window[0]"), que não passa por função nenhuma. Para copiar, porém, o quadro precisa receber o foco, e a janela de
+    // cima é avisada na mesma hora ("blur"): aí os quadros dela são protegidos. Vale para janelas dentro de janelas.
+    const guardWays = (w) => {
+      const key = w.HTMLIFrameElement && w.HTMLIFrameElement.prototype;
+      if (!key || !first(key)) return;
       for (const prop of ['contentWindow', 'contentDocument']) {
-        const d = Object.getOwnPropertyDescriptor(IF, prop);
+        const d = descOf(key, prop);
         if (!d || !d.get || !d.configurable) continue;
         const get = d.get;
-        Object.defineProperty(IF, prop, Object.assign({}, d, {
+        defProp(key, prop, assign({}, d, {
           get() {
             const v = rApply(get, this, []);
             try {
-              const w = prop === 'contentWindow' ? v : v && v.defaultView;
-              if (w && w.Clipboard) guardWin(w); // só passa daqui se for do mesmo site (senão a leitura dá erro)
+              const x = prop === 'contentWindow' ? v : v && v.defaultView;
+              if (x && x.Clipboard) guardWin(x); // só passa daqui se for do mesmo site (senão a leitura dá erro)
             } catch (e) {}
             return v;
           },
         }));
       }
-    } catch (e) {}
+      // Janela em branco aberta pela página: é do mesmo site, e o golpe poderia copiar o comando por ela. (document.open
+      // com três partes é o window.open com outro nome.)
+      for (const [o, k] of [[w, 'open'], [w.Document.prototype, 'open']]) try {
+        const d = descOf(o, k), f = d && d.value;
+        if (typeof f !== 'function' || !d.configurable) continue;
+        defProp(o, k, assign({}, d, { value: { open() {
+          const x = rApply(f, this, arguments);
+          try { if (x && x !== w && x.Clipboard) guardWin(x); } catch (e) {} // (de outro site: a leitura dá erro, e o agente está lá)
+          return x;
+        } }.open }));
+      } catch (e) {}
+      const kids = (x) => { for (let i = 0; i < x.length && i < 200; i++) try { if (x[i].Clipboard) { guardWin(x[i]); kids(x[i]); } } catch (e) {} };
+      w.addEventListener('blur', (e) => { if (e.target === w) kids(w); }, true); // (só o da janela; o dos campos também passa por aqui)
+    };
+    guardWin(window);
   })();
 
   // 0b. Janela anônima: o Akauan fica sabendo se o seu clique foi num link (e para onde ele leva). Assim distingue
@@ -1178,11 +1260,14 @@
   P.errors = [];
   const note = (name, e) => { if (P.errors.length < 20) P.errors.push(name + ': ' + (e && e.message ? e.message : e)); };
   const guard = (name, fn) => { try { fn(); } catch (e) { note(name, e); } };
-  const W = { added: [], text: [], src: [], batch: [], opts: { childList: true, subtree: true } };
+  // "root": pedaço novo da página (quem já está dentro de outro pedaço novo do mesmo lote não vem: o de fora já o contém).
+  // "node": cada elemento novo. "text": texto trocado. "batch": uma vez por lote.
+  // "load": uma vez por lote enquanto o motor monta a página, no lugar dos outros. Ele avisa cada elemento separado
+  // (milhares), e tratar um a um custava mais que o resto do script: ali cada seção olha só o que chegou desde a última vez.
+  const W = { root: [], node: [], text: [], batch: [], load: [], opts: { childList: true, subtree: true } };
   const watch = (kind, fn) => {
-    W[kind].push((x) => { try { fn(x); } catch (e) { note('observador ' + kind, e); } });
+    W[kind].push((x, y) => { try { fn(x, y); } catch (e) { note('observador ' + kind, e); } });
     if (kind === 'text') W.opts.characterData = true;
-    if (kind === 'src') { W.opts.attributes = true; W.opts.attributeFilter = ['src']; }
   };
 
   // Folhas de estilo controladas pelo navegador (podem ser desligadas em "Mostrar conteúdo oculto").
@@ -1282,7 +1367,21 @@
 
     // Roda antes de cada pintura da tela: o bloco some antes de você ver.
     watch('text', checkText);
-    watch('added', scan);
+    watch('root', scan);
+    // Montagem: segue do último texto visto (a página cresce do começo para o fim). O último é conferido de novo, porque
+    // pode ter chegado pela metade. No fim, a página inteira de uma vez: pega o que um script pôs no meio.
+    let walk = null, last = null;
+    const fresh = (n) => {
+      const v = n.nodeValue;
+      if (v && v.length > 2 && !(v.length > 300 && n.parentNode && SKIP[n.parentNode.nodeName])) checkText(n);
+    };
+    watch('load', (done) => {
+      if (done) { walk = last = null; if (document.body) scan(document.body); return; }
+      if (last && !last.isConnected) walk = null;
+      if (!walk) { walk = document.createTreeWalker(document, NodeFilter.SHOW_TEXT); last = null; }
+      if (last) fresh(last);
+      for (let n; (n = walk.nextNode());) { last = n; fresh(n); }
+    });
   }
   });
 
@@ -1439,7 +1538,9 @@
       const list = node.getElementsByTagName('iframe');
       if (list.length) Array.prototype.slice.call(list).forEach(one);
     };
-    watch('added', scanEmbeds);
+    watch('root', scanEmbeds);
+    const all = document.getElementsByTagName('iframe'); // (lista viva: perguntar o tamanho não custa nada)
+    watch('load', () => { for (let i = 0; i < all.length; i++) if (!all[i].__plumaSrc) { Array.prototype.slice.call(all, i).forEach((f) => { if (!f.__plumaSrc) one(f); }); break; } });
   }
   });
 
@@ -1448,49 +1549,72 @@
   // ---------------------------------------------------------------------------
   if (CFG.prefetch && /^https?:$/.test(location.protocol)) {
     const SPA = /(^|\.)(youtube\.com|whatsapp\.com|google\.com|x\.com|twitter\.com|facebook\.com|instagram\.com|threads\.(net|com)|linkedin\.com|reddit\.com|github\.com|netflix\.com|primevideo\.com|spotify\.com|discord\.com|notion\.so|live\.com|office\.com|microsoft\.com|tiktok\.com|globoplay\.globo\.com|max\.com|disneyplus\.com|twitch\.tv)$/;
-    const addRules = () => {
+    // O endereço só entra na lista do motor quando o mouse para no link. Antes, as regras ("todo link do site, menos os de
+    // sair, apagar...") ficavam na página, e o motor conferia cada link com cada condição já na montagem, e de novo a cada
+    // mudança: 18 ms por página de notícias, usados ou não.
+    const AVOID = /logout|logoff|sign-?out|sair|excluir|delete|remove|unsubscribe|cancel|desconectar|apagar/i;
+    const here = (u) => { const i = u.indexOf('#'); return i < 0 ? u : u.slice(0, i); };
+    // O endereço do link, se vale a pena adiantar: do mesmo site, sem ser o desta página nem um que faça alguma coisa.
+    const worth = (a) => {
+      const h = a.getAttribute('href');
+      if (!h || h[0] === '#' || a.origin !== location.origin || AVOID.test(h) || a.target === '_blank' || a.hasAttribute('download') || /\bnofollow\b/i.test(a.rel || '')) return '';
+      return here(a.href) === here(location.href) ? '' : a.href;
+    };
+    // Pedidos ainda valendo, por tipo. O motor esquece a página adiantada depois de uns minutos.
+    const asked = { prefetch: new Map(), prerender: new Map() };
+    let barred = false, watching = false; // a política do site (CSP) recusa: uma tentativa por página, e chega
+    const ask = (kind, url, keep) => {
+      if (barred) return;
+      if (!watching) { watching = true; addEventListener('securitypolicyviolation', (e) => { if (e.blockedURI === 'inline' && /^script-src/.test(e.effectiveDirective)) barred = true; }, true); }
+      const m = asked[kind], old = m.get(url), now = performance.now();
+      if (old && now - old.at < 240000 && old.el.isConnected) return;
+      if (old) { old.el.remove(); m.delete(url); }
+      const el = document.createElement('script');
+      el.type = 'speculationrules';
+      el.textContent = JSON.stringify({ [kind]: [{ source: 'list', urls: [url] }] });
+      (document.head || document.documentElement).appendChild(el);
+      m.set(url, { el, at: now });
+      if (m.size > keep) { const k = m.keys().next().value; m.get(k).el.remove(); m.delete(k); }
+    };
+    // Sites que trocam de "página" sem recarregar (YouTube, WhatsApp Web, Gmail...) cuidam do clique sozinhos, e a página
+    // montada seria jogada fora: ficam só com a pré-busca. Os que não estão na lista se revelam na primeira troca.
+    let build = isTop && CFG.prerender !== false && !SPA.test(location.hostname);
+    const linkAt = (e) => {
+      let t = e.target;
+      if (t && t.shadowRoot) t = e.composedPath()[0];
+      return t && t.closest ? t.closest('a[href],area[href]') : null;
+    };
+    let over = null, timer = 0;
+    const start = () => {
+      if (!(HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules'))) return;
+      const opt = { capture: true, passive: true };
+      // Mouse parado sobre o link: baixa a página.
+      addEventListener('mouseover', (e) => {
+        const a = linkAt(e);
+        if (a === over) return;
+        over = a;
+        if (timer) { clearTimeout(timer); timer = 0; }
+        if (a && e.isTrusted) timer = setTimeout(() => { timer = 0; try { const u = over === a && worth(a); if (u) ask('prefetch', u, 6); } catch (x) {} }, 150);
+      }, opt);
+      // Botão do mouse apertado: monta a página inteira enquanto o dedo ainda não soltou (100 a 200 ms). Ao soltar, ela
+      // aparece pronta. Só começa quando você já está clicando: nada é montado à toa.
+      addEventListener('pointerdown', (e) => {
+        if (!e.isTrusted || e.button !== 0 || e.ctrlKey || e.shiftKey || e.metaKey || e.altKey) return;
+        try { const a = linkAt(e), u = a && worth(a); if (u) { if (build) ask('prerender', u, 2); else ask('prefetch', u, 6); } } catch (x) {}
+      }, opt);
       try {
-        if (!(HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules'))) return;
-        const avoid = ['logout', 'logoff', 'signout', 'sign-out', 'sair', 'excluir', 'delete', 'remove',
-          'unsubscribe', 'cancel', 'desconectar', 'apagar']
-          .map((w) => "a[href*='" + w + "' i]").join(', ');
-        const s = document.createElement('script');
-        s.type = 'speculationrules';
-        const where = {
-          and: [
-            { href_matches: '/*' },
-            { not: { selector_matches: avoid } },
-            { not: { selector_matches: "[rel~='nofollow'], [download], [target='_blank']" } },
-          ],
-        };
-        // Mouse parado sobre o link: baixa a página.
-        s.textContent = JSON.stringify({ prefetch: [{ where, eagerness: 'moderate' }] });
-        (document.head || document.documentElement).appendChild(s);
-        // Botão do mouse apertado: monta a página inteira enquanto o dedo ainda não soltou (100 a 200 ms).
-        // Ao soltar, ela aparece pronta. Só começa quando você já está clicando: nada é montado à toa.
-        // Exceto em sites que trocam de "página" sem recarregar (YouTube, WhatsApp Web, Gmail...): eles cuidam
-        // do clique sozinhos, e a página montada seria jogada fora. Esses ficam só com a pré-busca.
-        if (SPA.test(location.hostname) || CFG.prerender === false) return;
-        const r = document.createElement('script');
-        r.type = 'speculationrules';
-        r.textContent = JSON.stringify({ prerender: [{ where, eagerness: 'conservative' }] });
-        (document.head || document.documentElement).appendChild(r);
-        try {
-          // Site que não está na lista, mas troca de página sem recarregar: desliga a montagem na primeira troca.
-          if (window.navigation) navigation.addEventListener('navigate', (e) => {
-            if (e.destination && e.destination.sameDocument && !e.hashChange && r.isConnected) r.remove();
-          });
-        } catch (e) {}
+        if (build && window.navigation) navigation.addEventListener('navigate', (e) => {
+          if (e.destination && e.destination.sameDocument && !e.hashChange) { build = false; asked.prerender.forEach((x) => x.el.remove()); asked.prerender.clear(); }
+        });
       } catch (e) {}
     };
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addRules, { once: true });
-    else addRules();
+    start();
   }
 
   // ---------------------------------------------------------------------------
   // 8. Aba em segundo plano gastando CPU: avisa o navegador para congelá-la.
   // ---------------------------------------------------------------------------
-  try {
+  if (isTop) try {
     let busy = [];
     new PerformanceObserver((list) => {
       if (document.visibilityState !== 'hidden') { busy = []; return; }
@@ -1516,12 +1640,19 @@
   // O mesmo class="..." se repete em centenas de elementos (cards, itens de lista): cada texto de classe só é
   // quebrado em partes uma vez (numa página de 40 mil elementos, 28 ms viram 6 ms).
   const seenClassAttr = new Set();
+  // Classes e ids com nome de janela ("modal", "popup"...), para a seção 11 procurar direto por eles: a procura por
+  // pedaço de nome em todos os elementos custava dez vezes mais. "onBox": avisa quando aparece um nome novo.
+  const BOX_HINT = /modal|dialog|adblock|overlay|popup|lightbox|fc-ab-root/i;
+  const boxNames = new Set();
+  let boxNew = [], onBox = null;
+  const boxName = (t) => { const q = t[0] + (window.CSS && CSS.escape ? CSS.escape(t.slice(1)) : t.slice(1)); if (boxNames.size < 400 && !boxNames.has(q)) { boxNames.add(q); boxNew.push(q); } };
   // A seção 10 (caixas de anúncio "carregando" para sempre) só procura na página se alguma classe tiver um destes
   // nomes: na maioria dos sites, nenhuma tem, e a procura (que lê todos os elementos) nem roda.
   const SKEL = /skeleton|placeholder|shimmer/i;
   let skelSeen = false;
   const collect = (el, out) => {
-    if (el.id) { const t = '#' + el.id; if (!seenTokens.has(t)) { seenTokens.add(t); out.push(t); } }
+    const id = el.id;
+    if (id) { const t = '#' + id; if (!seenTokens.has(t)) { seenTokens.add(t); out.push(t); if (BOX_HINT.test(t)) boxName(t); } }
     const c = el.getAttribute('class');
     if (c) {
       if (seenClassAttr.has(c)) return;
@@ -1531,11 +1662,14 @@
       for (const n of c.split(/\s+/)) {
         if (!n) continue;
         const t = '.' + n;
-        if (!seenTokens.has(t)) { seenTokens.add(t); out.push(t); }
+        if (!seenTokens.has(t)) { seenTokens.add(t); out.push(t); if (BOX_HINT.test(t)) boxName(t); }
       }
     }
   };
+  // Montagem: a lista de elementos só cresce no fim, e cada passada continua de onde a anterior parou.
+  let upTo = 0, upEl = null, rounds = 0;
   const flushTokens = () => {
+    if (tokenTimer) clearTimeout(tokenTimer);
     tokenTimer = 0;
     const out = [];
     let roots = pendingRoots;
@@ -1552,28 +1686,30 @@
       if (r.nodeType !== 1 || !r.isConnected) continue;
       collect(r, out);
       if (r.firstElementChild) {
-        const list = r.querySelectorAll('[id],[class]');
-        for (let i = 0; i < list.length; i++) collect(list[i], out);
+        const list = r.querySelectorAll('[id],[class]'), n = list.length, whole = r === document.documentElement;
+        for (let i = whole && upTo && n >= upTo && list[upTo - 1] === upEl ? upTo : 0; i < n; i++) collect(list[i], out);
+        if (whole && document.readyState === 'loading') { upTo = n; upEl = n ? list[n - 1] : null; } else if (whole) { upTo = 0; upEl = null; }
       }
     }
     if (seenTokens.size > 50000) { seenTokens.clear(); seenClassAttr.clear(); }
-    for (let i = 0; i < out.length; i += 2000) post('t ' + nonce + ' ' + out.slice(i, i + 2000).join(' '));
+    // (Quadro interno: o Akauan só responde à página principal. A coleta serve às seções 10 e 11, sem ir até ele.)
+    if (isTop) for (let i = 0; i < out.length; i += 2000) post('t ' + nonce + ' ' + out.slice(i, i + 2000).join(' '));
+    if (boxNew.length) { const l = boxNew; boxNew = []; if (onBox) onBox(l.join(',')); }
   };
   const queueRoot = (n) => {
     if (!tokensOn) return;
     // Aba em segundo plano: não junta nada agora; ao voltar, confere a página inteira de uma vez.
     if (document.visibilityState === 'hidden') { missedWhileHidden = true; return; }
-    // Página grande carregando: cada elemento chega separado e a fila cresce aos milhares. Passado um ponto,
-    // vale mais conferir a página inteira de uma vez do que guardar e depois desembaraçar a fila.
-    if (pendingRoots.length >= 256 && document.readyState !== 'complete') {
-      if (pendingRoots[0] !== document.documentElement) pendingRoots = [document.documentElement];
-    } else pendingRoots.push(n);
-    // Enquanto a página carrega, responde rápido; depois, junta as mudanças em lotes maiores.
-    if (!tokenTimer) tokenTimer = setTimeout(flushTokens, document.readyState === 'complete' ? 400 : 60);
+    // Muita coisa de uma vez: vale mais conferir a página inteira do que guardar e depois desembaraçar a fila.
+    if (n === document.documentElement || pendingRoots.length >= 256) pendingRoots = [document.documentElement];
+    else if (pendingRoots[0] !== document.documentElement) pendingRoots.push(n);
+    // Enquanto a página carrega, responde rápido (e vai espaçando, se ela demora); depois, junta em lotes maiores.
+    if (!tokenTimer) tokenTimer = setTimeout(flushTokens, document.readyState === 'complete' ? 400 : Math.min(60 + 30 * rounds++, 300));
   };
   if (tokensOn) {
     // Elemento sem id, sem classe e sem filhos (span, a, path...) não traz nada para as regras: nem entra na fila.
-    watch('added', (n) => { if (tokensOn && n.nodeType === 1 && (n.id || n.firstElementChild || n.hasAttribute('class'))) queueRoot(n); });
+    watch('root', (n) => { if (tokensOn && n.nodeType === 1 && (n.firstElementChild || n.id || n.hasAttribute('class'))) queueRoot(n); });
+    watch('load', () => queueRoot(document.documentElement));
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState !== 'hidden' && missedWhileHidden) {
         missedWhileHidden = false;
@@ -1699,7 +1835,7 @@
       '[class*="dialog" i],[class*="adblock" i],[id*="adblock" i],[class*="overlay" i],[id*="overlay" i],' +
       '[class*="popup" i],[id*="popup" i],[class*="lightbox" i],[class*="fc-ab-root"]';
     const FC = '.fc-ab-root';   // aviso de bloqueador do Google
-    const BOX_HINT = /modal|dialog|adblock|overlay|popup|lightbox|fc-ab-root/i;
+    const ROLE = '[role="dialog"],[role="alertdialog"],[aria-modal="true"],dialog'; // o começo de BOX, sem os nomes
     // Pedaço do texto que toda frase do aviso (NAG, acima) tem. Elemento novo direto na página sem nenhum destes no
     // texto não pode ser o aviso, e não chega a pedir o estilo calculado (que obriga o navegador a refazer o estilo
     // da página, no meio da montagem). Folga de propósito: dar a mais só custa a conferência completa, como antes.
@@ -1768,14 +1904,21 @@
       if (el.matches && el.matches(FC)) { try { el.remove(); } catch (e) {} }
       unlock();
     };
+    // Janelas com nome novo na página (a coleta de classes acabou de ver): confere na hora.
+    onBox = (names) => {
+      if (!antiOn) return;
+      const l = document.querySelectorAll(names);
+      for (let i = 0; i < l.length && i < 200; i++) if (isNag(l[i])) { hide(l[i].matches(FC) ? l[i] : outerBox(l[i])); return; }
+    };
     // Procura aviso dentro de "root" (página, pedaço novo ou compartimento isolado). Devolve true se achou.
-    const scanNag = (root) => {
+    // "byName": procura pelos nomes já coletados, em vez de por pedaço de nome em cada elemento.
+    const scanNag = (root, byName) => {
       if (!antiOn || !root) return false;
       if (root.nodeType === 1 && root.matches(FC)) { hide(root); return true; }
       const fc = root.querySelector ? root.querySelector(FC) : null;
       if (fc) { hide(fc); return true; }
       const list = root.nodeType === 1 && root.matches(BOX) ? [root] : [];
-      if (root.querySelectorAll) list.push.apply(list, root.querySelectorAll(BOX));
+      if (root.querySelectorAll) list.push.apply(list, root.querySelectorAll(!byName || !tokensOn ? BOX : boxNames.size ? ROLE + ',' + [...boxNames].join(',') : ROLE));
       for (let i = 0; i < list.length; i++) {
         if (!isNag(list[i])) continue;
         hide(outerBox(list[i]));
@@ -1810,13 +1953,13 @@
       const frames = document.getElementsByTagName('iframe');
       for (let i = 0; i < frames.length; i++) {
         const f = frames[i];
-        // Primeiro o que não custa nada: quadro de outro site (quase todos: anúncios, vídeos, botões) não deixa ler
-        // o conteúdo, e nem é medido (medir obriga o navegador a montar a página na hora).
-        let doc = null;
-        try { doc = f.contentDocument; } catch (e) {}
-        if (!doc || !doc.body || f.closest('[' + HID + ']')) continue;
+        // Primeiro o tamanho: roda na folga, com a página já montada, e medir não custa quase nada. Olhar dentro de um
+        // quadro do mesmo site obriga o motor a preparar JavaScript nele (mais de 1 ms por quadro, quase sempre à toa).
         const r = f.getBoundingClientRect();
         if (r.width * r.height < innerWidth * innerHeight * 0.25) continue;
+        let doc = null;
+        try { doc = frameDoc ? frameDoc.call(f) : f.contentDocument; } catch (e) {}
+        if (!doc || !doc.body || f.closest('[' + HID + ']')) continue;
         if (doc.querySelector(FC) || isNag(doc.body)) hide(f);
       }
     };
@@ -1874,39 +2017,45 @@
       }
       if (found) unlock(); // a rolagem costuma vir travada junto
     };
-    const sweep = () => {
+    // "quick": pelos nomes já coletados. Um nome que o site trocou depois, no mesmo elemento, só a outra acha: elas se alternam.
+    const sweep = (quick, building) => {
       if (!antiOn || !document.body) return;
-      scanNag(document.body);
+      if (quick && tokensOn && pendingRoots.length) flushTokens();
+      scanNag(document.body, quick);
       scanShadows();
+      if (building) return; // (nenhum aviso apareceu ainda: não há véu que tenha sobrado, e os quadros estão vazios)
       scanFrames();
       sweepVeils();
     };
     if (antiOn) {
       // As varreduras atrasadas só rodam se a página ganhou conteúdo desde a última (elementos ou texto
       // fora de estilos e scripts) e se a aba está à vista; aba escondida confere quando voltar.
-      let nagDirty = false, nagPending = false;
+      let nagDirty = false, nagPending = false, turn = 0;
       // Na folga do navegador (nunca disputando um quadro com a rolagem ou o vídeo); no máximo 1 s depois.
       const idle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 1000 }) : setTimeout(fn, 0));
       const lazySweep = () => {
         if (document.visibilityState === 'hidden') { nagPending = true; return; }
         if (!nagDirty) return;
         nagDirty = false;
-        idle(sweep);
+        const quick = turn++ % 2 === 1;
+        idle(() => sweep(quick));
       };
       document.addEventListener('visibilitychange', () => {
         if (nagPending && document.visibilityState === 'visible') { nagPending = false; lazySweep(); }
       });
-      const fullSweep = () => { nagDirty = false; sweep(); };
+      const fullSweep = (building) => { nagDirty = false; sweep(true, building); };
       let frameTimer = 0;
       // Aviso colocado direto na página (caso mais comum): confere na hora, antes de aparecer.
-      watch('added', (n) => {
-        if (n.nodeType === 3) { const p = n.parentNode; if (p && !SKIPTXT[p.nodeName]) nagDirty = true; return; }
-        if (n.nodeType === 1) nagDirty = true;
-        if (!antiOn || n.nodeType !== 1) return;
+      watch('load', () => { nagDirty = true; });
+      watch('node', (n, p) => {
+        if (n.nodeType === 3) { if (!nagDirty && p && !SKIPTXT[p.nodeName]) nagDirty = true; return; }
+        if (n.nodeType !== 1) return;
+        nagDirty = true;
+        if (!antiOn) return;
         // Quadro novo (antes do teste de filho direto da página, que é onde ele costuma entrar): uma conferência dos
         // quadros pouco depois, uma só para todos os que chegarem juntos (páginas de anúncio inserem dezenas).
-        if (n.tagName === 'IFRAME') { if (!frameTimer) frameTimer = setTimeout(() => { frameTimer = 0; scanFrames(); }, 800); return; }
-        if (n.parentNode === document.body) { bodyChild(n); return; }
+        if (n.tagName === 'IFRAME') { if (!frameTimer) frameTimer = setTimeout(() => idle(() => { frameTimer = 0; if (antiOn) scanFrames(); }), 800); return; }
+        if (p === document.body) { bodyChild(n); return; }
         // Os seletores do aviso só podem valer se o nome da classe ou do id tiver uma destas palavras, ou se o
         // elemento for um diálogo: uma expressão só descarta quase todo elemento, sem o avaliador de seletores.
         const cls = n.getAttribute('class'); // (classe e id testados à parte: sem montar um texto por elemento)
@@ -1916,10 +2065,10 @@
       let shadowTimer = 0;
       onShadow = () => { if (!shadowTimer) shadowTimer = setTimeout(() => { shadowTimer = 0; scanShadows(); }, 400); };
       // Aviso que já estava escondido na página e o site só "liga" depois, ou que demora a aparecer.
-      document.addEventListener('DOMContentLoaded', fullSweep, { once: true });
+      document.addEventListener('DOMContentLoaded', () => fullSweep(true), { once: true });
       // Na carga completa, a página já está à vista: a varredura espera a folga do navegador (a da montagem, acima,
       // continua na hora).
-      addEventListener('load', () => { idle(fullSweep); [2000, 6000, 12000, 20000, 30000].forEach((ms) => setTimeout(lazySweep, ms)); }, { once: true });
+      addEventListener('load', () => { idle(() => fullSweep(false)); [2000, 6000, 12000, 20000, 30000].forEach((ms) => setTimeout(lazySweep, ms)); }, { once: true });
     }
   }
   });
@@ -2126,22 +2275,32 @@
     }
   } catch (e) {}
   // Liga o observador único com tudo o que as seções pediram.
-  if (W.added.length || W.text.length || W.src.length || W.batch.length) {
-    const added = W.added, text = W.text, src = W.src, batch = W.batch;
+  if (W.root.length || W.node.length || W.text.length || W.batch.length) {
+    const roots = W.root, nodes = W.node, text = W.text, batch = W.batch, load = W.load;
+    let building = document.readyState === 'loading';
+    if (building) document.addEventListener('readystatechange', () => {
+      if (!building) return;
+      building = false;
+      for (let k = 0; k < load.length; k++) load[k](true);
+    });
     new MutationObserver((muts) => {
-      for (let i = 0; i < muts.length; i++) {
-        const m = muts[i];
-        if (m.type === 'childList') {
-          const a = m.addedNodes;
-          for (let j = 0; j < a.length; j++) {
-            const nd = a[j];
-            if (!nd.isConnected) continue; // entrou e já saiu no mesmo lote: nada a conferir
-            for (let k = 0; k < added.length; k++) added[k](nd);
-          }
-        } else if (m.type === 'characterData') {
-          for (let k = 0; k < text.length; k++) text[k](m.target);
-        } else {
-          for (let k = 0; k < src.length; k++) src[k](m.target);
+      if (building) for (let k = 0; k < load.length; k++) load[k](false);
+      else {
+        // Quem está dentro de outro pedaço que chegou no mesmo lote já foi visto com ele.
+        const lot = muts.length > 1 ? new Set() : null;
+        for (let i = 0; i < muts.length; i++) {
+          const m = muts[i];
+          if (m.type === 'childList') {
+            const a = m.addedNodes;
+            for (let j = 0; j < a.length; j++) {
+              const nd = a[j];
+              if (!nd.isConnected) continue; // entrou e já saiu no mesmo lote: nada a conferir
+              const p = nd.parentNode;
+              if (!lot || !lot.has(p)) for (let k = 0; k < roots.length; k++) roots[k](nd);
+              if (lot && nd.nodeType === 1) lot.add(nd);
+              for (let k = 0; k < nodes.length; k++) nodes[k](nd, p);
+            }
+          } else for (let k = 0; k < text.length; k++) text[k](m.target);
         }
       }
       for (let k = 0; k < batch.length; k++) batch[k]();
@@ -2213,7 +2372,7 @@
 
   if (/^https?:$/.test(location.protocol)) {
     helloSent = true;
-    post({ type: 'hello', nonce });
+    if (isTop) post({ type: 'hello', nonce });
     queueRoot(document.documentElement || document);
     // Garantia: se o Akauan não respondeu (motor que só conversa pelo endereço público), devolve o
     // "chrome.webview" à página e se apresenta de novo. Os quadros internos nunca recebem resposta.
@@ -2232,6 +2391,6 @@
   addEventListener('pageshow', (e) => {
     if (!e.persisted) return;
     P.bfRestores = (P.bfRestores || 0) + 1;
-    post({ type: 'hello', nonce, exposed });
+    if (isTop) post({ type: 'hello', nonce, exposed });
   });
 })();

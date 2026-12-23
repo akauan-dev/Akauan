@@ -137,52 +137,96 @@ namespace Pluma
             }
         }
 
-        /// <summary>
-        /// Escreve os dados no comentário (veja o começo do scriptlets.js), numa passada só. A parte dos sites vai como
-        /// está, menos as linhas que não serviriam: site com letra fora do ASCII (o endereço sempre chega ao script
-        /// em ASCII, "xn--...") ou com "*/". Antes, uma linha dessas recusava a tabela inteira (um cache feito pela
-        /// 1.5.55 ou 1.5.56 podia trazê-las), e as regras +js sumiam até a próxima atualização das listas. Nos
-        /// conjuntos de regras, o que passa de U+007E vira \uXXXX (o JSON.parse desfaz) e "*/" vira "*\/" (o JSON lê
-        /// "\/" como "/"). false: dados fora do formato.
-        /// </summary>
-        static bool WriteData(StringBuilder sb, string data)
+        // ------------------------------------------------------------------ Dados das regras, encolhidos
+        //
+        // O script vai inteiro para cada página e cada quadro de outro site, e o motor o copia e lê antes de mostrar qualquer
+        // coisa. Como texto ("site<tab>N" e as regras em JSON), as listas do uBlock davam 1,4 MB, que atrasavam cada página em
+        // uns 18 ms e gastavam 6 MB nela, para quase nunca servir: poucos sites têm regra. Agora são uns 370 KB:
+        //   linha 0: os sites, em 93 gavetas pela primeira das 5 letras do código deles (Code). Cada um ocupa 7 letras: as
+        //            outras 4 do código e o número do conjunto de regras em 3 (Digit);
+        //   linha 1: quantos sites há em cada gaveta; linha 2: quantos conjuntos há em cada bloco (separados por vírgula);
+        //   depois: os blocos, um por linha, comprimidos (deflate, base64), com um conjunto por linha dentro.
+        // Dois sites com o mesmo código é possível, mas raro: 1 chance em 150 mil por endereço consultado, e a consequência
+        // seria uma defesa que não acha nada para fazer.
+
+        const int Base = 93, BlockSize = 20 * 1024;
+
+        /// <summary>Algarismo de 0 a 92 numa letra de "!" a "~", sem o "*" (os dados ficam num comentário).</summary>
+        static char Digit(int n) => (char)(n + 33 < '*' ? n + 33 : n + 34);
+        static int Value(char c) => c > '*' ? c - 34 : c - 33;
+
+        static string Code(string host)
         {
-            int h0 = data.IndexOf('\n');
-            if (h0 <= 0 || !int.TryParse(data.Substring(0, h0), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int len) ||
-                len < 0 || h0 + len > data.Length) return false;
-            int hend = h0 + len;
-            // Sites: as linhas boas, uma a uma (o tamanho no começo é refeito se alguma ficar de fora).
-            int headAt = sb.Length;
-            sb.Append(len.ToString(System.Globalization.CultureInfo.InvariantCulture));
-            int sitesAt = sb.Length, dropped = 0;
-            for (int i = h0; i < hend; )
+            unchecked
             {
-                int e = data.IndexOf('\n', i + 1);
-                if (e < 0 || e > hend) e = hend;
-                bool ok = true;
-                for (int k = i + 1; k < e; k++)
+                uint h = 0x811c9dc5;
+                foreach (char c in host) h = (h ^ c) * 0x01000193;
+                h ^= h >> 16; h *= 0x85ebca6b; h ^= h >> 13; h *= 0xc2b2ae35; h ^= h >> 16;
+                var r = new char[5];
+                for (int i = 0; i < 5; i++) { r[i] = Digit((int)(h % Base)); h /= Base; }
+                return new string(r);
+            }
+        }
+
+        /// <summary>Junta tudo no formato acima. "sites": o conjunto de regras (JSON, uma linha) de cada site.</summary>
+        public static string Pack(IEnumerable<KeyValuePair<string, string>> sites)
+        {
+            // Em ordem alfabética, conjuntos parecidos ficam lado a lado e comprimem melhor.
+            var groups = sites.GroupBy(x => x.Value, x => x.Key, StringComparer.Ordinal).OrderBy(g => g.Key, StringComparer.Ordinal).ToList();
+            if (groups.Count == 0) return "";
+            var drawers = new List<string>[Base];
+            for (int i = 0; i < Base; i++) drawers[i] = new List<string>();
+            StringBuilder sizes = new StringBuilder(), blocks = new StringBuilder(), block = new StringBuilder();
+            int inBlock = 0, id = 0;
+            void Close()
+            {
+                if (inBlock == 0) return;
+                sizes.Append(sizes.Length > 0 ? "," : "").Append(inBlock);
+                using (var ms = new MemoryStream())
                 {
-                    char c = data[k];
-                    if (c > 0x7E || (c == '/' && data[k - 1] == '*')) { ok = false; break; }
+                    var raw = Encoding.ASCII.GetBytes(block.ToString());
+                    using (var z = new System.IO.Compression.DeflateStream(ms, System.IO.Compression.CompressionLevel.Optimal, true)) z.Write(raw, 0, raw.Length);
+                    blocks.Append('\n').Append(Convert.ToBase64String(ms.ToArray()));
                 }
-                if (ok) sb.Append(data, i, e - i); else dropped++;
-                i = e;
+                block.Clear(); inBlock = 0;
             }
-            if (dropped > 0)
+            foreach (var g in groups)
             {
-                var fixedLen = (sb.Length - sitesAt).ToString(System.Globalization.CultureInfo.InvariantCulture);
-                sb.Remove(headAt, sitesAt - headAt).Insert(headAt, fixedLen);
-                Log.Write("Regras +js: " + dropped + " site(s) com endereço fora do formato ficaram de fora");
+                var num = new string(new[] { Digit(id / (Base * Base)), Digit(id / Base % Base), Digit(id % Base) });
+                foreach (var host in g) { var c = Code(host); drawers[Value(c[0])].Add(c.Substring(1) + num); }
+                id++;
+                foreach (char c in g.Key) { if (c > 0x7E) block.Append("\\u").Append(((int)c).ToString("x4")); else block.Append(c); } // (o JSON desfaz)
+                block.Append('\n');
+                inBlock++;
+                if (block.Length > BlockSize) Close();
             }
-            // Conjuntos de regras.
-            for (int k = hend; k < data.Length; k++)
+            Close();
+            foreach (var d in drawers) d.Sort(StringComparer.Ordinal);
+            return string.Concat(drawers.SelectMany(d => d)) + "\n" + string.Join(",", drawers.Select(d => d.Count)) + "\n" + sizes + blocks;
+        }
+
+        /// <summary>As regras de um site (JSON), ou null. O mesmo caminho do scriptlets.js; aqui, só para o diagnóstico.</summary>
+        public static string Find(string data, string host)
+        {
+            int n0 = data.IndexOf('\n'), n1 = data.IndexOf('\n', n0 + 1), n2 = data.IndexOf('\n', n1 + 1);
+            if (n0 < 7 || n1 < 0 || n2 < 0) return null;
+            var code = Code(host);
+            var counts = data.Substring(n0 + 1, n1 - n0 - 1).Split(',').Select(x => int.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToList();
+            int at = counts.Take(Value(code[0])).Sum() * 7, stop = at + counts[Value(code[0])] * 7;
+            while (at < stop && string.CompareOrdinal(data, at, code, 1, 4) != 0) at += 7;
+            if (at >= stop) return null;
+            int id = (Value(data[at + 4]) * Base + Value(data[at + 5])) * Base + Value(data[at + 6]);
+            int from = n2 + 1;
+            foreach (var s in data.Substring(n1 + 1, n2 - n1 - 1).Split(','))
             {
-                char c = data[k];
-                if (c > 0x7E) sb.Append("\\u").Append(((int)c).ToString("x4"));
-                else if (c == '/' && k > hend && data[k - 1] == '*') sb.Append("\\/");
-                else sb.Append(c);
+                int end = data.IndexOf('\n', from), k = int.Parse(s, System.Globalization.CultureInfo.InvariantCulture);
+                if (end < 0) end = data.Length;
+                if (id < k)
+                    using (var z = new System.IO.Compression.DeflateStream(new MemoryStream(Convert.FromBase64String(data.Substring(from, end - from))), System.IO.Compression.CompressionMode.Decompress))
+                    using (var r = new StreamReader(z, Encoding.ASCII)) return r.ReadToEnd().Split('\n')[id];
+                id -= k; from = end + 1;
             }
-            return true;
+            return null;
         }
 
         /// <summary>Última montagem recusou os dados (o Diagnóstico mostra: as regras existem, mas não foram para as páginas).</summary>
@@ -193,20 +237,16 @@ namespace Pluma
         {
             LastFailed = false;
             if (string.IsNullOrEmpty(data)) return "";
-            // O modelo já está em Latin-1 e os dados saem em ASCII: só a lista de sites desligados (pequena) passa pela
-            // conversão. Tudo montado de uma vez, sem copiar o 1 MB de novo a cada troca.
+            // O modelo já está em Latin-1 e os dados são ASCII sem "*": só a lista de sites desligados (pequena) passa pela
+            // conversão.
             var tpl = Template.Replace("/*PLUMA_SL_OFF*/[]", ScriptText.Latin1(Json.Of(offSites.ToList())));
             const string mark = "/*PLUMA_SL_DATA*/";
             int at = tpl.IndexOf(mark, StringComparison.Ordinal);
             if (at < 0) return "";
-            var sb = new StringBuilder(tpl.Length + data.Length + 4096);
-            sb.Append(tpl, 0, at).Append("/*");
-            if (!WriteData(sb, data))
-            {
-                LastFailed = true;
-                Log.Write("Regras +js em formato inesperado: ficam para a próxima atualização das listas");
-                return "";
-            }
+            foreach (char c in data) if (c > 0x7E || c == '*') { LastFailed = true; break; }
+            if (LastFailed) { Log.Write("Regras +js em formato inesperado: ficam para a próxima atualização das listas"); return ""; }
+            var sb = new StringBuilder(tpl.Length + data.Length + 16);
+            sb.Append(tpl, 0, at).Append("/*").Append(data);
             sb.Append("*/").Append(tpl, at + mark.Length, tpl.Length - at - mark.Length);
             return sb.ToString();
         }

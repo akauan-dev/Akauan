@@ -16,14 +16,25 @@ namespace Pluma
     /// Editor de PDF: o leitor de PDF do motor (WebView2) vem com marca-texto, desenho e texto desligados pela
     /// Microsoft. O Akauan traz o PDF.js (o leitor de PDF do Firefox, da Mozilla, licença Apache 2.0), que marca
     /// texto, escreve por cima, desenha e põe imagem, e salva um PDF de verdade com tudo isso.
-    /// O editor e o arquivo são servidos pelo próprio Akauan num endereço interno (https://pdf.pluma/), sem
+    /// O editor e o arquivo são servidos pelo próprio Akauan num endereço interno (https://pdf.akauan/), sem
     /// internet: nada sai do computador. Só carrega quando você pede ("Editar este PDF").
     /// </summary>
     partial class MainForm
     {
-        const string PdfHost = "https://pdf.pluma/";
+        const string PdfHost = "https://pdf.akauan/";
+        // A mesma regra da página do editor (viewer.html), também no cabeçalho: uma versão nova do PDF.js não a leva embora.
+        const string PdfCsp = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self'; img-src 'self' blob: data:; media-src blob:; font-src 'self' data:; connect-src 'self' blob: data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
         static string PdfJsDir => Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "pdfjs");
         static readonly Dictionary<string, (byte[] data, string name)> PdfDocs = new Dictionary<string, (byte[], string)>();
+        const long MaxPdf = 300L * 1024 * 1024, MaxPdfMemory = 200L * 1024 * 1024;
+
+        /// <summary>Lê um PDF do disco, com limite: o arquivo inteiro fica na memória, e o editor faz a cópia dele.</summary>
+        static byte[] ReadPdf(string path)
+        {
+            if (new FileInfo(path).Length > MaxPdf) throw new IOException(L.T("o PDF tem mais de 300 MB"));
+            return File.ReadAllBytes(path);
+        }
+
         static readonly List<string> PdfDocOrder = new List<string>();
         static readonly HashSet<string> PrivatePdfIds = new HashSet<string>(StringComparer.Ordinal); // abertos pela janela anônima
 
@@ -39,15 +50,28 @@ namespace Pluma
 
         static bool IsPdfEditorUrl(string url) => (url ?? "").StartsWith(PdfHost, StringComparison.OrdinalIgnoreCase);
 
-        /// <summary>Cada aba atende o endereço interno do editor (só ele: os outros pedidos nem passam por aqui).</summary>
+        /// <summary>
+        /// A aba do editor atende o endereço interno dele. Só ela: com um filtro ligado, por menor que seja, o motor confere cada
+        /// pedido de rede da aba antes de deixar passar, e nas outras isso seria à toa.
+        /// </summary>
         void HookPdfEditor(BrowserTab tab, CoreWebView2 core)
         {
-            try
+            if (tab.Account == BrowserTab.PdfAccount || (_private && IsPdfEditorUrl(tab.Url)))
             {
-                core.AddWebResourceRequestedFilter(PdfHost + "*", CoreWebView2WebResourceContext.All);
-                core.WebResourceRequested += (s, e) => OnPdfEditorRequest(tab, s as CoreWebView2, e);
+                try
+                {
+                    core.AddWebResourceRequestedFilter(PdfHost + "*", CoreWebView2WebResourceContext.All);
+                    core.WebResourceRequested += (s, e) => OnPdfEditorRequest(tab, s as CoreWebView2, e);
+                }
+                catch (Exception ex) { Log.Write("Editor de PDF (endereço interno): " + ex.Message); }
+                core.NavigationStarting += (s, e) =>
+                {
+                    if (tab.Account != BrowserTab.PdfAccount || IsPdfEditorUrl(e.Uri) || !Url.IsWeb(e.Uri)) return;
+                    e.Cancel = true;
+                    var u = e.Uri;
+                    BeginInvoke((Action)(() => _ = NewTab(u, true, tab)));
+                };
             }
-            catch (Exception ex) { Log.Write("Editor de PDF (endereço interno): " + ex.Message); }
             core.NavigationStarting += (s, e) => { if (tab.IsPdf) { tab.IsPdf = false; if (tab == _active) UpdateToolbar(); } };
         }
 
@@ -55,10 +79,11 @@ namespace Pluma
         {
             string uri = e.Request.Uri ?? "";
             if (!IsPdfEditorUrl(uri) || _env == null) return;
-            // Só a aba do editor é atendida: a página do editor abrindo (navegação principal para pdf.pluma) e os arquivos
-            // que ela pede. Antes, qualquer site conseguia carregar https://pdf.pluma/... (uma imagem, um script) e assim
+            if (!_private && tab.Account != BrowserTab.PdfAccount) return; // só no perfil do editor, onde não há extensões
+            // Só a aba do editor é atendida: a página do editor abrindo (navegação principal para pdf.akauan) e os arquivos
+            // que ela pede. Antes, qualquer site conseguia carregar https://pdf.akauan/... (uma imagem, um script) e assim
             // descobrir que a pessoa usa o Akauan. Sem resposta, o pedido segue para a rede e falha como em qualquer
-            // navegador (o endereço pdf.pluma não existe).
+            // navegador (o endereço pdf.akauan não existe).
             string source = "";
             try { source = core?.Source ?? ""; } catch { }
             bool editor = IsPdfEditorUrl(source) ||
@@ -90,7 +115,7 @@ namespace Pluma
                 }
                 e.Response = body == null
                     ? _env.CreateWebResourceResponse(null, 404, "Not Found", "Content-Type: text/plain")
-                    : _env.CreateWebResourceResponse(body, 200, "OK", "Content-Type: " + type + "\r\nCache-Control: no-cache\r\nX-Frame-Options: SAMEORIGIN\r\nX-Content-Type-Options: nosniff");
+                    : _env.CreateWebResourceResponse(body, 200, "OK", "Content-Type: " + type + "\r\nCache-Control: no-cache" + (type.StartsWith("text/html") ? "\r\nContent-Security-Policy: " + PdfCsp : "") + "\r\nX-Frame-Options: SAMEORIGIN\r\nX-Content-Type-Options: nosniff");
             }
             catch (Exception ex)
             {
@@ -151,7 +176,7 @@ namespace Pluma
                 PdfDocOrder.Add(id);
                 if (_private) PrivatePdfIds.Add(id);
                 // Só os últimos abertos ficam na memória (cada um pode ter dezenas de MB).
-                while (PdfDocOrder.Count > 4) { PdfDocs.Remove(PdfDocOrder[0]); PrivatePdfIds.Remove(PdfDocOrder[0]); PdfDocOrder.RemoveAt(0); }
+                while (PdfDocOrder.Count > 4 || (PdfDocOrder.Count > 1 && PdfDocs.Values.Sum(d => (long)d.data.Length) > MaxPdfMemory)) { PdfDocs.Remove(PdfDocOrder[0]); PrivatePdfIds.Remove(PdfDocOrder[0]); PdfDocOrder.RemoveAt(0); }
             }
             var file = "/doc/" + id + "/" + Uri.EscapeDataString(name);
             _ = NewTab(PdfHost + "web/viewer.html?file=" + Uri.EscapeDataString(file), true, near);
@@ -178,7 +203,7 @@ namespace Pluma
             try
             {
                 if (src.StartsWith("file:", StringComparison.OrdinalIgnoreCase))
-                    data = await Task.Run(() => File.ReadAllBytes(new Uri(src).LocalPath));
+                    data = await Task.Run(() => ReadPdf(new Uri(src).LocalPath));
                 else
                 {
                     // Busca o próprio endereço da aba, de dentro dela: vão junto o login e os cookies do site.
@@ -235,7 +260,7 @@ namespace Pluma
             using (var dlg = new OpenFileDialog { Filter = "PDF (*.pdf)|*.pdf", Title = L.T("Editar um PDF"), InitialDirectory = DownloadsFolder() })
             {
                 if (dlg.ShowDialog(this) != DialogResult.OK) return;
-                try { OpenPdfInEditor(File.ReadAllBytes(dlg.FileName), Path.GetFileName(dlg.FileName), _active); }
+                try { OpenPdfInEditor(ReadPdf(dlg.FileName), Path.GetFileName(dlg.FileName), _active); }
                 catch (Exception ex) { MessageBox.Show(this, L.T("Não deu para abrir o arquivo: ") + ex.Message, L.T("Akauan")); }
             }
         }

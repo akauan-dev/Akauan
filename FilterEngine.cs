@@ -120,11 +120,29 @@ namespace Pluma
         volatile UrlMatcher _popup;
         public HashSet<string> Allowed { get; internal set; } = new HashSet<string>(StringComparer.Ordinal);
         public HashSet<string> PageAllowed { get; internal set; } = new HashSet<string>(StringComparer.Ordinal);
-        public Dictionary<string, List<string>> Cosmetic = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        // Os seletores de cada site, num texto só, um por linha. Uma lista para cada site e cada classe, quase sempre de um item,
+        // era metade da memória das regras. As listas existem só durante a interpretação (Finish).
+        public Dictionary<string, string> Cosmetic = new Dictionary<string, string>(StringComparer.Ordinal);
+        internal Dictionary<string, List<string>> CosmeticLists = new Dictionary<string, List<string>>(StringComparer.Ordinal);
 
         // Regras genéricas ("##.anuncio"), indexadas pela classe ou id que aparece no início do seletor.
         // Só são enviadas à página quando ela realmente tem aquela classe ou id (mesma técnica do uBlock).
-        public Dictionary<string, List<string>> Generic = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        public Dictionary<string, string> Generic = new Dictionary<string, string>(StringComparer.Ordinal);
+        internal Dictionary<string, List<string>> GenericLists = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+
+        /// <summary>Interpretação terminada: as listas viram um texto por chave.</summary>
+        internal void Finish()
+        {
+            Dictionary<string, string> Join(Dictionary<string, List<string>> from)
+            {
+                var d = new Dictionary<string, string>(from.Count, StringComparer.Ordinal);
+                // (".anuncio" na chave ".anuncio", o caso comum: o mesmo texto, sem cópia.)
+                foreach (var kv in from) d[kv.Key] = kv.Value.Count == 1 ? (kv.Value[0] == kv.Key ? kv.Key : kv.Value[0]) : string.Join("\n", kv.Value);
+                return d;
+            }
+            Cosmetic = Join(CosmeticLists); Generic = Join(GenericLists);
+            CosmeticLists = GenericLists = null;
+        }
         public HashSet<string> GenericExceptions { get; internal set; } = new HashSet<string>(StringComparer.Ordinal);
         public Dictionary<string, HashSet<string>> SiteExceptions { get; internal set; } = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
         public HashSet<string> GenericHideSites { get; internal set; } = new HashSet<string>(StringComparer.Ordinal);
@@ -806,6 +824,7 @@ namespace Pluma
                     // Exceções vencem bloqueios exatos.
                     foreach (var a in set.Allowed) set.Blocked.Remove(a);
                     PruneCovered(set.Blocked);
+                    set.Finish();
                     BuildScriptletData(set); // vai junto no cache: a abertura seguinte não refaz
                     // As regras +js cruas (23 mil sites com as listas do uBlock) não servem mais: tudo está nos dados
                     // prontos. Fora da memória e do cache.
@@ -990,6 +1009,24 @@ namespace Pluma
             }
         }
 
+        /// <summary>
+        /// "site.com,~sub.site.com##regra": vale no site, menos naquela parte. Vira uma exceção só dali. (As negações que não
+        /// são parte de nenhum dos sites, como "site.com,~google.com", não mudam nada.)
+        /// </summary>
+        static void KeepOut(string domains, string sel, FilterSet set)
+        {
+            if (domains.IndexOf('~') < 0) return;
+            var all = domains.Split(',').Select(d => d.Trim().ToLowerInvariant()).Where(d => d.Length > 1).ToList();
+            foreach (var d in all.Where(d => d[0] == '~').Select(d => d.Substring(1)))
+            {
+                var labels = d.Split('.');
+                if (!all.Any(p => p[0] != '~' && (d.EndsWith("." + p, StringComparison.Ordinal) ||
+                        (p.EndsWith(".*", StringComparison.Ordinal) && Array.IndexOf(labels, p.Substring(0, p.Length - 2)) is int i && i >= 0 && i < labels.Length - 1)))) continue;
+                if (!set.SiteExceptions.TryGetValue(d, out var hs)) set.SiteExceptions[d] = hs = new HashSet<string>(StringComparer.Ordinal);
+                hs.Add(sel);
+            }
+        }
+
         static void ParseCosmetic(string line, int hh, FilterSet set)
         {
             var sel = line.Substring(hh + 2).Trim();
@@ -1005,17 +1042,18 @@ namespace Pluma
                 // (seriam testados contra todos os elementos de toda página).
                 var key = GenericKey(sel);
                 if (key == null) return;
-                if (!set.Generic.TryGetValue(key, out var gl)) set.Generic[key] = gl = new List<string>();
+                if (!set.GenericLists.TryGetValue(key, out var gl)) set.GenericLists[key] = gl = new List<string>();
                 if (gl.Count < 200 && !gl.Contains(sel)) gl.Add(sel); // a mesma regra costuma vir em mais de uma lista
                 return;
             }
             var domains = line.Substring(0, hh);
             if (domains.EndsWith("#", StringComparison.Ordinal)) return; // "#@#" e afins
+            KeepOut(domains, sel, set);
             foreach (var d0 in domains.Split(','))
             {
                 var d = d0.Trim().ToLowerInvariant();
                 if (d.Length == 0 || d[0] == '~' || d.IndexOf('/') >= 0 || (set.SkipServices && StoreServices.Is(d))) continue;
-                if (!set.Cosmetic.TryGetValue(d, out var list)) set.Cosmetic[d] = list = new List<string>();
+                if (!set.CosmeticLists.TryGetValue(d, out var list)) set.CosmeticLists[d] = list = new List<string>();
                 if (list.Count < 2000 && !list.Contains(sel)) list.Add(sel);
             }
         }
@@ -1024,6 +1062,7 @@ namespace Pluma
         {
             // Sem site (valeria em toda a internet): fora, por segurança e por CPU. Defesa desconhecida: fora.
             if (domains.Length == 0 || domains.EndsWith("#", StringComparison.Ordinal) || !Scriptlets.TryParse(sel, out _)) return;
+            KeepOut(domains, sel, set);
             foreach (var d0 in domains.Split(','))
             {
                 var d = d0.Trim().ToLowerInvariant();
@@ -1065,25 +1104,34 @@ namespace Pluma
         /// </summary>
         internal static void BuildScriptletData(FilterSet set)
         {
-            var hosts = new StringBuilder();
-            var lists = new StringBuilder();
-            var unique = new Dictionary<string, int>(StringComparer.Ordinal);
+            var packed = new List<KeyValuePair<string, string>>();
+            long size = 0;
             var one = new StringBuilder();
             int count = 0;
-            // Sites em ordem (a mesma do JavaScript: código a código): o scriptlets.js acha o site por busca binária,
-            // umas 15 comparações, em vez de varrer a tabela inteira (1 MB) várias vezes em cada quadro de cada página.
-            var keys = set.Scriptlets.Keys.ToList();
+            // Exceção feita só para uma parte de um site com regra ("sub.site.com#@#+js(...)"): vai como uma regra "!", e o
+            // script tira a do site de cima.
+            var undo = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+            foreach (var kv in set.SiteExceptions)
+            {
+                var js = kv.Value.Where(x => x.StartsWith("+js(", StringComparison.Ordinal)).ToList();
+                if (js.Count == 0) continue;
+                var above = Above(kv.Key).Where(set.Scriptlets.ContainsKey).SelectMany(k => set.Scriptlets[k]).ToList();
+                js = js.Where(x => x == "+js()" ? above.Count > 0 : above.Contains(x)).ToList();
+                if (js.Count > 0) undo[kv.Key] = js;
+            }
+            var keys = set.Scriptlets.Keys.Union(undo.Keys).ToList();
             keys.Sort(StringComparer.Ordinal);
             foreach (var key in keys)
             {
-                var values = set.Scriptlets[key];
+                if (!set.Scriptlets.TryGetValue(key, out var values)) values = new List<string>();
+                undo.TryGetValue(key, out var not);
                 if (key.IndexOf('\t') >= 0 || key.IndexOf('\n') >= 0 || key.StartsWith("#", StringComparison.Ordinal)) continue;
                 // Endereço com acento escrito como tal: o site sempre chega ao script em ASCII ("xn--..."), então essa
                 // regra nunca valeria (e o texto deixaria de ser só ASCII). Fica de fora.
                 if (key.Any(ch => ch > 0x7E)) continue;
                 if (IsPageAllowed(key, set)) continue;
                 var ex = Excepted(set, key);
-                if (ex.Contains("+js()")) continue; // "#@#+js()": todas desligadas nesse site
+                if (ex.Contains("+js()")) { if (not == null) continue; values = new List<string>(); not = new List<string> { "+js()" }; } // "#@#+js()": todas desligadas nesse site
                 one.Clear();
                 int n = 0;
                 foreach (var raw in values)
@@ -1093,23 +1141,38 @@ namespace Pluma
                     for (int i = 0; i < rule.Count; i++) { if (i > 0) one.Append(','); JsonString(one, rule[i]); }
                     one.Append(']');
                 }
+                foreach (var raw in not ?? new List<string>())
+                {
+                    var rule = new List<string>();
+                    if (raw != "+js()" && !Scriptlets.TryParse(raw, out rule)) continue;
+                    one.Append(n++ == 0 ? "[[\"!\"" : ",[\"!\"");
+                    foreach (var a in rule) { one.Append(','); JsonString(one, a); }
+                    one.Append(']');
+                }
                 if (n == 0) continue;
                 one.Append(']');
                 var text = one.ToString();
-                if (!unique.TryGetValue(text, out int id))
-                {
-                    unique[text] = id = unique.Count;
-                    lists.Append("\n#").Append(id).Append('\t').Append(text);
-                }
-                hosts.Append('\n').Append(key).Append('\t').Append(id);
+                packed.Add(new KeyValuePair<string, string>(key, text));
+                size += text.Length;
                 count += n;
             }
-            // Começa pelo tamanho da parte dos sites (em caracteres, a partir da primeira quebra de linha): o script
-            // sabe onde ela termina sem procurar.
-            var data = count == 0 ? "" : hosts.Length.ToString(System.Globalization.CultureInfo.InvariantCulture) + hosts.Append(lists).Append('\n');
-            if (data.Length > 8 * 1024 * 1024) { Log.Write("Regras +js grandes demais: ignoradas"); data = ""; count = 0; }
+            if (size > 64 * 1024 * 1024) { Log.Write("Regras +js grandes demais: ignoradas"); packed.Clear(); count = 0; }
+            var data = Scriptlets.Pack(packed);
             set.ScriptletData = data;
             set.ScriptletRuleCount = count;
+        }
+
+        /// <summary>Os endereços acima de um: "a.b.com" dá "a.*", "b.com", "b.*", "com" (as chaves que o scriptlets.js consulta).</summary>
+        static IEnumerable<string> Above(string host)
+        {
+            for (string h = host; ;)
+            {
+                int dot = h.IndexOf('.');
+                if (dot < 0) yield break;
+                yield return h.Substring(0, dot) + ".*";
+                h = h.Substring(dot + 1);
+                yield return h;
+            }
         }
 
         /// <summary>Texto como string JSON (sem quebras de linha nem tabulações cruas: o formato acima depende disso).</summary>
@@ -1131,32 +1194,25 @@ namespace Pluma
         {
             var data = _set?.ScriptletData;
             if (string.IsNullOrEmpty(data) || string.IsNullOrEmpty(host)) return 0;
-            // O mesmo resultado do scriptlets.js (lá por busca binária; aqui, só para o diagnóstico, direto): "\nsite\tN"
-            // e depois "\n#N\t[regras]".
-            string Line(string needle)
-            {
-                int at = data.IndexOf(needle, StringComparison.Ordinal);
-                if (at < 0) return null;
-                int s = at + needle.Length, e = data.IndexOf('\n', s);
-                return data.Substring(s, (e < 0 ? data.Length : e) - s);
-            }
             var ids = new List<string>();
             var labels = host.Split('.');
             for (int i = 0; i < labels.Length; i++)
             {
                 foreach (var k in i < labels.Length - 1 ? new[] { string.Join(".", labels, i, labels.Length - i), labels[i] + ".*" } : new[] { labels[i] })
                 {
-                    var id = Line("\n" + k + "\t");
-                    if (id != null && !ids.Contains(id)) ids.Add(id);
+                    var part = Scriptlets.Find(data, k);
+                    if (part != null && !ids.Contains(part)) ids.Add(part);
                 }
             }
-            int n = 0;
-            foreach (var id in ids)
+            var rules = new List<object[]>();
+            foreach (var part in ids)
             {
-                var part = Line("\n#" + id + "\t");
-                try { if (part != null && Json.S.DeserializeObject(part) is object[] a) n += a.Length; } catch { }
+                try { if (Json.S.DeserializeObject(part) is object[] a) rules.AddRange(a.OfType<object[]>().Where(r => r.Length > 0)); } catch { }
             }
-            return n;
+            // As exceções ("!") não são regras: tiram as iguais a elas, ou todas (como no scriptlets.js).
+            var not = rules.Where(r => r[0] as string == "!").ToList();
+            if (not.Any(r => r.Length == 1)) return 0;
+            return rules.Count(r => r[0] as string != "!" && !not.Any(x => x.Skip(1).SequenceEqual(r)));
         }
 
         static bool IsDomain(string d)
@@ -1418,7 +1474,7 @@ namespace Pluma
                         h = h.Substring(dot + 1);
                     }
                 }
-                foreach (var sel in sels)
+                foreach (var sel in sels.IndexOf('\n') < 0 ? new[] { sels } : sels.Split('\n'))
                 {
                     if (set.GenericExceptions.Contains(sel)) continue;
                     if (siteEx != null && siteEx.Any(x => x.Contains(sel))) continue;
@@ -1431,7 +1487,7 @@ namespace Pluma
         static void Append(FilterSet set, string key, StringBuilder sb, HashSet<string> seen)
         {
             if (!set.Cosmetic.TryGetValue(key, out var sels)) return;
-            foreach (var s in sels)
+            foreach (var s in sels.Split('\n'))
             {
                 if (!seen.Add(s)) continue;
                 // Uma regra por seletor: se um for inválido, só ele é ignorado.

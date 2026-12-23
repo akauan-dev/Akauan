@@ -32,7 +32,7 @@ namespace Pluma
         /// <summary>Página de produto: confere a idade da loja e avisa se ela é nova.</summary>
         async Task CheckStoreAgeAsync(BrowserTab tab, string url)
         {
-            if (!_cfg.StoreAgeAlert || tab.Protected) return;
+            if (!_cfg.StoreAgeAlert || ShownProtected(tab)) return;
             var domain = DomainAge.DomainOf(Url.Host(url));
             if (domain.Length == 0 || _ageWarned.Contains(domain)) return;
             DateTime? created;

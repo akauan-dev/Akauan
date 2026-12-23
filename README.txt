@@ -1,4 +1,4 @@
-AKAUAN 1.5.67 · lightweight browser
+AKAUAN 1.5.139 · lightweight browser
 ===================================
 
 (Em português: LEIA-ME.txt)
@@ -19,6 +19,125 @@ version:
 - Uninstall: Windows Settings > Apps > Installed apps > Akauan > Uninstall. The
   data folder is removed with it.
 - The test version ("canal-teste") does not exist in the Store.
+
+NEW IN 1.5.139
+- New logo (138).
+- Protected site: the padlock stays a padlock, only its color changes. It used to
+  become a shield and looked like the ad blocking button (139).
+
+NEW IN 1.5.137: LIGHTNESS (one version per gain, from 1.5.130 to 1.5.137)
+Measured on 15 real pages, against 1.5.67: Akauan uses a quarter of the CPU it
+used on each page. A page with several frames from other sites starts about 40%
+sooner.
+- Link prefetching: only the link where the mouse stopped is looked at. The engine
+  used to check every link on the page at each change, which was heavy on endless
+  scrolling pages (130). Site that refuses it: one attempt per page (137).
+- Page being built: handled in batches, not element by element (131).
+- Search for ad-blocker notices: no longer turns on JavaScript in frames that do
+  not use it (132).
+- "+js" list rules: a quarter of the size in each page and frame (133).
+- Ordinary tabs have no request filter at all (134), and inner frames do not send
+  Akauan what it does not use (135).
+- Hiding rules: half the memory and faster reading on startup (136).
+
+NEW IN 1.5.129: SECURITY (one version per fix, from 1.5.74 to 1.5.129)
+- An extension package can no longer replace the verified manifest with another
+  one hidden inside it: that way, an innocent-looking extension got access to
+  everything and the identity of Akauan's bridge (116).
+- Extension network rules: only valid if the permission was requested (117);
+  declaring "com.br" or only http does not give it other people's sites (118); a
+  file outside its folder is not read (119). A site pattern with no name does not
+  match every site (120).
+- An extension update that starts asking for subdomains, the page where you click
+  or content blocking waits for your yes (121).
+- A site can no longer fake clicks, warnings or card fields using a blank frame
+  (122). An address that merely starts with "127." gets every warning (123).
+- Pasted-command scam: the page can no longer fool the check with "cut", swapped
+  functions or a text that changes on the way (124).
+- The PDF editor opens in a separate profile, out of reach of extensions (125).
+- Clearing history and cookies also reaches the other accounts, even with no tab
+  open (126).
+- Fixes: extensions can download files from the internet again (127); the padlock
+  menu applies to the site on screen (128); barrier with nested sites, scripts
+  that declare "var chrome" and imported bookmarks (129).
+- Extensions: scripts running inside websites can no longer give orders to Akauan
+  in the extension's name (74). An update that asks for more access waits for your
+  approval (75). Extension pages cannot open files on your computer (82).
+- A window opened by a website does not show the address before it responds: a
+  scam could show a bank's address over a fake screen (76).
+- Invalid certificate accepted with "continue anyway": "Not secure" instead of the
+  padlock (77).
+- A copied password does not go to Windows clipboard history (Win+V) or to the
+  cloud (78).
+- The private window leaves no website names in the error log. "Clear all history"
+  also clears the engine's. New: "Clear cookies and cache" (79).
+- PDF editor: programs inside the PDF do not run, and it has no internet access
+  (80).
+- Windows DLLs are loaded only from the system folder (81). Pages cannot read the
+  code of the messages sent by Akauan's script (83).
+- "Protected site" means the site on screen. A fake page could request a bank's
+  address, cancel halfway and keep the bank's shield, with scam warnings off (84).
+- Link cleaning: the page that has the link opens the clean address. Opened by
+  Akauan, it reached the other site as if you had typed it, and a malicious site
+  could use that to act on your account (85).
+- An extension can only use what it declared when installed: signing in for you,
+  downloads, notices, search, menus and side panel are now checked by Akauan
+  too (86).
+- "Not secure" because of a certificate goes away once the certificate is good
+  again (a hotel Wi-Fi sign-in page, for example) (87).
+- Lookalike address warning: also covers pages inside free hosting services
+  ("itau-seguro.wixsite.com"), where many scams live (88).
+- Deleted history and passwords are really gone from the disk. The text used to
+  stay inside the file until something else was written over it (89).
+- An extension that acts "only on the page where you click" can no longer reach
+  other sites: it used to be able to read any of them with your login and its
+  cookies, with no click at all (90). The network part is blocked by rules in the
+  engine itself (100); scripts and cookies, by Akauan. Limit: this holds an
+  ordinary extension. One made on purpose to fool Akauan may still get through,
+  and the install screen warns you: only install from people you trust. The barrier also covers
+  what the extension sends without reading, such as images and forms (104), checks
+  who the server released the answer to (105) and closes together with the
+  extension's popup (106). The click does not count for frames of other sites
+  inside the page (107), and the extension's own network rules neither bring the
+  barrier down nor stop working because of it (108), nor turn it off some other way
+  (109). The barrier respects http or https, subdomain and port (114 and 115).
+- The same extension cannot redirect pages or change the protections of sites it
+  did not declare: one of its rules could swap your bank's address for another
+  (110). Its user scripts stay on the declared sites (111). If the tab moves to
+  another site right after the click, its code does not enter the new site (113).
+- Requests for more access made by these extensions now reach you: they used to
+  think they already had everything (112).
+- Card filling: refused if the page reaches Akauan's internal channel (91).
+- The list of passwords to delete is protected by your Windows account, and the
+  password and history files are rebuilt after a deletion (92).
+- "Captcha" scam that makes you paste a command: also blocked when the page tries
+  to copy it through a blank window (93), windows inside windows or a hidden frame
+  (102).
+- Lookalike address warning: also covers sub-addresses in hosting services
+  ("login.itau.s3.amazonaws.com") (94).
+- Fixes: local IPv6 address with a port no longer shows as "Not secure" (95);
+  extensions can download files they build themselves (96); less memory while the
+  window is closed (97); list rules that exclude part of a site are respected
+  (98); memory limit in the PDF editor (99); access to a declared site covers the
+  whole site, as in Chrome (101); rule count in the diagnostics (103).
+- User scripts: install only the ones you trust. They run in the same space as the
+  extension that manages them and can reach what it stores (the engine does not
+  offer Chrome's separate space).
+
+NEW IN 1.5.73: CHROME EXTENSIONS WORK BETTER
+- Extensions can now open, close and switch tabs, open windows, show a counter on
+  their icon, add items to the right-click menu, use the side panel, show notices
+  and have their own keyboard shortcuts. The engine does not provide these
+  features: Akauan does.
+- User scripts (Tampermonkey, ScriptCat and the like) now work. Akauan registers
+  each script with the engine, and it runs on pages at no extra cost.
+- Extensions that act "only on the page where you click" now work.
+- Before installing, Akauan shows what the extension will be able to do.
+- The extension's window takes the size of its content.
+- Extensions already installed are adjusted automatically, keeping their data.
+- Extensions… > "Test compatibility": checks the features one by one and builds a
+  report (in Portuguese).
+- With no extension installed, none of this runs.
 
 NEW IN 1.5.67
 - Malicious sites (URLhaus and NoCoin lists) are now blocked when you open them
@@ -319,9 +438,16 @@ appears when there is a hidden one. In the Extensions window you can turn them o
 or off, show or hide them on the bar, open their options and remove them. New
 versions are downloaded once a week and take effect the next time Akauan starts,
 without losing the extension's settings.
-Engine limits: extensions in the old format (Manifest V2, such as classic uBlock
-Origin) no longer work; some extension windows depend on features only Chrome has
-(for example, knowing which tab is current) and may only half work.
+An extension's right-click items appear in the page menu and in its button's menu.
+The side panel opens on the right (drag the divider to change the width). Akauan's
+shortcuts take precedence over those of extensions. Extensions do not run in the
+private window or in tabs of another account, and on protected sites clicking the
+button gives no access to the page.
+Limits: extensions in the old format (Manifest V2, such as classic uBlock Origin)
+no longer work; those that depend on signing in to Chrome (the browser's Google
+account) or on Chrome's bookmarks or history may not work or may only half work.
+User scripts that build code on the fly ("eval") in the isolated world are blocked
+by the engine. Tab groups are accepted, but are not shown in the tab strip.
 
 TRANSLATE PAGES
 On pages in another language, a globe appears in the address bar. A click opens
@@ -444,7 +570,7 @@ PDF from a site with a login (a court, a bank): Akauan gets the file using the
 tab's own session. If the site doesn't deliver the PDF again (some generate the
 file only once), save the PDF and open it by right-clicking the PDF button >
 "Edit a PDF from the computer…" (also in the ⋯ menu).
-The editor runs inside Akauan, at an internal address (https://pdf.pluma/),
+The editor runs inside Akauan, at an internal address (https://pdf.akauan/),
 without internet: the file doesn't leave the computer. Cost: none until you click
 edit; normal reading stays in the engine's reader, which is the lightest.
 

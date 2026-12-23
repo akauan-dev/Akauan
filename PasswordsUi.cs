@@ -248,10 +248,25 @@ namespace Pluma
             Fill();
         }
 
+        /// <summary>
+        /// Senha copiada com os avisos que o Windows entende: não vai para o histórico da área de transferência (Win+V) nem
+        /// é enviada à nuvem para os seus outros aparelhos. Sem eles, apagar depois de 45 s não tirava a senha de lá.
+        /// </summary>
+        static DataObject Secret(string s)
+        {
+            var d = new DataObject();
+            d.SetText(s);
+            System.IO.MemoryStream No() => new System.IO.MemoryStream(new byte[4]); // DWORD 0
+            d.SetData("ExcludeClipboardContentFromMonitorProcessing", false, No());
+            d.SetData("CanIncludeInClipboardHistory", false, No());
+            d.SetData("CanUploadToCloudClipboard", false, No());
+            return d;
+        }
+
         void CopyText(string s, bool secret)
         {
             if (string.IsNullOrEmpty(s)) return;
-            try { Clipboard.SetText(s); } catch { return; }
+            try { if (secret) Clipboard.SetDataObject(Secret(s), true); else Clipboard.SetText(s); } catch { return; }
             if (secret)
             {
                 _copied = s; // some da área de transferência depois de 45 s, se ninguém copiou outra coisa

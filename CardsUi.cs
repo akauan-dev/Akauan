@@ -121,7 +121,8 @@ namespace Pluma
             if (card && json.Length > 4096) return;
             Dictionary<string, object> m;
             try { m = Json.Small.DeserializeObject(json) as Dictionary<string, object>; } catch { return; }
-            if (m == null || !m.TryGetValue("type", out var t)) return;
+            // Sem a senha, quem fala é a página, por um quadro em branco dela: inventaria cliques, avisos e um campo de cartão.
+            if (m == null || !HasKey(m) || !m.TryGetValue("type", out var t)) return;
             var type = t as string;
             if (type == "card") OnCardMessage(tab, f, e.Source, m);
             else if (type == "clip" || type == "click") OnGuardMessage(tab, type, m);
@@ -137,6 +138,9 @@ namespace Pluma
         void OnCardMessage(BrowserTab tab, CoreWebView2Frame frame, string source, Dictionary<string, object> m)
         {
             if (!CardsOn || tab.Protected) return;
+            // A página recebeu o canal com o Akauan de volta (o script dele não teve resposta a tempo): ela consegue inventar
+            // um campo de cartão que ninguém vê e ler a resposta. Os quadros internos nunca o recebem de volta (e o de um quadro em branco não vale: HasKey).
+            if (frame == null && tab.AgentExposed) return;
             var origin = HttpsOrigin(source);
             if (origin == null) return;
             string S(string k) => m.TryGetValue(k, out var v) && v is string x ? x : "";
@@ -186,7 +190,7 @@ namespace Pluma
                     break;
                 }
                 case "submit":
-                    if (card.Seen != null) BeginInvoke((Action)(() => OfferCardSave(tab)));
+                    if (Mine() != null && card.Seen != null) BeginInvoke((Action)(() => OfferCardSave(tab)));
                     break;
             }
         }
@@ -238,7 +242,7 @@ namespace Pluma
 
             // A página pode ter mudado enquanto o Windows pedia a confirmação.
             var core = tab.View?.CoreWebView2;
-            var targets = tab.Card.Targets.Where(t => t.Origin == origin).ToList();
+            var targets = tab.Card.Targets.Where(t => t.Origin == origin && !(t.Frame == null && tab.AgentExposed)).ToList();
             if (core == null || tab.Card.Gen != gen || targets.Count == 0)
             {
                 ShowNotice(L.T("A página mudou. Clique de novo no campo do cartão."), 6);

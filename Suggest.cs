@@ -17,7 +17,8 @@ namespace Pluma
     /// <summary>Sugestões de pesquisa do buscador (as frases que aparecem enquanto você digita).</summary>
     static class SearchSuggest
     {
-        static readonly HttpClient Http = new HttpClient { Timeout = TimeSpan.FromSeconds(3), MaxResponseContentBufferSize = 256 * 1024 };
+        // Sem cookies: o buscador não liga o que você digita aqui (nem o que digita na anônima) ao resto da navegação.
+        static readonly HttpClient Http = new HttpClient(new HttpClientHandler { UseCookies = false }) { Timeout = TimeSpan.FromSeconds(3), MaxResponseContentBufferSize = 256 * 1024 };
 
         static SearchSuggest()
         {

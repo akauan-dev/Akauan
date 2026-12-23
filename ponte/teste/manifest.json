@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Teste de extensões do Akauan",
+  "version": "1.0",
+  "key": "/*CHAVE*/",
+  "description": "Confere, uma a uma, as funções do Chrome que as extensões usam.",
+  "permissions": ["tabs", "storage", "alarms", "scripting", "contextMenus", "sidePanel", "notifications", "identity", "tabGroups", "cookies", "webNavigation", "webRequest", "declarativeNetRequest", "offscreen", "downloads", "bookmarks", "history", "userScripts", "debugger", "unlimitedStorage", "system.display", "nativeMessaging"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "fundo.js" },
+  "action": { "default_popup": "janelinha.html", "default_icon": "icone.png" },
+  "icons": { "32": "icone.png" },
+  "side_panel": { "default_path": "painel.html" },
+  "options_page": "teste.html",
+  "commands": { "teste": { "suggested_key": { "default": "Alt+Shift+9" }, "description": "Teste" } },
+  "content_scripts": [{ "matches": ["*://example.com/*"], "js": ["pagina.js"], "run_at": "document_start" },
+    { "matches": ["*://example.com/*"], "js": ["externo.js"], "world": "MAIN", "all_frames": true }],
+  "externally_connectable": { "matches": ["https://example.com/*"] }
+}

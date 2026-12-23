@@ -69,12 +69,12 @@ namespace Pluma
             B("Enel", false, "enel.com.br enel.com", "enel", ""),
             B("Equatorial Energia", false, "equatorialenergia.com.br", "", "equatorialenergia"),
             // Lojas e serviços
-            B("Mercado Livre", false, "mercadolivre.com.br mercadolivre.com mercadolibre.com mercadoshops.com.br mercadopago.com.br", "mercadolivre mercadolibre", "mercadolivre mercadolibre", true),
+            B("Mercado Livre", false, "mercadolivre.com.br mercadolivre.com mercadolibre.com mercadopago.com.br", "mercadolivre mercadolibre", "mercadolivre mercadolibre", true),
             B("Magazine Luiza", false, "magazineluiza.com.br magalu.com magalu.com.br magazinevoce.com.br magalupay.com.br", "magalu", "magazineluiza", true),
             B("Americanas", false, "americanas.com.br americanas.com", "americanas", "lojasamericanas"),
             B("Casas Bahia", false, "casasbahia.com.br", "casasbahia", "casasbahia", true),
             B("Shopee", false, "shopee.com.br shopee.com", "shopee", "", true),
-            B("Amazon", false, "amazon.com.br amazon.com amazon.co.uk amazon.de amazon.es amazon.fr amazon.it amazon.ca amazon.com.mx amazon.co.jp amazonaws.com amazon.dev primevideo.com", "amazon", ""),
+            B("Amazon", false, "amazon.com.br amazon.com amazon.co.uk amazon.de amazon.es amazon.fr amazon.it amazon.ca amazon.com.mx amazon.co.jp amazon.dev primevideo.com", "amazon", ""),
             B("AliExpress", false, "aliexpress.com aliexpress.us", "aliexpress", "aliexpress", true),
             B("Shein", false, "shein.com shein.com.br", "shein", ""),
             B("KaBuM!", false, "kabum.com.br", "kabum", ""),
@@ -191,7 +191,7 @@ namespace Pluma
 
             // O nome do site, sem o final (".com.br"): pedaços separados por ponto e hífen, e tudo junto.
             int suffix = domain.IndexOf('.');
-            string name = host.Substring(0, host.Length - (domain.Length - suffix));
+            string name = host.Substring(0, host.Length - Url.Ending(host).Length);
             var words = name.Split(new[] { '.', '-', '_' }, StringSplitOptions.RemoveEmptyEntries).Where(w => w != "www").ToArray();
             if (words.Length == 0) return null;
             string joined = string.Concat(words);
@@ -284,8 +284,9 @@ namespace Pluma
         /// <summary>Página aberta: o endereço imita uma marca conhecida? Um aviso por site enquanto o Akauan está aberto.</summary>
         void CheckLookalike(BrowserTab tab, string url)
         {
-            if (!_cfg.LookalikeAlert || tab.Protected || !Url.IsWeb(url)) return;
+            if (!_cfg.LookalikeAlert || !Url.IsWeb(url)) return;
             var host = Url.Host(url);
+            if (_cfg.IsProtected(host)) return;
             var hit = Lookalike.Check(host);
             if (hit == null || _lookalikeWarned.Contains(hit.Domain)) return;
             if (Url.MatchesAny(host, _cfg.LookalikeTrusted)) return; // (aceita também o que você digitou nas Configurações)
@@ -326,7 +327,7 @@ namespace Pluma
                           (hit.Typo ? L.T("imita o nome \"") : L.T("usa o nome \"")) + b.Name + L.T("\", mas não é o site oficial (") + official + ")" +
                           (newDays != null ? L.T(" e foi registrado ") + AgeText(newDays.Value, created.Value) : "") + ". " +
                           (strong ? L.T("Não digite senha, CPF nem dados de cartão aqui.") : L.T("Se você esperava o site oficial, não digite seus dados aqui."));
-            Log.Write("Endereço parecido com marca conhecida: " + hit.Domain + " (" + b.Name + ")");
+            Log.Write("Endereço parecido com marca conhecida: " + Seen(hit.Domain) + (_private ? "" : " (" + b.Name + ")"));
             bool link = official.IndexOf(' ') < 0;
             var links = new List<(string, Action)>();
             if (link) links.Add((L.T("Abrir o site oficial"), () => _ = NewTab("https://" + (official.Contains('/') ? official : (official.Split('.').Length == 2 || (official.Split('.').Length == 3 && official.EndsWith(".com.br")) ? "www." : "") + official), true, tab)));

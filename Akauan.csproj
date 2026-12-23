@@ -44,6 +44,9 @@
     <EmbeddedResource Include="agent.js" LogicalName="Pluma.agent.js" />
     <EmbeddedResource Include="leitura.js" LogicalName="Pluma.leitura.js" />
     <EmbeddedResource Include="scriptlets.js" LogicalName="Pluma.scriptlets.js" />
+    <!-- Extensões do Chrome: o tradutor de funções, a ponte e o teste de compatibilidade (ExtPatch.cs). -->
+    <EmbeddedResource Include="ponte\*.*" LogicalName="Pluma.ponte.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="ponte\teste\*.*" LogicalName="Pluma.ponte.teste.%(Filename)%(Extension)" />
     <EmbeddedResource Include="akauan.ico" LogicalName="Pluma.pluma.ico" />
     <EmbeddedResource Include="idiomas\en.txt" LogicalName="Pluma.idiomas.en.txt" />
     <EmbeddedResource Include="idiomas\en.js.txt" LogicalName="Pluma.idiomas.en.js.txt" />

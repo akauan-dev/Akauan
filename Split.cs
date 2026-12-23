@@ -103,6 +103,7 @@ namespace Pluma
             UpdateToolbar();
             UpdateWindowTitle();
             PlaceSplitMark();
+            ExtTabActivated(tab);
         }
 
         /// <summary>Arruma as duas metades (ou volta à tela inteira, se a aba atual não é do par).</summary>

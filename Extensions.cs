@@ -35,7 +35,15 @@ namespace Pluma
         public bool Pending { get; set; }
         /// <summary>Versão nova já baixada (pasta ".nova"), aplicada na próxima abertura.</summary>
         public string UpdateReady { get; set; } = "";
+        /// <summary>Versão nova já baixada que pede mais acesso do que a atual: só entra se você aceitar.</summary>
+        public string UpdateAsk { get; set; } = "";
+        /// <summary>Versão que você recusou: não pergunta de novo (dá para mudar de ideia na janela Extensões).</summary>
+        public string UpdateNo { get; set; } = "";
         public DateTime LastCheck { get; set; }
+        /// <summary>Permissões opcionais que a extensão pediu durante o uso e você aceitou.</summary>
+        public List<string> Granted { get; set; } = new List<string>();
+        /// <summary>Versão do ajuste aplicado à pasta (ExtPatch.Version).</summary>
+        public int PatchVersion { get; set; }
     }
 
     /// <summary>
@@ -50,10 +58,10 @@ namespace Pluma
         // preparar (antes, só olhar a pasta criava o cliente de rede e as expressões das lojas, antes do motor ligar).
         public static string Root => Path.Combine(Paths.Root, "extensoes");
         /// <summary>Existe quando não há nada pendente nas pastas (Save o apaga: a abertura seguinte confere).</summary>
-        static string UpToDateFile => Path.Combine(Root, "em-dia");
+        static string UpToDateFile => Path.Combine(Root, "em-dia-" + ExtPatch.Version); // ajuste novo: confere tudo de novo
         static string ListFile => Path.Combine(Root, "lista.json");
         public static string Folder(string id) => Path.Combine(Root, id);
-        static string NewFolder(string id) => Path.Combine(Root, id + ".nova");
+        internal static string NewFolder(string id) => Path.Combine(Root, id + ".nova");
 
         static readonly Lazy<HttpClient> LazyHttp = new Lazy<HttpClient>(CreateHttp);
         static HttpClient Http => LazyHttp.Value;
@@ -131,7 +139,7 @@ namespace Pluma
         // ------------------------------------------------------------------ Baixar e descompactar
 
         /// <summary>Baixa o pacote da loja e descompacta em "folder" (que é apagada antes). Devolve o registro.</summary>
-        public static async Task<ExtRecord> DownloadAsync(string id, string store, string prod, string folder)
+        public static async Task<ExtRecord> DownloadAsync(string id, string store, string prod, string folder, List<string> granted = null)
         {
             byte[] crx;
             using (var resp = await Http.GetAsync(CrxUrl(id, store, prod)).ConfigureAwait(false))
@@ -142,14 +150,14 @@ namespace Pluma
                 crx = await resp.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
             }
             if (crx.Length == 0) throw new InvalidOperationException(L.T("a loja não entregou o pacote (a extensão pode ter sido retirada)"));
-            return Unpack(crx, id, store, folder);
+            return Unpack(crx, id, store, folder, granted);
         }
 
         /// <summary>
         /// Lê o pacote CRX (versão 2 ou 3), confere que o identificador dele é o pedido, descompacta e grava a
         /// chave pública no manifest (o motor calcula o identificador a partir dela).
         /// </summary>
-        public static ExtRecord Unpack(byte[] crx, string expectedId, string store, string folder)
+        public static ExtRecord Unpack(byte[] crx, string expectedId, string store, string folder, List<string> granted = null)
         {
             if (crx.Length < 16 || crx[0] != 'C' || crx[1] != 'r' || crx[2] != '2' || crx[3] != '4')
                 throw new InvalidDataException(L.T("o arquivo baixado não é um pacote de extensão"));
@@ -215,15 +223,54 @@ namespace Pluma
             rec.Id = expectedId;
             rec.Store = store;
             // Chave pública no manifest: o motor dá à extensão o mesmo identificador da loja.
-            if (!Regex.IsMatch(text, "\"key\"\\s*:"))
+            // Sempre a que assinou o pacote: um manifest com outra chave faria a extensão entrar com a identidade de outra
+            // (a da ponte do Akauan, por exemplo).
             {
-                int brace = text.IndexOf('{');
-                if (brace < 0) throw new InvalidDataException("manifest.json inválido");
-                text = text.Substring(0, brace + 1) + "\n  \"key\": \"" + Convert.ToBase64String(publicKey) + "\"," + text.Substring(brace + 1);
-                File.WriteAllText(manifestPath, text, new UTF8Encoding(false));
+                var key = Convert.ToBase64String(publicKey);
+                Dictionary<string, object> m = null;
+                try { m = Json.S.DeserializeObject(StripComments(text)) as Dictionary<string, object>; } catch { }
+                if (m == null) throw new InvalidDataException("manifest.json inválido");
+                if (!(m.TryGetValue("key", out var k0) && k0 as string == key))
+                {
+                    m["key"] = key;
+                    File.WriteAllText(manifestPath, Json.S.Serialize(m), new UTF8Encoding(false));
+                }
             }
+            // O pacote não pode trazer o arquivo em que o Akauan guarda o manifest da loja: o ajuste (ExtPatch.Apply) parte dele,
+            // e um plantado valeria no lugar do conferido acima, com outras permissões e até a identidade da ponte.
+            File.Delete(Path.Combine(folder, ExtPatch.Original));
             // A pasta "_metadata" (assinaturas da loja) confere arquivos que o Akauan acabou de mudar: sai.
             try { var meta = Path.Combine(folder, "_metadata"); if (Directory.Exists(meta)) Directory.Delete(meta, true); } catch { }
+            Patch(rec, folder, granted);
+            return rec;
+        }
+
+        /// <summary>Põe o tradutor de funções do Chrome na pasta (ExtPatch.cs). Sem ele, a extensão roda só com o que o motor tem.</summary>
+        static void Patch(ExtRecord rec, string folder, List<string> granted)
+        {
+            try { ExtPatch.Apply(folder, granted); }
+            catch (Exception ex) { Log.Write("Ajustar a extensão " + rec.Name + ": " + ex.Message); }
+            rec.PatchVersion = ExtPatch.Version; // mesmo com erro: não tenta de novo a cada abertura
+        }
+
+        /// <summary>
+        /// Última conferência antes de entregar a pasta ao motor: a chave do manifest é a da extensão instalada? É dela que sai
+        /// o identificador, e com ele as permissões e a confiança do Akauan.
+        /// </summary>
+        public static void CheckIdentity(string folder, string id)
+        {
+            var m = Json.S.DeserializeObject(StripComments(File.ReadAllText(Path.Combine(folder, "manifest.json"), Encoding.UTF8))) as Dictionary<string, object>;
+            string got = "";
+            try { using (var sha = SHA256.Create()) got = IdOf(sha.ComputeHash(Convert.FromBase64String(m["key"] as string)).Take(16).ToArray()); } catch { }
+            if (got != id || id == ExtPatch.BridgeId) throw new InvalidDataException(L.T("o pacote não é da extensão pedida"));
+        }
+
+        /// <summary>Registro de uma extensão que já está numa pasta (a do teste de compatibilidade).</summary>
+        public static ExtRecord FromFolder(string folder, string id, string store)
+        {
+            var rec = ReadManifest(File.ReadAllText(Path.Combine(folder, "manifest.json"), Encoding.UTF8), folder);
+            rec.Id = id; rec.Store = store;
+            Patch(rec, folder, null);
             return rec;
         }
 
@@ -497,6 +544,7 @@ namespace Pluma
             int found = 0;
             foreach (var r in List.ToList())
             {
+                if (r.Store == "akauan") continue; // a do teste, do próprio Akauan
                 if (!force && DateTime.UtcNow - r.LastCheck < TimeSpan.FromDays(7)) continue;
                 try
                 {
@@ -508,9 +556,13 @@ namespace Pluma
                     }
                     r.LastCheck = DateTime.UtcNow;
                     var m = Regex.Match(xml, "<updatecheck[^>]*\\bversion=\"([^\"]+)\"");
-                    if (!m.Success || !Newer(m.Groups[1].Value, r.Version) || m.Groups[1].Value == r.UpdateReady) continue;
-                    var nr = await DownloadAsync(r.Id, r.Store, prod, NewFolder(r.Id)).ConfigureAwait(false);
-                    r.UpdateReady = nr.Version;
+                    if (!m.Success || !Newer(m.Groups[1].Value, r.Version) || m.Groups[1].Value == r.UpdateReady || m.Groups[1].Value == r.UpdateAsk) continue;
+                    var nr = await DownloadAsync(r.Id, r.Store, prod, NewFolder(r.Id), r.Granted).ConfigureAwait(false);
+                    // Uma extensão vendida ou invadida costuma mudar assim: a versão nova pede mais acesso. Essa espera o seu sim.
+                    bool more = ExtPatch.AsksMore(ExtPatch.ReadOriginal(Folder(r.Id)), ExtPatch.ReadOriginal(NewFolder(r.Id)), r.Granted);
+                    r.UpdateReady = more ? "" : nr.Version;
+                    r.UpdateAsk = more ? nr.Version : "";
+                    if (more) { Log.Write("Extensão " + r.Name + ": versão " + nr.Version + " pede mais acesso; espera a sua decisão"); continue; }
                     found++;
                     Log.Write("Extensão " + r.Name + ": versão " + nr.Version + " baixada (entra na próxima abertura)");
                 }
@@ -560,6 +612,7 @@ namespace Pluma
                         if (fresh.Name.Length > 0) r.Name = fresh.Name;
                         r.Popup = fresh.Popup; r.Options = fresh.Options; r.Icon = fresh.Icon;
                         r.UpdateReady = "";
+                        r.PatchVersion = 0; // o ajuste é conferido logo abaixo (o Akauan pode ter mudado de versão no meio)
                         // O motor desinstala uma extensão cujos arquivos mudaram depois de instalada: ela entra de
                         // novo nesta abertura (como uma pendente).
                         r.Pending = true;
@@ -567,6 +620,16 @@ namespace Pluma
                         Log.Write("Extensão " + r.Name + " atualizada para " + r.Version);
                     }
                     catch (Exception ex) { clean = false; Log.Write("Aplicar atualização de " + r.Name + ": " + ex.Message); }
+                }
+                // Instaladas por uma versão anterior do Akauan (ou com acesso novo concedido): o ajuste é feito aqui, antes
+                // do motor abrir, e a extensão entra de novo nele com os dados que já tinha.
+                foreach (var r in List)
+                {
+                    if (r.PatchVersion == ExtPatch.Version || !File.Exists(Path.Combine(Folder(r.Id), "manifest.json"))) continue;
+                    Patch(r, Folder(r.Id), r.Granted);
+                    r.Pending = true;
+                    changed = true;
+                    Log.Write("Extensão " + r.Name + " ajustada para esta versão do Akauan");
                 }
                 // Pastas sem extensão na lista (removidas com o motor aberto).
                 foreach (var dir in Directory.GetDirectories(Root))

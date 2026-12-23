@@ -632,6 +632,7 @@ Não mostrar mais	Don't show again
 O editor de PDF não está na pasta do Akauan (falta a pasta "pdfjs"). Baixe o Akauan de novo.	The PDF editor is not in Akauan's folder (the "pdfjs" folder is missing). Download Akauan again.
 documento	document
 a página não respondeu	the page didn't respond
+o PDF tem mais de 300 MB	the PDF is larger than 300 MB
 o PDF tem mais de 50 MB	the PDF is larger than 50 MB
 o site recusou (	the site refused (
 o site não devolveu o PDF de novo (alguns sistemas geram o arquivo uma vez só)	the site didn't return the PDF again (some systems generate the file only once)
@@ -899,3 +900,55 @@ Abrir mesmo assim	Open anyway
  (o Windows recusou)	 (Windows refused)
  produtos)	 products)
 Rastreadores (EasyPrivacy)	Trackers (EasyPrivacy)
+# 1.5.68 a 1.5.73
+Fechar o painel	Close the panel
+Ler e alterar tudo em todos os sites que você visita	Read and change everything on all the sites you visit
+Ler e alterar seus dados em: 	Read and change your data on: 
+Ler e alterar a página em que você clicar no botão dela	Read and change the page where you click its button
+Ver os sites que você abre	See the sites you open
+Ler e alterar os cookies desses sites	Read and change the cookies of those sites
+Controlar as páginas por completo	Fully control pages
+Mudar por onde a sua conexão passa	Change where your connection goes through
+Ler o que você copiou	Read what you have copied
+Bloquear conteúdo nas páginas	Block content on pages
+Baixado pela extensão: 	Downloaded by the extension: 
+A extensão não conseguiu baixar: 	The extension could not download: 
+Gerenciar seus downloads	Manage your downloads
+Ler e alterar o histórico	Read and change the history
+Conversar com programas do computador	Talk to programs on the computer
+Nenhuma permissão especial.	No special permissions.
+Ponte das extensões: 	Extension bridge: 
+fechada	closed
+não respondeu	did not respond
+funcionando · abas reconhecidas por: 	working · tabs recognized by: 
+ · canal do depurador	 · debugger channel
+ · pedidos: 	 · requests: 
+ · menus: 	 · menus: 
+ · eventos: 	 · events: 
+ · funções que o motor não tem: 	 · features the engine lacks: 
+ · último erro: 	 · last error: 
+" pede mais acesso:	" asks for more access:
+Permitir? Vale depois de reabrir o Akauan.	Allow? It takes effect after reopening Akauan.
+Acesso concedido a "	Access granted to "
+". Vale ao reabrir o Akauan.	". It takes effect after reopening Akauan.
+Instalar "	Install "
+"? Ela vai poder:	"? It will be able to:
+Testar compatibilidade	Test compatibility
+Rodar, nos sites, os scripts que você instalar nela (instale só scripts de confiança: eles alcançam o que a extensão guarda)	Run, on websites, the scripts you install in it (install only scripts you trust: they can reach what the extension stores)
+ (parte desse limite quem garante é o Akauan, não o motor: instale só de quem você confia)	 (part of this limit is enforced by Akauan, not by the engine: install only from people you trust)
+# 1.5.74 a 1.5.83 (segurança)
+Limpar cookies e cache	Clear cookies and cache
+Apagar os cookies, o cache e os dados que os sites guardaram?\n\nVocê sai das contas em que entrou nos sites. Senhas, cartões, favoritos e histórico ficam.	Delete cookies, cache and the data websites have stored?\n\nYou will be signed out of websites. Passwords, cards, favorites and history are kept.
+O certificado deste site não é válido: não dá para saber se ele é quem diz ser. Não digite senhas nem dados de cartão aqui.	This site's certificate is not valid: there is no way to know it is who it claims to be. Do not enter passwords or card details here.
+Certificado inválido: não digite senhas aqui	Invalid certificate: do not enter passwords here
+Nem tudo pôde ser apagado. Feche e abra o Akauan e tente de novo.	Not everything could be deleted. Close and reopen Akauan and try again.
+Cookies, cache e dados dos sites apagados. Recarregue as páginas abertas.	Cookies, cache and website data deleted. Reload the open pages.
+" tem uma versão nova que pede mais acesso. Ela continua como está até você decidir.	" has a new version that asks for more access. It stays as it is until you decide.
+Ver e decidir	Review and decide
+Atualizar "	Update "
+" para a versão 	" to version 
+? Ela vai poder:	? It will be able to:
+Se você não esperava por isso, responda Não: ela fica na versão atual.	If you were not expecting this, answer No: it stays on the current version.
+" vai ser atualizada na próxima abertura do Akauan.	" will be updated the next time Akauan opens.
+  (a versão nova pede mais acesso)	  (the new version asks for more access)
+Atualizar…	Update…

@@ -68,6 +68,9 @@ namespace Pluma
             _procs.Clear();
         }
 
+        /// <summary>As abas sumiram (janela fechada, esperando): nada delas fica preso na memória.</summary>
+        public void Forget() { Reset(); LastSample = new List<Group>(); }
+
         /// <summary>
         /// Mede os processos de página e diz quais abas cada um atende. Quadros de outros sites dentro da página
         /// (vídeos, anúncios) contam para a aba onde estão.

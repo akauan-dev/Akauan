@@ -99,6 +99,9 @@ namespace Pluma
             }
             _tabs.Clear();
             _active = null;
+            _optimizer.Forget();
+            _optimizerRefused.Clear();
+            DropExtensionPages(); // senão a ponte seguraria o motor aberto
             _closed.Clear(); // "Reabrir aba fechada" não atravessa o fechamento
             _startPrepared = false;
             _startTab = null;

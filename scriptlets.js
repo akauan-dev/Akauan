@@ -14,10 +14,9 @@
   try { host = location.hostname; } catch (e) { return; }
   if (!host) return;
   const rules = (() => {
-    // Os dados (1 MB com as listas do uBlock) ficam num comentário dentro de uma função que nunca roda. O motor guarda
-    // o código-fonte do script de qualquer jeito; o que se lê aqui é um pedaço dele (sem cópia). Escritos como texto
-    // ("..."), viravam um segundo texto de 1 MB em cada processo de página. (Os dados não têm "*" seguido de "/":
-    // o Akauan escreve "*\/", que o JSON lê igual.)
+    // Os dados ficam num comentário dentro de uma função que nunca roda. O motor guarda o código-fonte do script de
+    // qualquer jeito; o que se lê aqui é um pedaço dele (sem cópia). Escritos como texto ("..."), viravam um segundo texto
+    // em cada processo de página. (O formato está em Scriptlets.cs; os dados não têm "*".)
     const DATA = (() => {
       try {
         const src = Function.prototype.toString.call(function () { /*PLUMA_SL_DATA*/ });
@@ -36,35 +35,31 @@
       keys.push(labels.slice(i).join('.'));
       if (i < labels.length - 1) keys.push(labels[i] + '.*');
     }
-    // Dados (FilterEngine.BuildScriptletData): o tamanho da parte dos sites; "\nsite\tN" por site, em ordem; e
-    // "\n#N\t[regras]" por conjunto de regras. Quase todo quadro de quase toda página para aqui, sem achar o site:
-    // a busca é binária (umas 15 comparações), sem varrer a tabela.
-    const H0 = DATA.indexOf('\n');
-    const HEND = H0 + (parseInt(DATA.slice(0, H0), 10) || 0);
-    if (H0 < 0 || HEND <= H0 || HEND > DATA.length) return;
-    const site = (k) => {
-      let lo = H0, hi = HEND; // lo: sempre o começo de uma linha ("\n")
-      while (lo < hi) {
-        const s = Math.max(lo, DATA.lastIndexOf('\n', (lo + hi) >>> 1));
-        const t = DATA.indexOf('\t', s + 1);
-        const e = DATA.indexOf('\n', t + 1);
-        if (t < 0 || e < 0) return null;
-        const key = DATA.slice(s + 1, t);
-        if (key === k) return DATA.slice(t + 1, e);
-        if (key < k) lo = e; else hi = s;
-      }
-      return null;
+    const N0 = DATA.indexOf('\n'), N1 = DATA.indexOf('\n', N0 + 1), N2 = DATA.indexOf('\n', N1 + 1);
+    if (N0 < 7 || N1 < 0 || N2 < 0) return;
+    const drawers = DATA.slice(N0 + 1, N1).split(',');
+    const digit = (c) => (c > 42 ? c - 34 : c - 33);
+    // O código de 5 letras de um site (o mesmo de Scriptlets.Code). Quase todo quadro de quase toda página para aqui.
+    const code = (k) => {
+      let h = 0x811c9dc5, s = '';
+      for (let i = 0; i < k.length; i++) h = Math.imul(h ^ k.charCodeAt(i), 0x01000193);
+      h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h = (h ^ (h >>> 16)) >>> 0;
+      for (let i = 0; i < 5; i++) { const n = h % 93; s += String.fromCharCode(n < 9 ? n + 33 : n + 34); h = Math.floor(h / 93); }
+      return s;
     };
-    // O conjunto de regras: só quando o site tem regra (raro), na parte depois dos sites.
-    const line = (needle) => {
-      const at = DATA.indexOf(needle, HEND);
-      if (at < 0) return null;
-      const s = at + needle.length;
-      const e = DATA.indexOf('\n', s);
-      return DATA.slice(s, e < 0 ? DATA.length : e);
-    };
+    // Cada site ocupa 7 letras na gaveta dele: 4 do código e 3 com o número do conjunto de regras.
     const ids = [];
-    for (const k of keys) { const id = site(k); if (id !== null && ids.indexOf(id) < 0) ids.push(id); }
+    for (const k of keys) {
+      const c = code(k), n = digit(c.charCodeAt(0)), rest = c.slice(1);
+      let from = 0;
+      for (let i = 0; i < n; i++) from += +drawers[i];
+      const box = DATA.slice(from * 7, (from + +drawers[n]) * 7);
+      let at = box.indexOf(rest);
+      while (at >= 0 && at % 7) at = box.indexOf(rest, at + 1);
+      if (at < 0) continue;
+      const id = (digit(box.charCodeAt(at + 4)) * 93 + digit(box.charCodeAt(at + 5))) * 93 + digit(box.charCodeAt(at + 6));
+      if (ids.indexOf(id) < 0) ids.push(id);
+    }
     if (!ids.length) return;
 
     const topHost = (() => {
@@ -78,14 +73,91 @@
     // Site protegido ou com bloqueio desligado: nada.
     if (OFF.some((d) => topHost === d || topHost.endsWith('.' + d))) return;
 
-    // Interpreta só os conjuntos deste site (algumas centenas de bytes), não a tabela inteira.
+    // Daqui em diante, só nos sites que têm regra (poucos). Descompacta um bloco de "deflate" (RFC 1951).
+    const inflate = (b) => {
+      let p = 0, cur = 0, nb = 0;
+      const out = [];
+      const bits = (n) => { while (nb < n) { cur |= b.charCodeAt(p++) << nb; nb += 8; } const v = cur & ((1 << n) - 1); cur >>>= n; nb -= n; return v; };
+      const tree = (len) => {
+        const count = new Uint16Array(16), at = new Uint16Array(16), sym = new Uint16Array(len.length);
+        for (const l of len) count[l]++;
+        count[0] = 0;
+        for (let i = 1; i < 16; i++) at[i] = at[i - 1] + count[i - 1];
+        for (let i = 0; i < len.length; i++) if (len[i]) sym[at[len[i]]++] = i;
+        return { count, sym };
+      };
+      const next = (t) => {
+        for (let l = 1, c = 0, first = 0, i = 0; l < 16; l++) {
+          c |= bits(1);
+          const n = t.count[l];
+          if (c - first < n) return t.sym[i + c - first];
+          i += n; first = (first + n) << 1; c <<= 1;
+        }
+        throw new Error('dados');
+      };
+      const LB = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258],
+        LE = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0],
+        DB = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577],
+        ORDER = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+      for (let last = 0; !last;) {
+        last = bits(1);
+        const kind = bits(2);
+        if (kind === 0) {
+          cur = 0; nb = 0;
+          const n = b.charCodeAt(p) | (b.charCodeAt(p + 1) << 8);
+          p += 4;
+          for (let i = 0; i < n; i++) out.push(b.charCodeAt(p++));
+          continue;
+        }
+        let lit, dist;
+        if (kind === 1) {
+          const l = [];
+          for (let i = 0; i < 288; i++) l.push(i < 144 ? 8 : i < 256 ? 9 : i < 280 ? 7 : 8);
+          lit = tree(l); dist = tree(new Array(30).fill(5));
+        } else {
+          const nl = bits(5) + 257, nd = bits(5) + 1, nc = bits(4) + 4, c = new Array(19).fill(0), l = [];
+          for (let i = 0; i < nc; i++) c[ORDER[i]] = bits(3);
+          const t = tree(c);
+          while (l.length < nl + nd) {
+            const s = next(t);
+            if (s < 16) { l.push(s); continue; }
+            const v = s === 16 ? l[l.length - 1] : 0;
+            for (let n = s === 16 ? 3 + bits(2) : s === 17 ? 3 + bits(3) : 11 + bits(7); n > 0; n--) l.push(v);
+          }
+          lit = tree(l.slice(0, nl)); dist = tree(l.slice(nl));
+        }
+        for (let s; (s = next(lit)) !== 256;) {
+          if (s < 256) { out.push(s); continue; }
+          const n = LB[s - 257] + bits(LE[s - 257]), d = next(dist), back = DB[d] + bits(d < 4 ? 0 : (d >> 1) - 1);
+          for (let i = 0; i < n; i++) out.push(out[out.length - back]);
+        }
+      }
+      let s = '';
+      for (let i = 0; i < out.length; i += 8192) s += String.fromCharCode.apply(null, out.slice(i, i + 8192));
+      return s;
+    };
+    const opened = {};
+    const text = (id) => {
+      let from = N2 + 1;
+      const sizes = DATA.slice(N1 + 1, N2).split(',');
+      for (let b = 0; b < sizes.length; b++) {
+        let end = DATA.indexOf('\n', from);
+        if (end < 0) end = DATA.length;
+        if (id < +sizes[b]) return (opened[b] || (opened[b] = inflate(atob(DATA.slice(from, end))).split('\n')))[id];
+        id -= +sizes[b]; from = end + 1;
+      }
+      return '';
+    };
     const rules = [];
     for (const id of ids) {
-      const part = line('\n#' + id + '\t');
-      if (!part) continue;
-      try { for (const r of JSON.parse(part)) if (Array.isArray(r)) rules.push(r); } catch (e) {}
+      try { for (const r of JSON.parse(text(id))) if (Array.isArray(r)) rules.push(r); } catch (e) {}
     }
-    return rules;
+    // "!": exceção feita para esta parte do site (tira a mesma regra, vinda do endereço de cima). Sozinha: tira todas.
+    const not = rules.filter((r) => r[0] === '!');
+    if (!not.length) return rules;
+    if (not.some((r) => r.length === 1)) return;
+    const out = not.map((r) => JSON.stringify(r.slice(1)));
+    return rules.filter((r) => r[0] !== '!' && out.indexOf(JSON.stringify(r)) < 0);
   })();
   if (!rules || !rules.length) return;
 

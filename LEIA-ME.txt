@@ -1,4 +1,4 @@
-AKAUAN 1.5.67 · navegador leve
+AKAUAN 1.5.139 · navegador leve
 ==============================
 
 (In English: README.txt)
@@ -18,6 +18,124 @@ Algumas partes deste manual são da versão para extrair (zip). Na versão da Lo
 - Desinstalar: Configurações do Windows > Aplicativos > Aplicativos instalados >
   Akauan > Desinstalar. A pasta de dados sai junto.
 - A versão de testes ("canal-teste") não existe na Loja.
+
+NOVO NA 1.5.139
+- Logotipo novo (138).
+- Site protegido: o cadeado continua cadeado, só muda de cor. Antes virava um
+  escudo e se confundia com o botão do bloqueio de anúncios (139).
+
+NOVO NA 1.5.137: LEVEZA (uma versão por ganho, da 1.5.130 à 1.5.137)
+Medido em 15 páginas reais, contra a 1.5.67: o Akauan gasta em cada página um
+quarto do processador que gastava. Página com vários quadros de outros sites
+começa uns 40% mais cedo.
+- Pré-busca de links: só o link em que o mouse parou é olhado. Antes, o motor
+  conferia todos os links da página a cada mudança, o que pesava muito em página
+  de rolagem sem fim (130). Site que recusa: uma tentativa por página (137).
+- Página sendo montada: tratada por lote, não elemento por elemento (131).
+- Procura de avisos de bloqueador: não liga mais JavaScript em quadros que não
+  usam (132).
+- Regras "+js" das listas: um quarto do tamanho em cada página e quadro (133).
+- Abas comuns ficam sem nenhum filtro de pedidos (134), e os quadros internos não
+  mandam ao Akauan o que ele não usa (135).
+- Regras de esconder: metade da memória e leitura mais rápida ao abrir (136).
+
+NOVO NA 1.5.129: SEGURANÇA (uma versão por correção, da 1.5.74 à 1.5.129)
+- Pacote de extensão não troca mais o manifest conferido por outro escondido
+  dentro dele: por ali, uma extensão com cara de inocente ganhava acesso a tudo e
+  a identidade da ponte do Akauan (116).
+- Regras de rede de extensões: só valem com a permissão pedida (117); declarar
+  "com.br" ou só http não dá os sites dos outros (118); arquivo de fora da pasta
+  dela não é lido (119). Padrão de site sem nome não vale para todos (120).
+- Atualização de extensão que passa a pedir subdomínios, a página em que você
+  clicar ou o bloqueio de conteúdo espera o seu sim (121).
+- Um site não consegue mais inventar cliques, avisos ou campos de cartão usando
+  um quadro em branco (122). Endereço que só começa com "127." recebe todos os
+  avisos (123).
+- Golpe do comando colado: a página não engana mais a conferência com "recortar",
+  funções trocadas ou um texto que muda no caminho (124).
+- O editor de PDF abre num perfil separado, fora do alcance das extensões (125).
+- Limpar histórico e cookies alcança as outras contas mesmo sem aba aberta (126).
+- Consertos: extensão volta a baixar arquivos da internet (127); o menu do
+  cadeado vale para o site da tela (128); barreira com sites aninhados, scripts
+  que declaram "var chrome" e favoritos importados (129).
+- Extensões: scripts que rodam dentro dos sites não conseguem mais dar ordens ao
+  Akauan em nome da extensão (74). Atualização que pede mais acesso espera o seu
+  sim (75). Páginas de extensão não abrem arquivos do computador (82).
+- Janela aberta por um site não mostra o endereço antes de ele responder: um golpe
+  podia exibir o endereço de um banco sobre uma tela falsa (76).
+- Certificado inválido aceito com "continuar mesmo assim": "Não seguro" no lugar
+  do cadeado (77).
+- Senha copiada não vai para o histórico do Windows (Win+V) nem para a nuvem (78).
+- Janela anônima não deixa nomes de sites no registro de erros. "Limpar todo o
+  histórico" apaga também o do motor. Novo: "Limpar cookies e cache" (79).
+- Editor de PDF: programas de dentro do PDF não rodam, e ele não acessa a
+  internet (80).
+- DLLs do Windows vêm só da pasta do sistema (81). As páginas não leem o código
+  das mensagens do script do Akauan (83).
+- "Site protegido" é o site que está na tela. Uma página falsa podia pedir o
+  endereço de um banco, desistir no meio e ficar com o selo dele, sem os avisos
+  de golpe (84).
+- Limpeza de links: quem abre o endereço limpo é a página do link. Aberto pelo
+  Akauan, ele chegava ao outro site como se você o tivesse digitado, e um site
+  malicioso podia usar isso para agir na sua conta (85).
+- Extensão só usa o que declarou ao ser instalada: login em seu nome, downloads,
+  avisos, busca, menus e painel são conferidos também pelo Akauan (86).
+- "Não seguro" por certificado sai quando o certificado volta a ser bom (era o
+  portal do Wi-Fi do hotel, por exemplo) (87).
+- Endereço que imita marca: o aviso vale também para páginas dentro de
+  hospedagens gratuitas ("itau-seguro.wixsite.com"), onde moram muitos golpes (88).
+- Histórico e senhas apagados somem mesmo do disco. Antes, o texto continuava
+  dentro do arquivo até outra coisa ser gravada por cima (89).
+- Extensão que age "só na página em que você clicar" não alcança mais os outros
+  sites: antes, ela conseguia ler qualquer um com o seu login e os cookies dele,
+  sem clique nenhum (90). A parte da rede é barrada por regras no próprio motor
+  (100); scripts e cookies, pelo Akauan. Limite: isso segura extensão comum. Uma
+  feita de propósito para enganar o Akauan ainda pode passar, e a tela de
+  instalação avisa: instale só de quem você confia. A barreira cobre também o
+  que a extensão manda sem ler, como imagens e formulários (104), confere para
+  quem o servidor liberou a resposta (105) e se fecha junto com a janelinha da
+  extensão (106). O clique não vale para quadros de outros sites dentro da página
+  (107), e as regras de rede da própria extensão não derrubam a barreira nem
+  deixam de funcionar por causa dela (108), nem a desligam por outro caminho
+  (109). A barreira respeita http ou https, subdomínio e porta (114 e 115).
+- A mesma extensão não desvia páginas nem mexe nas proteções de sites que não
+  declarou: uma regra dela podia trocar o endereço do banco por outro (110). Os
+  scripts de usuário dela ficam nos sites declarados (111). Se a aba mudar de site
+  logo depois do clique, o código dela não entra no site novo (113).
+- Pedido de mais acesso feito por essas extensões agora aparece para você: antes,
+  elas achavam que já tinham tudo (112).
+- Preencher cartão: recusado se a página alcançar o canal interno do Akauan (91).
+- A lista de senhas a apagar fica protegida pela sua conta do Windows, e o arquivo
+  das senhas e o do histórico são refeitos depois de apagar (92).
+- Golpe do "captcha" que manda colar um comando: barrado também quando a página
+  tenta copiá-lo por uma janela em branco (93), por janelas dentro de janelas ou
+  por um quadro escondido (102).
+- Endereço que imita marca: vale também em subendereços de hospedagem
+  ("login.itau.s3.amazonaws.com") (94).
+- Consertos: endereço local em IPv6 com porta não aparece mais como "Não seguro"
+  (95); extensão baixa arquivos que ela mesma montou (96); menos memória com a
+  janela fechada (97); regra de lista que exclui uma parte do site é respeitada
+  (98); limite de memória no editor de PDF (99); o acesso a um site declarado vale
+  para o site inteiro, como no Chrome (101); contagem de regras no diagnóstico
+  (103).
+- Scripts de usuário: instale só os de confiança. Eles rodam no mesmo espaço da
+  extensão que os gerencia e alcançam o que ela guarda (o motor não oferece o
+  espaço separado do Chrome).
+
+NOVO NA 1.5.73: AS EXTENSÕES DO CHROME FUNCIONAM MELHOR
+- As extensões agora podem abrir, fechar e trocar abas, abrir janelas, mostrar um
+  contador no ícone, pôr itens no menu do botão direito, usar o painel lateral,
+  mostrar avisos e ter atalhos de teclado próprios. O motor não oferece essas
+  funções: quem as atende é o Akauan.
+- Scripts de usuário (Tampermonkey, ScriptCat e parecidos) passam a funcionar. O
+  Akauan registra cada script no motor, e ele roda nas páginas sem custo extra.
+- Extensões que agem "só na página em que você clicar" passam a funcionar.
+- Antes de instalar, o Akauan mostra o que a extensão vai poder fazer.
+- A janelinha da extensão fica do tamanho do conteúdo dela.
+- As extensões já instaladas são ajustadas sozinhas, com os dados que tinham.
+- Extensões… > "Testar compatibilidade": confere as funções uma a uma e monta um
+  relatório.
+- Sem extensão instalada, nada disso roda.
 
 NOVO NA 1.5.67
 - Sites maliciosos (listas URLhaus e NoCoin) agora são barrados também quando
@@ -308,10 +426,17 @@ direito oferece "Opções" e "Ocultar extensão". As ocultas ficam na peça de
 quebra-cabeça, que aparece só quando há alguma oculta. Na janela Extensões dá
 para ligar, desligar, mostrar ou ocultar na barra, abrir as opções e remover. Versões novas são baixadas uma vez por semana e entram na próxima
 abertura do Akauan, sem perder as configurações da extensão.
-Limites do motor: extensões do formato antigo (Manifest V2, como o uBlock
-Origin clássico) não funcionam mais; algumas janelinhas dependem de recursos
-que só o Chrome tem (por exemplo, saber qual é a aba atual) e podem funcionar
-pela metade.
+Itens da extensão no menu do botão direito aparecem no menu da página e no do
+botão dela. O painel lateral abre à direita (arraste a divisória para mudar a
+largura). Os atalhos do Akauan têm preferência sobre os das extensões. Elas não
+rodam na janela anônima nem nas abas de outra conta, e nos sites protegidos o
+clique no botão não dá acesso à página.
+Limites: extensões do formato antigo (Manifest V2, como o uBlock Origin clássico)
+não funcionam mais; as que dependem do login do Chrome (conta Google do
+navegador) ou de favoritos e histórico do Chrome podem não funcionar ou funcionar
+pela metade. Scripts de usuário que montam código na hora ("eval") no espaço
+isolado são barrados pelo motor. Grupos de abas são
+aceitos, mas não aparecem na faixa de abas.
 
 TRADUZIR PÁGINAS
 Em páginas de outro idioma aparece um globo na barra de endereço. O clique abre
@@ -432,7 +557,7 @@ PDF de site com login (tribunal, banco): o Akauan pega o arquivo usando a sessã
 da própria aba. Se o site não entregar o PDF de novo (alguns geram o arquivo uma
 vez só), salve o PDF e abra pelo clique direito no botão PDF > "Editar um PDF do
 computador…" (também no menu ⋯).
-O editor roda dentro do Akauan, num endereço interno (https://pdf.pluma/), sem
+O editor roda dentro do Akauan, num endereço interno (https://pdf.akauan/), sem
 internet: o arquivo não sai do computador. Peso: nenhum até você clicar em
 editar; a leitura normal continua no leitor do motor, que é o mais leve.
 

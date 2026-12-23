@@ -198,6 +198,10 @@ namespace Pluma
                 }
                 try
                 {
+                    // Apagar de verdade: por padrão, o SQLite só marca o espaço como livre, e os endereços continuariam legíveis
+                    // dentro do arquivo (e no diário dele) até outra coisa ser gravada por cima.
+                    bool wipe = clear || deleted.Count > 0;
+                    if (wipe) _db.Exec("PRAGMA secure_delete=ON");
                     _db.Exec("BEGIN");
                     if (clear) _db.Exec("DELETE FROM urls");
                     using (var del = _db.Prepare("DELETE FROM urls WHERE url = ?1"))
@@ -212,6 +216,8 @@ namespace Pluma
                             up.Reset();
                         }
                     _db.Exec("COMMIT");
+                    if (wipe) _db.Exec("VACUUM"); // refaz o arquivo: restos em páginas já divididas o "secure_delete" não alcança
+                    if (wipe) _db.Exec("PRAGMA wal_checkpoint(TRUNCATE)");
                 }
                 catch (Exception ex)
                 {

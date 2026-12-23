@@ -47,9 +47,14 @@ namespace Pluma
             {
                 try
                 {
-                    // Já está no motor (atualização que ele aceitou sem desinstalar): nada a fazer.
-                    if (present.Contains(r.Id)) { r.Pending = false; changed = true; continue; }
-                    var ext = await profile.AddBrowserExtensionAsync(Extensions.Folder(r.Id));
+                    // Mesmo que ainda esteja no motor: entrar de novo pela mesma pasta é o que faz ele aceitar os arquivos e
+                    // as permissões de agora (os dados da extensão ficam).
+                    _extApi?.Reset(r.Id);
+                    CoreWebView2BrowserExtension ext = null;
+                    Extensions.CheckIdentity(Extensions.Folder(r.Id), r.Id);
+                    try { ext = await profile.AddBrowserExtensionAsync(Extensions.Folder(r.Id)); }
+                    catch when (present.Contains(r.Id)) { }
+                    RegisterExtension(r);
                     r.Pending = false;
                     if (!string.IsNullOrEmpty(ext?.Name)) r.Name = ext.Name;
                     changed = true;
@@ -74,6 +79,22 @@ namespace Pluma
                 ShowNotice(L.T("Não deu para instalar: ") + Plain(ex) + ".", 10);
                 return;
             }
+            // O que ela vai poder fazer: você decide antes de ela entrar no motor.
+            var access = DescribeAccess(ExtPatch.ReadOriginal(Extensions.Folder(id)));
+            _notice.Visible = false;
+            if (MessageBox.Show(this, L.T("Instalar \"") + rec.Name + L.T("\"? Ela vai poder:") + "\n\n" + access, L.T("Extensões"),
+                    MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK)
+            {
+                try { Directory.Delete(Extensions.Folder(id), true); } catch { }
+                return;
+            }
+            await FinishInstallAsync(rec, true);
+        }
+
+        /// <summary>A pasta está pronta: a extensão entra na lista e no motor.</summary>
+        async Task FinishInstallAsync(ExtRecord rec, bool announce)
+        {
+            var id = rec.Id;
             var name = rec.Name.Length > 0 ? rec.Name : id;
             if (!EnvExtensions)
             {
@@ -87,8 +108,14 @@ namespace Pluma
             }
             var profile = EngineProfile();
             if (profile == null) { ShowNotice(L.T("Abra uma página e tente de novo."), 5); return; }
+            Extensions.List.Add(rec);
+            InitExtApi();
+            RegisterExtension(rec);
+            _extApi.Reset(id);
+            await EnsureBridgeAsync(profile); // antes da extensão: ela já nasce conversando com o Akauan
             try
             {
+                Extensions.CheckIdentity(Extensions.Folder(id), id);
                 var ext = await profile.AddBrowserExtensionAsync(Extensions.Folder(id));
                 if (!string.IsNullOrEmpty(ext?.Name)) rec.Name = ext.Name;
                 if (ext != null && ext.Id != id) Log.Write("Extensão " + name + ": o motor deu o identificador " + ext.Id + " (esperado " + id + ")");
@@ -96,16 +123,18 @@ namespace Pluma
             catch (Exception ex)
             {
                 Log.Write("Ativar extensão " + id + ": " + ex);
+                Extensions.List.Remove(rec);
+                _extApi.Forget(id);
                 try { Directory.Delete(Extensions.Folder(id), true); } catch { }
                 ShowNotice(L.T("O motor recusou a extensão: ") + Plain(ex) + ".", 10);
                 return;
             }
-            Extensions.List.Add(rec);
             Extensions.Save();
             _cfg.SaveEngineArgs();
             UpdateExtensionButton();
-            ShowNotice("\"" + rec.Name + L.T("\" instalada. Ela vale nas páginas abertas a partir de agora (ou recarregadas)."), 8,
-                rec.Options.Length > 0 ? new (string, Action)[] { (L.T("Opções"), () => OpenExtensionPage(rec, rec.Options)) } : new (string, Action)[0]);
+            if (announce)
+                ShowNotice("\"" + rec.Name + L.T("\" instalada. Ela vale nas páginas abertas a partir de agora (ou recarregadas)."), 8,
+                    rec.Options.Length > 0 ? new (string, Action)[] { (L.T("Opções"), () => OpenExtensionPage(rec, rec.Options)) } : new (string, Action)[0]);
         }
 
         static string Plain(Exception ex)
@@ -113,6 +142,32 @@ namespace Pluma
             var e = ex is AggregateException ag && ag.InnerException != null ? ag.InnerException : ex;
             var msg = e.Message.TrimEnd('.');
             return msg.Length > 160 ? msg.Substring(0, 160) + "…" : msg;
+        }
+
+        readonly HashSet<string> _updateAsked = new HashSet<string>();
+
+        /// <summary>Versão nova que pede mais acesso: avisa uma vez por abertura. Até você aceitar, fica a versão atual.</summary>
+        void OfferExtensionUpdate()
+        {
+            var r = _private ? null : Extensions.List.FirstOrDefault(x => x.UpdateAsk.Length > 0 && x.UpdateAsk != x.UpdateNo && !_updateAsked.Contains(x.Id));
+            if (r == null) return;
+            _updateAsked.Add(r.Id);
+            ShowNotice("\"" + r.Name + L.T("\" tem uma versão nova que pede mais acesso. Ela continua como está até você decidir."), 0,
+                (L.T("Ver e decidir"), () => DecideExtensionUpdate(r)), (L.T("Agora não"), null));
+        }
+
+        /// <summary>Mostra o que a versão nova vai poder fazer. Devolve true se você aceitou.</summary>
+        bool DecideExtensionUpdate(ExtRecord r)
+        {
+            var access = DescribeAccess(ExtPatch.ReadOriginal(Extensions.NewFolder(r.Id)));
+            if (MessageBox.Show(this, L.T("Atualizar \"") + r.Name + L.T("\" para a versão ") + r.UpdateAsk + L.T("? Ela vai poder:") + "\n\n" + access + "\n\n" +
+                    L.T("Se você não esperava por isso, responda Não: ela fica na versão atual."), L.T("Extensões"),
+                    MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) { r.UpdateNo = r.UpdateAsk; Extensions.Save(); return false; }
+            r.UpdateReady = r.UpdateAsk;
+            r.UpdateAsk = "";
+            Extensions.Save();
+            ShowNotice("\"" + r.Name + L.T("\" vai ser atualizada na próxima abertura do Akauan."), 6);
+            return true;
         }
 
         async Task RemoveExtensionAsync(ExtRecord r)
@@ -129,6 +184,10 @@ namespace Pluma
             }
             Extensions.List.Remove(r);
             Extensions.Save();
+            _extApi?.Reset(r.Id); // fecha os painéis dela
+            _extApi?.Forget(r.Id);
+            _extSave.Stop(); _extSave.Start();
+            if (Extensions.List.Count == 0 && _bridge != null) { DropBridge(); if (profile != null) await RemoveBridgeAsync(profile); }
             // O motor pode estar segurando os arquivos: o que sobrar sai na próxima abertura.
             try { Directory.Delete(Extensions.Folder(r.Id), true); } catch { }
             _cfg.SaveEngineArgs();
@@ -211,27 +270,44 @@ namespace Pluma
         void SetExtensionLook(IconButton btn, ExtRecord r)
         {
             btn.Theme = _theme;
+            // O que a extensão pôs no botão para a aba atual (contador, ícone, título): ExtApi.cs.
+            var st = _extApi?.Find(r.Id);
+            int? tab = _active != null && _active.Account == null ? _active.ExtKey : (int?)null;
+            object Now(string k) => st == null ? null : _extApi.ActionValue(st, k, tab);
             btn.Inactive = r.Pending;
-            btn.SetTip(r.Name + (r.Pending ? L.T(" (reabra o Akauan para ligar)") : "") + L.T(" · botão direito: opções"));
-            if (btn.Picture == null)
+            var title = Now("title") as string;
+            btn.SetTip((string.IsNullOrWhiteSpace(title) || title == r.Name ? r.Name : title + " (" + r.Name + ")") +
+                       (r.Pending ? L.T(" (reabra o Akauan para ligar)") : "") + L.T(" · botão direito: opções"));
+            btn.Badge = Now("badge") as string ?? "";
+            btn.BadgeBack = CssColor(Now("badgeBack"));
+            btn.BadgeInk = CssColor(Now("badgeInk"));
+            var icon = Now("icon") as Dictionary<string, object>;
+            var key = icon == null ? "" : ExtApi.Str(icon, "path") + "|" + ExtApi.Str(icon, "png");
+            if (btn.Picture == null || !_extIconKeys.TryGetValue(r.Id, out var had) || had != key)
             {
-                btn.Picture = LoadExtensionIcon(r);
-                if (btn.Picture == null) btn.Label = r.Name.Length > 0 ? r.Name.Substring(0, 1).ToUpperInvariant() : "?";
+                var pic = (key.Length > 0 ? LoadExtensionIcon(r, icon) : null) ?? LoadExtensionIcon(r, null);
+                _extIconKeys[r.Id] = key;
+                btn.Picture?.Dispose();
+                btn.Picture = pic;
+                if (pic == null) btn.Label = r.Name.Length > 0 ? r.Name.Substring(0, 1).ToUpperInvariant() : "?";
             }
             btn.Invalidate();
         }
+        readonly Dictionary<string, string> _extIconKeys = new Dictionary<string, string>();
 
         /// <summary>Ícone da extensão no tamanho do botão (lido para a memória: o arquivo fica livre).</summary>
-        Image LoadExtensionIcon(ExtRecord r)
+        Image LoadExtensionIcon(ExtRecord r, Dictionary<string, object> own)
         {
-            if (string.IsNullOrEmpty(r.Icon)) return null;
+            var file = own == null ? r.Icon : ExtApi.Str(own, "path");
+            var png = ExtApi.Str(own, "png"); // desenhado pela própria extensão
+            if (string.IsNullOrEmpty(file) && png.Length == 0) return null;
             try
             {
                 // Só de dentro da pasta da extensão: um "../" no manifest não leva a outro arquivo do computador.
                 var root = Path.GetFullPath(Extensions.Folder(r.Id)).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
-                var path = Path.GetFullPath(Path.Combine(root, r.Icon.TrimStart('/').Replace('/', Path.DirectorySeparatorChar)));
-                if (!path.StartsWith(root, StringComparison.OrdinalIgnoreCase) || !File.Exists(path)) return null;
-                using (var ms = new MemoryStream(File.ReadAllBytes(path)))
+                var path = Path.GetFullPath(Path.Combine(root, Uri.UnescapeDataString(file).TrimStart('/').Replace('/', Path.DirectorySeparatorChar)));
+                if (png.Length == 0 && (!path.StartsWith(root, StringComparison.OrdinalIgnoreCase) || !File.Exists(path))) return null;
+                using (var ms = new MemoryStream(png.Length > 0 ? Convert.FromBase64String(png) : File.ReadAllBytes(path)))
                 using (var src = Image.FromStream(ms))
                 {
                     int size = Dpi.S(this, 16);
@@ -252,7 +328,8 @@ namespace Pluma
         void OpenExtension(ExtRecord r, IconButton anchor)
         {
             if (r.Pending) { ShowNotice("\"" + r.Name + L.T("\" liga na próxima abertura do Akauan."), 6, (L.T("Reabrir agora"), RestartForEngine)); return; }
-            if (r.Popup.Length > 0) ShowExtensionPopup(r, anchor);
+            if (ExtensionsLive && _extApi.Find(r.Id) != null) { ClickExtension(r, anchor); return; }
+            if (r.Popup.Length > 0) ShowExtensionPopup(r, anchor, r.Popup);
             else if (r.Options.Length > 0) OpenExtensionPage(r, r.Options);
             else ShowNotice("\"" + r.Name + L.T("\" não tem janela nem opções: ela age sozinha nas páginas."), 5);
         }
@@ -260,6 +337,7 @@ namespace Pluma
         void ShowExtensionButtonMenu(ExtRecord r, IconButton anchor)
         {
             var m = ThemedMenu();
+            AddButtonMenuItems(r, m.Items);
             var opt = new ToolStripMenuItem(L.T("Opções")) { ForeColor = _theme.Text, Enabled = r.Options.Length > 0 && !r.Pending };
             opt.Click += (s, e) => OpenExtensionPage(r, r.Options);
             m.Items.Add(opt);
@@ -297,40 +375,19 @@ namespace Pluma
         ExtensionPopup _popup;
 
         /// <summary>A janelinha da extensão (o motor do WebView2 não desenha a dela): uma janela pequena logo abaixo do botão.</summary>
-        void ShowExtensionPopup(ExtRecord r, IconButton anchorButton)
+        void ShowExtensionPopup(ExtRecord r, IconButton anchorButton, string path)
         {
             if (_env == null) return;
             try { _popup?.Close(); } catch { }
-            ++_viewSeq; // a própria janelinha também é um motor de página
-            _popup = new ExtensionPopup(_env, "chrome-extension://" + r.Id + "/" + r.Popup.TrimStart('/'), _theme,
-                url => _ = NewTab(url, true, _active), TabsForExtensions());
+            // A própria janelinha também é uma página do motor: entra na conta da ponte enquanto está aberta.
+            var page = new ExtPage { Kind = "popup", ExtId = r.Id, Seq = ++_viewSeq };
+            var popup = _popup = new ExtensionPopup(_env, "chrome-extension://" + r.Id + "/" + path.TrimStart('/'), _theme,
+                url => _ = NewTab(url, true, _active), v => { page.View = v; if (!v.IsDisposed) _extPages.Add(page); });
+            popup.FormClosed += (s, e) => { _extPages.Remove(page); if (_popup == popup) _popup = null; };
             var a = anchorButton != null && anchorButton.Visible ? anchorButton : (Control)_menuButton;
             var anchor = a.PointToScreen(new Point(a.Width, a.Height + Dpi.S(this, 4)));
             _popup.Location = new Point(Math.Max(0, anchor.X - _popup.Width), anchor.Y);
             _popup.Show(this);
-        }
-
-        /// <summary>
-        /// As páginas do Akauan na ordem em que o motor as criou, com a aba atual marcada: a janelinha usa isso para
-        /// saber qual das "abas" do motor é a que você está vendo (para o motor, cada página é uma janela à parte).
-        /// </summary>
-        string TabsForExtensions()
-        {
-            var views = new List<(long seq, Dictionary<string, object> info)>();
-            foreach (var t in _tabs)
-            {
-                // Abas de outra conta são de outro perfil do motor: as extensões não as enxergam (e elas
-                // desalinhariam a lista do motor com a do Akauan).
-                if (t.View?.CoreWebView2 == null || t.ViewSeq == 0 || t.Account != null) continue;
-                views.Add((t.ViewSeq, new Dictionary<string, object>
-                {
-                    // Endereço e título só da aba atual (a janelinha só usa esses; as outras não precisam aparecer).
-                    { "active", t == _active }, { "url", t == _active ? t.Url ?? "" : "" }, { "title", t == _active ? t.DisplayTitle ?? "" : "" },
-                }));
-            }
-            if (_prewarm != null && _prewarmSeq > 0)
-                views.Add((_prewarmSeq, new Dictionary<string, object> { { "active", false }, { "url", "" }, { "title", "" } }));
-            return Json.Of(views.OrderBy(v => v.seq).Select(v => v.info).ToList());
         }
 
         void OpenExtensionsWindow()
@@ -409,6 +466,9 @@ namespace Pluma
                 };
                 var close = new Button { Text = L.T("Fechar"), DialogResult = DialogResult.OK, Location = new Point(S(492), S(460)), Size = new Size(S(114), S(28)) };
                 CancelButton = close;
+                var test = new LinkLabel { Text = L.T("Testar compatibilidade"), AutoSize = true, Location = new Point(S(240), S(84)) };
+                test.LinkClicked += (s, e) => { Close(); _ = _main.TestExtensionsAsync(); };
+                Controls.Add(test);
                 Controls.AddRange(new Control[] { top, _link, install, store, _rows, note, close });
                 Shown += (s, e) => Fill();
             }
@@ -428,7 +488,7 @@ namespace Pluma
                     var name = new Label
                     {
                         AutoSize = false, Size = new Size(S(300), S(22)), TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true,
-                        Text = rec.Name + "  " + rec.Version + (rec.Pending ? L.T("  (reabra o Akauan)") : rec.UpdateReady.Length > 0 ? "  (" + rec.UpdateReady + L.T(" na próxima abertura)") : ""),
+                        Text = rec.Name + "  " + rec.Version + (rec.Pending ? L.T("  (reabra o Akauan)") : rec.UpdateReady.Length > 0 ? "  (" + rec.UpdateReady + L.T(" na próxima abertura)") : rec.UpdateAsk.Length > 0 ? L.T("  (a versão nova pede mais acesso)") : ""),
                     };
                     row.Controls.Add(on);
                     row.Controls.Add(name);
@@ -446,6 +506,7 @@ namespace Pluma
                         _main?.UpdateExtensionButton();
                         Fill();
                     });
+                    if (rec.UpdateAsk.Length > 0) Link(L.T("Atualizar…"), () => { if (_main.DecideExtensionUpdate(rec)) Fill(); });
                     Link(L.T("Loja"), () => { Close(); _ = _main.NewTab(Extensions.StorePage(rec), true, _main._active); });
                     Link(L.T("Remover"), async () =>
                     {
@@ -476,7 +537,7 @@ namespace Pluma
     {
         readonly WebView2 _view = new WebView2 { Dock = DockStyle.Fill };
 
-        public ExtensionPopup(CoreWebView2Environment env, string url, Theme theme, Action<string> openTab, string tabsJson)
+        public ExtensionPopup(CoreWebView2Environment env, string url, Theme theme, Action<string> openTab, Action<WebView2> ready)
         {
             FormBorderStyle = FormBorderStyle.FixedToolWindow;
             ControlBox = false;
@@ -505,67 +566,43 @@ namespace Pluma
                     {
                         b.Handled = true;
                         var u = b.Uri;
-                        BeginInvoke((Action)(() => { openTab(u); Close(); }));
+                        if (MainForm.ExtLink(u)) BeginInvoke((Action)(() => { openTab(u); Close(); }));
                     };
-                    try { await _view.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(Shim.Replace("/*PLUMA_TABS*/[]", tabsJson ?? "[]")); }
-                    catch (Exception ex) { Log.Write("Janelinha: " + ex.Message); }
+                    ready(_view);
+                    _view.CoreWebView2.NavigationCompleted += async (a, b) => await FitAsync();
                     _view.CoreWebView2.Navigate(url);
                 }
                 catch (Exception ex) { Log.Write("Janelinha da extensão: " + ex.Message); Close(); }
             };
         }
 
-        /// <summary>
-        /// Para o motor, cada página do Akauan é uma janela com uma aba só, e a própria janelinha é outra: "a aba ativa
-        /// da janela atual" acabava sendo a janelinha. Este trecho entra antes da extensão e responde com a aba que
-        /// você está vendo (o número de verdade, para a extensão conseguir conversar com a página), com endereço e
-        /// título, como o Chrome faz quando você clica no botão de uma extensão.
-        /// </summary>
-        const string Shim = @"(() => {
-  try {
-    const t = window.chrome && chrome.tabs;
-    if (!t || !t.query || t.__pluma) return;
-    const VIEWS = /*PLUMA_TABS*/[];
-    const orig = t.query.bind(t);
-    let mapping;
-    const map = async () => {
-      if (mapping) return mapping;
-      mapping = [];
-      try {
-        const all = await orig({});
-        let me = null;
-        try { me = await t.getCurrent(); } catch (e) {}
-        const pages = all.filter(x => !me || x.id !== me.id).sort((a, b) => a.id - b.id);
-        if (pages.length === VIEWS.length) mapping = pages.map((tab, i) => ({ tab, v: VIEWS[i] }));
-        else if (pages.length > VIEWS.length) mapping = pages.slice(pages.length - VIEWS.length).map((tab, i) => ({ tab, v: VIEWS[i] }));
-      } catch (e) {}
-      return mapping;
-    };
-    const dress = (x) => Object.assign({}, x.tab, x.v.active ? { url: x.v.url, title: x.v.title, active: true, highlighted: true } : { active: false, highlighted: false });
-    const query = async (info) => {
-      info = info || {};
-      const m = await map();
-      if (m.length) {
-        const keys = Object.keys(info);
-        const onlyWindowAndActive = keys.every(k => ['active', 'currentWindow', 'lastFocusedWindow', 'highlighted', 'windowType', 'status'].includes(k));
-        if (onlyWindowAndActive && (info.active === true || info.currentWindow || info.lastFocusedWindow || info.highlighted)) {
-          const hit = m.find(x => x.v.active);
-          if (hit) return [dress(hit)];
+        /// <summary>A janelinha fica do tamanho do conteúdo, como no Chrome (de 25 a 800 por 25 a 600).</summary>
+        async Task FitAsync()
+        {
+            const string Measure = @"(() => { const d = document.documentElement, b = document.body; if (!b) return '';
+  const o = d.style.cssText; d.style.setProperty('width', 'max-content', 'important'); d.style.setProperty('height', 'max-content', 'important');
+  const w = Math.ceil(Math.max(d.getBoundingClientRect().width, b.scrollWidth > innerWidth ? b.scrollWidth : 0)), h = Math.ceil(Math.max(d.getBoundingClientRect().height, b.getBoundingClientRect().height));
+  d.style.cssText = o; return w + 'x' + h; })()";
+            foreach (var wait in new[] { 60, 250, 700 })
+            {
+                await Task.Delay(wait);
+                if (IsDisposed || _view.CoreWebView2 == null) return;
+                try
+                {
+                    var m = System.Text.RegularExpressions.Regex.Match(await _view.CoreWebView2.ExecuteScriptAsync(Measure), @"(\d+)x(\d+)");
+                    if (IsDisposed || !m.Success) return;
+                    int w = int.Parse(m.Groups[1].Value), h = int.Parse(m.Groups[2].Value);
+                    if (w < 120 || h < 40) continue; // conteúdo ainda não montado, ou que se ajusta à janela: fica como está
+                    var size = new Size(Dpi.S(this, Math.Min(w, 800)), Dpi.S(this, Math.Min(h, 600)));
+                    if (ClientSize == size) continue;
+                    int right = Right;
+                    ClientSize = size;
+                    var area = Screen.FromControl(this).WorkingArea;
+                    Location = new Point(Math.Max(area.Left, Math.Min(right, area.Right) - Width), Math.Min(Top, Math.Max(area.Top, area.Bottom - Height)));
+                }
+                catch { return; }
+            }
         }
-        if (keys.length === 0 || (keys.length === 1 && info.windowType)) return m.map(dress);
-      }
-      return orig(info);
-    };
-    t.query = function (info, cb) {
-      const p = query(info);
-      if (typeof cb === 'function') { p.then(r => cb(r), () => cb([])); return; }
-      return p;
-    };
-    Object.defineProperty(t, '__pluma', { value: true });
-  } catch (e) {}
-})();";
-
-        /// <summary>Resultado do último teste: o que a janelinha enxerga ao perguntar pelas abas.</summary>
 
         /// <summary>A janela da frente é esta janelinha ou uma janela do motor (lista suspensa, diálogo da página)?</summary>
         bool OwnedByEngine(IntPtr hwnd)

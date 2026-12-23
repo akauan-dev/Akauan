@@ -23,7 +23,7 @@ namespace Pluma
         /// <summary>Menu da aba: abrir o mesmo site com outra conta (numa aba ou lado a lado).</summary>
         void AddAccountItems(ContextMenuStrip menu, BrowserTab tab)
         {
-            if (_private) return;
+            if (_private || tab.Account == BrowserTab.PdfAccount) return;
             string url = null;
             try { url = tab.ReaderOf ?? tab.View?.CoreWebView2?.Source ?? tab.Url; } catch { url = tab.Url; }
             bool web = Url.IsWeb(url);
@@ -93,7 +93,7 @@ namespace Pluma
             var key = AltKey(tab);
             var main = _root._engine;
             var stamp = main.InstalledStamp;
-            if (key == null || !_cfg.EngineBlocking || !main.Active || stamp == null) return;
+            if (key == null || key == BrowserTab.PdfAccount || !_cfg.EngineBlocking || !main.Active || stamp == null) return;
             if (!AltEngines.TryGetValue(key, out var a)) AltEngines[key] = a = new AltEngine();
             if (a.Busy) return;
             if (a.Stamp == stamp && (a.Active || a.Failed || a.Tries >= 4)) return; // já decidido para estas regras

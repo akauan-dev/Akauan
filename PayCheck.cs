@@ -326,7 +326,8 @@ namespace Pluma
         /// <summary>A página mostrou (ou você copiou) um Pix copia e cola ou uma linha digitável (agent.js, seção 0d).</summary>
         void OnPayMessage(BrowserTab tab, Dictionary<string, object> m)
         {
-            if (!_cfg.PaymentCheck || tab.Protected) return;
+            var site = ShownHost(tab); // o da tela, não o que ela acabou de pedir
+            if (!_cfg.PaymentCheck || _cfg.IsProtected(site)) return;
             string S(string k) => m.TryGetValue(k, out var v) && v is string x ? x : "";
             string kind = S("kind"), code = S("code");
             bool fromPage = S("how") == "page";
@@ -334,7 +335,6 @@ namespace Pluma
             // Um aviso por código em cada aba (a página e o botão de copiar mandam o mesmo).
             var id = kind[0] + PayCheck.Crc16(code);
             if (tab.PaySeen.Contains(id)) return;
-            var site = tab.PageHost;
             string text, details;
             if (kind == "pix")
             {

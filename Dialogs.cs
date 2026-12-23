@@ -204,6 +204,8 @@ namespace Pluma
         readonly ListView _list;
         readonly Timer _debounce = new Timer { Interval = 200 };
         public event Action<string> OpenRequested;
+        /// <summary>Limpar: true = cookies, cache e dados dos sites; false = o histórico (a parte do motor).</summary>
+        public event Action<bool> Cleared;
 
         public HistoryForm(History history, WordFilter filter)
         {
@@ -227,7 +229,8 @@ namespace Pluma
             var clear = new Button { Text = L.T("Limpar todo o histórico"), AutoSize = true };
             var del = new Button { Text = L.T("Excluir selecionados"), AutoSize = true };
             var open = new Button { Text = L.T("Abrir"), AutoSize = true };
-            buttons.Controls.AddRange(new Control[] { clear, del, open });
+            var site = new Button { Text = L.T("Limpar cookies e cache"), AutoSize = true };
+            buttons.Controls.AddRange(new Control[] { clear, site, del, open });
             Controls.Add(_list);
             Controls.Add(_search);
             Controls.Add(buttons);
@@ -246,7 +249,13 @@ namespace Pluma
                 _history.Clear();
                 PriceBook.Clear(); // a memória de preços também é um registro do que você abriu
                 DomainAge.Clear();
+                Cleared?.Invoke(false); // o que o motor e o registro de erros anotaram dos sites
                 Fill();
+            };
+            site.Click += (s, e) =>
+            {
+                if (MessageBox.Show(this, L.T("Apagar os cookies, o cache e os dados que os sites guardaram?\n\nVocê sai das contas em que entrou nos sites. Senhas, cartões, favoritos e histórico ficam."), L.T("Histórico"),
+                        MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes) Cleared?.Invoke(true);
             };
             Shown += (s, e) => { Fill(); _search.Focus(); };
         }

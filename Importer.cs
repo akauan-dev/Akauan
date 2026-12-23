@@ -413,7 +413,7 @@ namespace Pluma
                     if (attrs.TryGetValue("PERSONAL_TOOLBAR_FOLDER", out var tb) && tb.Equals("true", StringComparison.OrdinalIgnoreCase)) bar = f;
                 }
                 else if (attrs.TryGetValue("HREF", out var href) && !string.IsNullOrEmpty(href) &&
-                         !href.StartsWith("place:", StringComparison.OrdinalIgnoreCase) && !href.StartsWith("javascript:", StringComparison.OrdinalIgnoreCase))
+                         !href.StartsWith("place:", StringComparison.OrdinalIgnoreCase) && !Url.IsDangerousScheme(href))
                 {
                     parent.Children.Add(FavNode.Link(title, href));
                     if (attrs.TryGetValue("ICON", out var icon) && icon.StartsWith("data:image", StringComparison.OrdinalIgnoreCase))

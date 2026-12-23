@@ -9,16 +9,21 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 
+// As DLLs do Windows que o Akauan chama vêm só da pasta do sistema. Sem isto, uma "winsqlite3.dll" plantada ao lado do
+// Akauan.exe (na pasta Downloads, por exemplo) seria carregada no lugar da verdadeira, com acesso a tudo o que ele lê.
+[assembly: System.Runtime.InteropServices.DefaultDllImportSearchPaths(System.Runtime.InteropServices.DllImportSearchPath.System32)]
 [assembly: System.Reflection.AssemblyTitle("Akauan")]
 [assembly: System.Reflection.AssemblyProduct("Akauan")]
 [assembly: System.Reflection.AssemblyDescription("Navegador leve sobre o motor WebView2")]
-[assembly: System.Reflection.AssemblyVersion("1.5.67.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.5.67.0")]
+[assembly: System.Reflection.AssemblyVersion("1.5.139.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.5.139.0")]
 
 namespace Pluma
 {
     static class Program
     {
+        public static string Version => typeof(Program).Assembly.GetName().Version.ToString(3);
+
         [STAThread]
         static void Main(string[] args)
         {

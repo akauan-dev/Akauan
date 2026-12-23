@@ -67,6 +67,8 @@ namespace Pluma
         public static readonly bool Test = !Packaged.Yes && DetectTest(); // a Loja só tem o Akauan de sempre
         /// <summary>"Akauan" ou "Akauan Teste": o nome que aparece (janela, telas, lista de navegadores do Windows).</summary>
         public static string Name => Test ? "Akauan Teste" : "Akauan";
+        /// <summary>O nome na janela e na barra de tarefas. Na versão de testes leva o número, para não confundir uma cópia com outra.</summary>
+        public static string Title => Test ? Name + " " + Program.Version : Name;
         /// <summary>
         /// "Pluma" ou "Pluma Teste": nome interno, de quando o navegador se chamava Pluma. Continua sendo o da pasta de
         /// dados e das chaves no registro do Windows, para quem já usava manter abas, favoritos, senhas e o registro de
@@ -123,6 +125,24 @@ namespace Pluma
             }
             catch { }
         }
+
+        /// <summary>
+        /// Cópias que o Akauan faz para ler as senhas do motor ou o histórico de outro navegador (um banco aberto não se lê
+        /// direto). Elas são apagadas na hora; se o Akauan ou o Windows caiu bem no meio, sobrava uma na pasta temporária.
+        /// </summary>
+        public static void SweepTempCopies()
+        {
+            try
+            {
+                foreach (var what in new[] { "pluma-senhas-*", "pluma-import-*" })
+                    foreach (var f in Directory.GetFiles(Path.GetTempPath(), what))
+                        try { if ((DateTime.UtcNow - File.GetLastWriteTimeUtc(f)).TotalHours > 1) File.Delete(f); } catch { }
+            }
+            catch { }
+        }
+
+        /// <summary>Junto com o histórico: o registro cita sites (bloqueios, avisos).</summary>
+        public static void Clear() { try { lock (Gate) File.Delete(Paths.LogFile); } catch { } }
 
         public static void Write(string msg)
         {
@@ -558,8 +578,11 @@ namespace Pluma
                 e++;
             }
             if (at >= 0) s = at + 1;
-            int colon = url.IndexOf(':', s);
-            if (colon >= 0 && colon < e && url[s] != '[') e = colon;
+            // "[::1]:8080": os dois-pontos de dentro dos colchetes são do endereço; a porta vem depois deles.
+            int from = s;
+            if (s < e && url[s] == '[') { int close = url.IndexOf(']', s); if (close > 0 && close < e) from = close; }
+            int colon = url.IndexOf(':', from);
+            if (colon >= 0 && colon < e && (url[s] != '[' || from > s)) e = colon;
             // "doubleclick.net." é o mesmo site que "doubleclick.net" (o ponto final escaparia das listas).
             return url.Substring(s, e - s).ToLowerInvariant().TrimEnd('.');
         }
@@ -576,9 +599,57 @@ namespace Pluma
             "com.br", "net.br", "org.br", "gov.br", "jus.br", "mp.br", "leg.br", "edu.br", "art.br", "blog.br",
             "app.br", "def.br", "mil.br", "tv.br", "co.uk", "org.uk", "ac.uk", "gov.uk", "com.au", "net.au",
             "org.au", "co.jp", "com.ar", "com.mx", "co.nz", "co.in", "com.cn", "com.tr", "co.za", "com.co",
-            "com.pe", "com.pt", "com.es", "github.io", "gitlab.io", "blogspot.com", "pages.dev", "netlify.app",
-            "vercel.app", "web.app", "firebaseapp.com", "herokuapp.com", "azurewebsites.net", "cloudfront.net",
+            "com.pe", "com.pt", "com.es",
         };
+
+        /// <summary>
+        /// Hospedagens onde qualquer um abre uma página na hora: cada endereço dentro delas é de uma pessoa diferente. É onde
+        /// moram muitas páginas falsas ("itau-seguro.wixsite.com"), e a idade do endereço da hospedagem não diz nada sobre elas.
+        /// </summary>
+        static readonly HashSet<string> Platforms = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "github.io", "gitlab.io", "blogspot.com", "pages.dev", "workers.dev", "r2.dev", "trycloudflare.com", "netlify.app", "vercel.app",
+            "web.app", "firebaseapp.com", "appspot.com", "herokuapp.com", "azurewebsites.net", "cloudfront.net", "onrender.com", "fly.dev", "deno.dev",
+            "surge.sh", "replit.app", "replit.dev", "repl.co", "glitch.me", "ondigitalocean.app", "ngrok.io", "ngrok.app", "ngrok-free.app",
+            "ngrok-free.dev", "wixsite.com", "wixstudio.com", "editorx.io", "weebly.com", "webflow.io", "framer.app", "framer.website", "framer.ai",
+            "godaddysites.com", "square.site", "myshopify.com", "carrd.co", "notion.site", "bubbleapps.io", "hostingersite.com", "zyrosite.com",
+            "000webhostapp.com", "lovable.app", "lovableproject.com", "base44.app", "bolt.host", "wordpress.com", "mystrikingly.com", "jimdosite.com",
+            "jimdofree.com", "webnode.page", "site123.me", "tiiny.site", "yolasite.com", "softr.app", "duckdns.org", "ddns.net", "hopto.org",
+            "zapto.org", "sytes.net",
+        };
+
+        // Hospedagens em que o endereço tem mais partes ("nome.s3.sa-east-1.amazonaws.com"): o site é o endereço inteiro.
+        static readonly HashSet<string> DeepPlatforms = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "amazonaws.com", "windows.net", "azurestaticapps.net", "run.app", "digitaloceanspaces.com", "backblazeb2.com", "linodeobjects.com", "canva.site",
+        };
+        static readonly HashSet<string> BrPlatforms = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "mercadoshops.com.br", "blogspot.com.br", "lojavirtualnuvem.com.br", "lojaintegrada.com.br", "webnode.com.br",
+        };
+
+        /// <summary>O endereço é de alguém dentro de uma hospedagem dessas?</summary>
+        public static bool OnPlatform(string host)
+        {
+            var site = Registrable(host);
+            int dot = site.IndexOf('.');
+            if (dot < 0) return false;
+            var rest = site.Substring(dot + 1);
+            if (Platforms.Contains(rest) || BrPlatforms.Contains(rest)) return true;
+            int last = site.LastIndexOf('.'), second = last > 0 ? site.LastIndexOf('.', last - 1) : -1;
+            return second >= 0 && DeepPlatforms.Contains(site.Substring(second + 1));
+        }
+
+        /// <summary>O final do endereço que não é da pessoa: ".com.br", ".wixsite.com", ".amazonaws.com" (com o ponto).</summary>
+        public static string Ending(string host)
+        {
+            var site = Registrable(host);
+            int last = site.LastIndexOf('.'), second = last > 0 ? site.LastIndexOf('.', last - 1) : -1;
+            // Nessas, o site é o endereço inteiro: o que vem antes da hospedagem ("login.itau.s3") é todo da pessoa.
+            if (second >= 0 && DeepPlatforms.Contains(site.Substring(second + 1))) return site.Substring(second);
+            int dot = site.IndexOf('.');
+            return dot < 0 ? "" : site.Substring(dot);
+        }
 
         /// <summary>Domínio "registrável" aproximado (ex.: noticias.uol.com.br -> uol.com.br).</summary>
         public static string Registrable(string host)
@@ -592,9 +663,18 @@ namespace Pluma
             if (SecondLevel.Contains(tail))
             {
                 int third = host.LastIndexOf('.', second - 1);
+                if (third < 0) return host;
+                var site = host.Substring(third + 1);
+                if (tail != "com.br" || !BrPlatforms.Contains(site)) return site;
+                int fourth = host.LastIndexOf('.', third - 1);
+                return fourth < 0 ? host : host.Substring(fourth + 1);
+            }
+            if (Platforms.Contains(tail))
+            {
+                int third = host.LastIndexOf('.', second - 1);
                 return third < 0 ? host : host.Substring(third + 1);
             }
-            return tail;
+            return DeepPlatforms.Contains(tail) ? host : tail;
         }
 
         public static bool MatchesAny(string host, IEnumerable<string> sites)
@@ -714,7 +794,7 @@ namespace Pluma
     }
 
     /// <summary>O que o indicador da barra de endereço mostra.</summary>
-    enum SiteSecurity { None, Secure, Insecure, Suspicious, Local, File }
+    enum SiteSecurity { None, Secure, Insecure, BadCertificate, Suspicious, Local, File }
 
     static class Security
     {
@@ -735,13 +815,25 @@ namespace Pluma
                 try { unicodeHost = new IdnMapping().GetUnicode(host); } catch { unicodeHost = host; }
                 if (IdnSuspicious(unicodeHost)) return SiteSecurity.Suspicious;
             }
-            if (url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) return SiteSecurity.Secure;
+            if (url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) return HasBadCertificate(url) ? SiteSecurity.BadCertificate : SiteSecurity.Secure;
             if (url.StartsWith("http://", StringComparison.OrdinalIgnoreCase)) return SiteSecurity.Insecure;
             return SiteSecurity.None;
         }
 
+        // Sites cujo certificado o motor recusou desde que o Akauan abriu. Quem escolhe "continuar mesmo assim" não pode ver
+        // um cadeado: a conexão é criptografada, mas não se sabe com quem.
+        // Vale para o site e a porta: o certificado errado de "banco.com:8443" não mancha o banco. A marca sai quando o
+        // motor confirma que o certificado passou a ser bom (era o portal do Wi-Fi do hotel): MainForm.RecheckCertificateAsync.
+        static readonly HashSet<string> BadCertificates = new HashSet<string>(StringComparer.Ordinal);
+        static string Place(string url) => Uri.TryCreate(url ?? "", UriKind.Absolute, out var u) ? u.Host.ToLowerInvariant() + ":" + u.Port : "";
+        public static bool HasBadCertificate(string url) => BadCertificates.Count > 0 && BadCertificates.Contains(Place(url));
+        public static void MarkBadCertificate(string url) { var p = Place(url); if (p.Length > 0) BadCertificates.Add(p); }
+        public static void ClearBadCertificate(string url) => BadCertificates.Remove(Place(url));
+
+        /// <summary>Este computador? "127." no começo não basta: "127.algumsite.com" é um site comum.</summary>
         static bool IsLocal(string host) =>
-            host == "localhost" || host.EndsWith(".localhost", StringComparison.Ordinal) || host.StartsWith("127.", StringComparison.Ordinal) || host == "[::1]";
+            host == "localhost" || host.EndsWith(".localhost", StringComparison.Ordinal) || host == "[::1]" ||
+            (host.StartsWith("127.", StringComparison.Ordinal) && System.Net.IPAddress.TryParse(host, out var ip) && System.Net.IPAddress.IsLoopback(ip));
 
         // Letras de outros alfabetos que, em minúsculas, passam por latinas (а, е, о, р, с, х cirílicos; ο, ν, ρ gregos...),
         // perto da lista que o Chrome usa para o mesmo fim.

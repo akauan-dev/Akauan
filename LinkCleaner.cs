@@ -4,6 +4,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net;
 using System.Text;
 
@@ -26,6 +27,9 @@ namespace Pluma
             "mkt_tok", "oly_anon_id", "oly_enc_id", "vero_id", "vero_conv", "_openstat", "ck_subscriber_id",
             "ml_subscriber", "ml_subscriber_hash", "rb_clickid", "s_cid", "wickedid", "_gl", "epik", "srsltid",
         };
+
+        /// <summary>Para o script das páginas: tira do endereço, na chegada, o que não deu para tirar no caminho.</summary>
+        public static List<string> ParamNames => Params.Select(p => p.ToLowerInvariant()).ToList();
 
         static bool IsTracking(string name) =>
             Params.Contains(name) || name.StartsWith("utm_", StringComparison.OrdinalIgnoreCase);

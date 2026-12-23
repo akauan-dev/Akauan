@@ -20,6 +20,8 @@ namespace Pluma
         public WebView2 View;
         /// <summary>Outra conta (Accounts.cs): "2", "3" ou "4". null: a conta principal.</summary>
         public string Account;
+        /// <summary>Perfil do editor de PDF (PdfEditor.cs): sem logins e sem extensões. Não é uma conta que se escolha.</summary>
+        public const string PdfAccount = "pdf";
         public static readonly string[] Accounts = { "2", "3", "4" };
         public static string ValidAccount(string a) => Array.IndexOf(Accounts, a) >= 0 ? a : null;
         public static Color AccountColor(string a) =>
@@ -45,6 +47,11 @@ namespace Pluma
         public string PageLang = "", TrSkipUrl;
         /// <summary>Ordem de criação do motor desta aba (as extensões numeram as abas na mesma ordem).</summary>
         public long ViewSeq;
+        /// <summary>Número da aba para as extensões (ExtHost.cs) e a identidade dela no motor (null: ainda não perguntada).</summary>
+        public readonly int ExtKey = ++_extKeys;
+        public string ExtTarget;
+        public bool ExtAnnounced;
+        static int _extKeys;
         public bool HelloSinceNav;             // o script do Akauan se apresentou depois da última navegação
         /// <summary>
         /// A página atual recebeu de volta o "chrome.webview" (o Akauan não respondeu a tempo): ela também consegue
@@ -66,6 +73,8 @@ namespace Pluma
         public string LastClickHref = "";       // ...para onde o link leva
         public DateTime PopupAt;                // esta aba abriu (ou tentou abrir) um pop-up
         public BrowserTab PopupFrom;            // esta aba nasceu como pop-up daquela
+        /// <summary>Aberta por uma página (login, pagamento): em branco até o endereço dela responder.</summary>
+        public bool OpenedByPage;
         public DateTime PopupFromAt;
         public bool PopupWasBlank;              // ...em branco (o endereço vem depois)
         public string AllowDownloadOnce;        // "baixar mesmo assim"
@@ -81,6 +90,10 @@ namespace Pluma
         public string PendingNavigationUri;
         public string LastCleanedUrl;          // último endereço limpo (evita laço se o site insistir no parâmetro)
         public DateTime LastCleanedAt;
+        public ulong NavigationId;             // a última navegação que começou (só o fim dela conta)
+        public string OwnUri;                  // endereço que o próprio Akauan mandou abrir (digitado, favorito, outro programa)
+        public ulong OwnNavigationId;          // a navegação dele; as outras quem pediu foi a página
+        public string CleanUri;                // endereço limpo que a página foi mandada abrir no lugar do que ela pediu
         public ulong CanceledNavigationId;     // navegação trocada pelo endereço limpo (o fim dela não conta)
         public readonly List<string> AgentScriptIds = new List<string>(); // sempre um só (ver InstallAgent)
         public int AgentGen;

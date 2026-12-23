@@ -49,7 +49,9 @@ namespace Pluma
         static string LoginData => Path.Combine(EngineDir, "Default", "Login Data");
         static string LocalState => Path.Combine(EngineDir, "Local State");
         static string MirrorFile => Path.Combine(Paths.Root, "senhas.bin");
-        static string DeleteQueue => Path.Combine(Paths.Root, "senhas-apagar.json");
+        static string DeleteQueue => Path.Combine(Paths.Root, "senhas-apagar.bin");
+        /// <summary>Até a 1.5.91, a fila ficava em texto aberto (site e usuário).</summary>
+        static string OldQueue => Path.Combine(Paths.Root, "senhas-apagar.json");
         static readonly byte[] Entropy = Encoding.UTF8.GetBytes("Pluma · cópia das senhas");
 
         sealed class Mirror
@@ -273,8 +275,11 @@ namespace Pluma
 
         static List<DeleteItem> PendingDeletes()
         {
-            try { return File.Exists(DeleteQueue) ? Json.S.Deserialize<List<DeleteItem>>(File.ReadAllText(DeleteQueue)) ?? new List<DeleteItem>() : new List<DeleteItem>(); }
-            catch { return new List<DeleteItem>(); }
+            var q = new List<DeleteItem>();
+            void Add(string json) { var l = Json.S.Deserialize<List<DeleteItem>>(json); if (l != null) q.AddRange(l); }
+            try { if (File.Exists(OldQueue)) Add(File.ReadAllText(OldQueue)); } catch { }
+            try { if (File.Exists(DeleteQueue)) Add(Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(DeleteQueue), Entropy, DataProtectionScope.CurrentUser))); } catch { }
+            return q;
         }
 
         /// <summary>Sai da tela e da cópia na hora; do motor, na próxima abertura (ele trava o arquivo enquanto roda).</summary>
@@ -284,7 +289,12 @@ namespace Pluma
             {
                 var q = PendingDeletes();
                 q.Add(new DeleteItem { Origin = l.Origin, Realm = l.Realm, User = l.User });
-                try { Directory.CreateDirectory(Paths.Root); File.WriteAllText(DeleteQueue, Json.S.Serialize(q)); }
+                // Protegida pela conta do Windows, como a cópia das senhas: diz em que sites você tinha conta, e com que nome.
+                try
+                {
+                    AtomicFile.Write(DeleteQueue, ProtectedData.Protect(Encoding.UTF8.GetBytes(Json.S.Serialize(q)), Entropy, DataProtectionScope.CurrentUser));
+                    File.Delete(OldQueue);
+                }
                 catch (Exception ex) { Log.Write("Apagar senha: " + ex.Message); }
                 var m = Load();
                 m.Logins.RemoveAll(x => x.Origin == l.Origin && x.Realm == l.Realm && x.User == l.User);
@@ -296,7 +306,7 @@ namespace Pluma
         public static void ApplyDeletesOnStartup()
         {
             // O trabalho fica num método à parte: sem nada a apagar, a abertura nem compila o código do banco.
-            if (File.Exists(DeleteQueue)) ApplyDeletes();
+            if (File.Exists(DeleteQueue) || File.Exists(OldQueue)) ApplyDeletes();
         }
 
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
@@ -309,6 +319,7 @@ namespace Pluma
                     using (var db = Db.Open(LoginData, false))
                     {
                         db.Exec("PRAGMA foreign_keys = ON"); // anotações e alertas da senha saem junto
+                        db.Exec("PRAGMA secure_delete = ON"); // e o que saiu não continua legível dentro do arquivo
                         using (var st = db.Prepare("DELETE FROM logins WHERE origin_url = ? AND signon_realm = ? AND username_value = ?"))
                             foreach (var d in q)
                             {
@@ -316,8 +327,11 @@ namespace Pluma
                                 st.Bind(1, d.Origin ?? "").Bind(2, d.Realm ?? "").Bind(3, d.User ?? "");
                                 st.Step();
                             }
+                        // Refaz o arquivo (é pequeno): restos em páginas já divididas o "secure_delete" não alcança.
+                        try { db.Exec("VACUUM"); db.Exec("PRAGMA wal_checkpoint(TRUNCATE)"); } catch (Exception ex) { Log.Write("Apagar senhas (arquivo): " + ex.Message); }
                     }
                 File.Delete(DeleteQueue);
+                File.Delete(OldQueue);
                 Log.Write("Senhas apagadas do motor: " + q.Count);
             }
             catch (Exception ex) { Log.Write("Apagar senhas do motor: " + ex.Message); }

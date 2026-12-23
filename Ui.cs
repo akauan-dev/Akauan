@@ -204,6 +204,9 @@ namespace Pluma
         public string Label;
         /// <summary>Imagem no lugar do símbolo (ícone de uma extensão), já no tamanho de desenho.</summary>
         public Image Picture;
+        /// <summary>Contador no canto do ícone (o "12" dos bloqueadores), com as cores que a extensão escolheu.</summary>
+        public string Badge = "";
+        public Color? BadgeBack, BadgeInk;
         public Action<Graphics, Rectangle, Color> Draw; // ícone desenhado à mão (área, cor), no lugar do glifo
         /// <summary>
         /// Apagado e sem efeito ao clicar, mas ainda recebe o mouse (um botão Enabled = false não pode ser arrastado
@@ -263,17 +266,34 @@ namespace Pluma
                 var dst = new Rectangle(vis.X + (vis.Width - pw) / 2, vis.Y + (vis.Height - ph) / 2, pw, ph);
                 if (On) g.DrawImage(Picture, dst);
                 else ControlPaint.DrawImageDisabled(g, Picture, dst.X, dst.Y, Theme.Toolbar);
+                PaintBadge(g, vis);
                 return;
             }
             if (!string.IsNullOrEmpty(Label))
             {
                 TextRenderer.DrawText(g, Label, Fonts.Get("Segoe UI", 7.5f, FontStyle.Bold), vis, color,
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+                PaintBadge(g, vis);
                 return;
             }
             var f = Fonts.Get(Theme.IconFont, 10f);
                 TextRenderer.DrawText(g, Glyph, f, vis, color,
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+        }
+
+        void PaintBadge(Graphics g, Rectangle vis)
+        {
+            if (string.IsNullOrEmpty(Badge)) return;
+            var text = Badge.Length > 4 ? Badge.Substring(0, 4) : Badge;
+            var font = Fonts.Get("Segoe UI", 6.5f, FontStyle.Bold);
+            const TextFormatFlags flags = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;
+            int h = Dpi.S(this, 12), w = Math.Max(h, TextRenderer.MeasureText(g, text, font, new Size(200, 50), flags).Width + Dpi.S(this, 5));
+            var r = new Rectangle(vis.Right - w - Dpi.S(this, 1), vis.Bottom - h - Dpi.S(this, 3), w, h);
+            var back = BadgeBack ?? Color.FromArgb(0x5f, 0x63, 0x68);
+            using (var b = new SolidBrush(back)) using (var path = Rounded(r, Dpi.F(this, 3))) g.FillPath(b, path);
+            // Sem cor de letra escolhida: a que dá para ler sobre o fundo.
+            var ink = BadgeInk ?? (back.R * 0.299 + back.G * 0.587 + back.B * 0.114 > 160 ? Color.Black : Color.White);
+            TextRenderer.DrawText(g, text, font, r, ink, flags);
         }
 
         public static GraphicsPath Rounded(RectangleF r, float rad)
@@ -730,7 +750,7 @@ namespace Pluma
                     g.FillEllipse(b, iconRect.X + 3, iconRect.Y + 3, iconRect.Width - 6, iconRect.Height - 6);
             }
             // Aba de outra conta: bolinha colorida com o número, no canto do ícone.
-            if (t.Account != null)
+            if (t.Account != null && t.Account != BrowserTab.PdfAccount)
             {
                 int d = Dpi.S(this, 11);
                 var br = new Rectangle(iconRect.Right - d + Dpi.S(this, 4), iconRect.Bottom - d + Dpi.S(this, 3), d, d);

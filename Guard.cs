@@ -48,9 +48,9 @@ namespace Pluma
         /// </summary>
         bool BlockPopupAd(BrowserTab opener, CoreWebView2NewWindowRequestedEventArgs e)
         {
-            if (opener.BlockingOff || opener.Protected) return false;
+            if (ShownFree(opener)) return false;
             var uri = e.Uri ?? "";
-            var rule = Url.IsWeb(uri) ? _filters.PopupRule(uri, opener.PageHost) : null;
+            var rule = Url.IsWeb(uri) ? _filters.PopupRule(uri, ShownHost(opener)) : null;
             if (rule != null)
             {
                 e.Handled = true;
@@ -72,16 +72,19 @@ namespace Pluma
                 if (opener.BlockedPopups.Count > 5) opener.BlockedPopups.RemoveAt(0);
             }
             if (opener == _active) UpdatePopupIndicator();
-            Log.Write("Anônima: pop-under bloqueado (" + Url.Host(uri) + ")");
+            Log.Write("Anônima: pop-under bloqueado");
             return true;
         }
+
+        /// <summary>O site, para o registro de erros. Da janela anônima, nada: o registro fica no disco.</summary>
+        string Seen(string host) => _private ? "janela anônima" : host;
 
         bool IsPopunder(BrowserTab opener, string uri)
         {
             bool blank = uri.Length == 0 || uri == "about:blank"; // propaganda que só ganha endereço depois de aberta
             if (!blank && !Url.IsWeb(uri)) return false;
             var target = Url.Registrable(Url.Host(uri));
-            if (!blank && target == Url.Registrable(opener.PageHost)) return false;   // o próprio site
+            if (!blank && target == Url.Registrable(ShownHost(opener))) return false;   // o próprio site
             if (!blank && TrustedPopupSites.Contains(target)) return false;            // login e pagamento
             // Clique num link para esse mesmo site, há pouco: é você abrindo o link em outra aba (Ctrl, botão do
             // meio ou link feito para abrir em aba nova).
@@ -99,8 +102,8 @@ namespace Pluma
             var from = tab.PopupFrom;
             if (from == null || !Url.IsWeb(e.Uri)) return false;
             tab.PopupFrom = null; // só o primeiro endereço
-            if ((DateTime.Now - tab.PopupFromAt).TotalSeconds > 15 || from.BlockingOff) return false;
-            var rule = _filters.PopupRule(e.Uri, from.PageHost);
+            if ((DateTime.Now - tab.PopupFromAt).TotalSeconds > 15 || ShownFree(from)) return false;
+            var rule = _filters.PopupRule(e.Uri, ShownHost(from));
             bool popunder = rule == null && _private && tab.PopupWasBlank && IsPopunder(from, e.Uri);
             if (rule == null && !popunder) return false;
             e.Cancel = true;
@@ -112,7 +115,7 @@ namespace Pluma
                 if (from.BlockedPopups.Count > 5) from.BlockedPopups.RemoveAt(0);
             }
             if (rule != null) BrowserTab.Remember(from.RecentRules, "pop-up: " + (rule.Length > 120 ? rule.Substring(0, 120) + "…" : rule));
-            Log.Write("Pop-up de propaganda fechado (" + Url.Host(e.Uri) + ")");
+            Log.Write("Pop-up de propaganda fechado (" + Seen(Url.Host(e.Uri)) + ")");
             BeginInvoke((Action)(() => { if (_tabs.Contains(tab)) CloseTab(tab); if (_tabs.Contains(from)) { _ = Activate(from); if (from == _active) UpdatePopupIndicator(); } }));
             return true;
         }
@@ -123,11 +126,12 @@ namespace Pluma
         /// </summary>
         bool BlockTabUnder(BrowserTab tab, CoreWebView2NavigationStartingEventArgs e)
         {
-            if (!_private || e.IsUserInitiated || tab.BlockingOff || tab.Protected || tab.PageHost.Length == 0) return false;
+            var here = _private ? ShownHost(tab) : "";
+            if (!_private || e.IsUserInitiated || here.Length == 0 || ShownFree(tab)) return false;
             if ((DateTime.Now - tab.PopupAt).TotalSeconds > 4 || !Url.IsWeb(e.Uri)) return false;
-            if (Url.Registrable(Url.Host(e.Uri)) == Url.Registrable(tab.PageHost)) return false;
+            if (Url.Registrable(Url.Host(e.Uri)) == Url.Registrable(here)) return false;
             e.Cancel = true;
-            Log.Write("Anônima: troca da aba por outro site barrada (" + Url.Host(e.Uri) + ")");
+            Log.Write("Anônima: troca da aba por outro site barrada");
             if (tab == _active)
                 ShowNotice(L.T("O Akauan impediu que esta aba fosse trocada por outro site logo depois de um pop-up (truque de propaganda)."), 8,
                     (L.T("Entendi"), null));
@@ -143,14 +147,14 @@ namespace Pluma
             string uri = "", name = "";
             try { uri = e.DownloadOperation.Uri ?? ""; name = Path.GetFileName(e.ResultFilePath ?? ""); } catch { }
             if (uri.Length > 0 && tab.AllowDownloadOnce == uri) { tab.AllowDownloadOnce = null; return; }
-            if (tab.BlockingOff || tab.Protected) return;
+            if (ShownFree(tab)) return;
             var ext = Path.GetExtension(name);
             var site = Url.Host(tab.View?.CoreWebView2?.Source ?? "");
             bool clicked = (DateTime.Now - tab.LastClickAt).TotalSeconds < 15 || tab.TypedNavigation;
             if (!clicked)
             {
                 e.Cancel = true;
-                Log.Write("Anônima: download sem clique barrado (" + name + ")");
+                Log.Write("Anônima: download sem clique barrado");
                 bool again = Url.IsWeb(uri);
                 if (tab == _active)
                     ShowNotice(L.T("Download barrado: \"") + name + L.T("\" começou sem você clicar em nada nesta página."), 15,
@@ -170,7 +174,7 @@ namespace Pluma
                         L.T("\n\nVídeos e fotos não precisam de programa nenhum para abrir. \"Atualize o seu player\", \"instale o codec\" e ") +
                         L.T("\"seu computador está infectado\" são golpes conhecidos.\n\nBaixar mesmo assim?"),
                         Channel.Name + L.T(" · janela anônima"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
-                    if (answer != DialogResult.Yes) { e.Cancel = true; Log.Write("Anônima: download recusado (" + name + ")"); }
+                    if (answer != DialogResult.Yes) { e.Cancel = true; Log.Write("Anônima: download recusado"); }
                 }
                 catch (Exception ex) { Log.Write("Download: " + ex.Message); e.Cancel = true; }
                 finally { deferral.Complete(); }
@@ -194,7 +198,7 @@ namespace Pluma
                 {
                     var text = m.TryGetValue("text", out var t) && t is string ts ? ts : "";
                     if (text.Length == 0) return;
-                    Log.Write("Comando barrado na área de transferência (" + tab.PageHost + ")");
+                    Log.Write("Comando barrado na área de transferência (" + Seen(ShownHost(tab)) + ")");
                     if (tab != _active) return;
                     ShowNotice(L.T("Bloqueado: este site tentou colocar um comando do Windows na sua área de transferência. Se ele pediu ") +
                                L.T("para você apertar Win+R (ou Win+X) e colar alguma coisa, é golpe: não cole nada."), 30,

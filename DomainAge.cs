@@ -54,6 +54,7 @@ namespace Pluma
             host = (host ?? "").Trim().TrimEnd('.').ToLowerInvariant();
             if (host.StartsWith("www.")) host = host.Substring(4);
             if (host.Length == 0 || host.IndexOf('.') < 0 || System.Net.IPAddress.TryParse(host, out _)) return "";
+            if (Url.OnPlatform(host)) return ""; // página dentro de uma hospedagem: a idade da hospedagem não é a dela
             var parts = host.Split('.');
             if (parts[parts.Length - 1] == "br") return parts.Length >= 3 ? string.Join(".", parts.Skip(parts.Length - 3)) : host;
             return Url.Registrable(host);
