@@ -1,0 +1,225 @@
+JsonLite+Reader .ctor Read Next Obj
+JsonLite Props
+Config .ctor
+JsonLite+Reader Take Str Word
+Config set_QuickStart set_ImportOffered
+JsonLite+Reader End
+Config Normalize get_BlockingDisabledSites set_BlockingDisabledSites get_FilteredWords set_FilteredWords get_AutoplayAllowedSites set_AutoplayAllowedSites get_ProtectedSites
+Config set_ProtectedSites get_PopupAllowedSites set_PopupAllowedSites get_VideoSpeeds set_VideoSpeeds get_HiddenElements set_HiddenElements get_ShopMutedSites
+Config set_ShopMutedSites get_LookalikeTrusted set_LookalikeTrusted get_CardNeverSites set_CardNeverSites get_AutoTranslateLangs set_AutoTranslateLangs get_HiddenToolbarItems
+Config set_HiddenToolbarItems
+EngineBoot Ready
+Program WarmUp
+EngineBoot LoadWindowsLibraries
+OpeningWarm Start
+Program Prepare
+OpeningWarm Drawing
+Fonts Get
+Url AsciiHost
+Config get_SuspendMinutesPlugged set_SuspendMinutesPlugged get_SuspendMinutesBattery set_SuspendMinutesBattery get_DiskCacheMB set_DiskCacheMB
+OpeningWarm Work
+EarlyEngine Start .ctor set_View InitAsync
+Theme get_IconFont
+EarlyEngine set_Ready get_Ready
+MainForm NewKey
+Program Open
+SingleInstance RecordOwner get_OwnerFile
+Config EngineArgs get_ZeroCopy get_SmoothScrollingOff get_ReducedMotion get_AnimatedImagesOnce get_AccessibilityOff ExtensionsNeeded get_EngineBlocking
+Config SaveEngineArgs
+EarlyEngine Pump
+MainForm .ctor
+Optimizer .ctor
+EngineBlock .ctor
+L T Map Unescape
+FilterList UAssets .ctor
+FilterEngine .ctor
+FilterSet .ctor get_Blocked
+FavoritesStore .ctor
+FavData .ctor
+FavNode Folder .ctor set_Title set_Children
+History .ctor
+Theme Current
+Native SystemUsesDarkTheme
+Theme LightTheme .ctor
+WordFilter .ctor
+FilterEngine add_Changed
+EngineBlock LikelyActive get_TestedFile
+MainForm LoadAgentTemplate
+FilterEngine Start ScheduleCheck
+Idle Pending Enqueue
+Idle+Job .ctor
+L Js
+MainForm OnBattery
+Idle Loop
+FilterEngine LoadFromDisk Enabled
+Config get_ListUBlock get_ListAds get_ListTrackers get_ListAnnoyances get_ListRegional get_ListMalware
+Idle PickReady
+FilterCache Signature
+MalwareGuard Load LoadNow StampOf ReadReady Sum
+FavoritesStore Load Reindex AllLinks
+FilterEngine get_SignatureKnown set_PendingSignature get_PendingSignature
+FilterCache TryLoad
+FavoritesStore get_Data
+FavData get_Other get_Bar
+FavNode get_Children
+FilterCache get_FilePath
+History ScheduleLoad
+Channel get_Title
+Idle get_OnIdleThread
+Channel get_Name
+Program get_Version
+FilterSet get_Allowed
+FilterEngine PruneCovered
+FilterSet Finish
+FilterEngine get_EarlyScriptlets get_Ready
+MainForm AppIcon
+FilterEngine BuildScriptletData
+FilterSet get_SiteExceptions
+Scriptlets Build Pack
+FilterEngine NetSignatureOf
+FilterSet get_PageAllowed
+FilterEngine set_LastLoadInfo
+Dpi S get_Scale
+MainForm OnResize SyncMinimized UpdateAway
+Idle set_Away
+MainForm BuildUi
+TabStrip .ctor add_TabClicked add_TabCloseClicked add_NewTabClicked add_TabsReordered add_TabRightClicked
+IconButton .ctor SetTip
+AddressBox .ctor
+CleanCopyTextBox .ctor
+SiteChip .ctor
+AddressBox OnLayout
+SiteChip PreferredWidth
+IconButton set_Inactive
+MainForm CreateExtensionButton
+Extensions get_List get_ListFile get_Root
+MainForm UpdateExtensionButton LayoutToolbar LayoutToolbarCore Parts IsHidden Order
+Config get_ToolbarOrder
+MainForm Hook ItemShown MakeRow
+MainForm+Row .ctor
+MainForm ItemWidth
+Config get_AddressWidth
+MainForm Lefts
+MainForm+Row get_Count get_Spare
+MainForm Apply InitToolbarEditing
+AddressGrip .ctor
+MainForm HookItemMenus
+SuggestPopup .ctor get_CreateParams add_Chosen
+FavoritesBar .ctor OnResize Relayout CloseList
+Config get_ShowFavoritesBar get_FavWidth
+MainForm InitSplitUi get_InSplit ApplyTheme
+ScriptText Compact
+MainForm ThemeSidePanel
+ScriptText Latin1
+FavoritesBar ThemeChanged
+MainForm ThemeUpdateBar
+AddressBox ApplyColors
+MenuColors .ctor
+MainForm UpdateShield SiteOf ShownHost
+FavoritesStore add_Changed
+MainForm BeginOpening WndProc HandleMediaMessage get_CustomFrame OnHandleCreated
+SingleInstance Listen
+Native SetDarkTitleBar
+Frame Refresh ReadRect IsZoomed Thickness WriteRect
+SingleInstance OwnerOnly
+SuggestPopup HideList
+MainForm PrepareStartTabs
+Config get_StartupMode
+MainForm LoadSession
+Session .ctor
+JsonLite+Reader List
+SessionTab .ctor
+JsonLite+Reader Date
+SessionTab set_Url set_Title
+Session set_Tabs
+JsonLite+Reader Number
+Session set_Active get_Tabs
+SessionTab get_Url
+BrowserTab .ctor
+CardPage .ctor
+SessionTab get_Title get_Account
+BrowserTab ValidAccount
+FaviconCache TryPeek
+Url Host SiteKey
+Session get_Active
+FaviconCache LoadInBackground Get FileFor
+MainForm StartEarlyView WarmViewAsync
+EarlyEngine Take get_View
+MainForm OpenStartPageAsync get_WM_TaskbarButtonCreated CloneImage CreatePieces
+CleanCopyTextBox WndProc
+TabStrip WndProc
+EarlyEngine OpeningDone
+MainForm SetVisibleCore OnVisibleChanged OnLoad PrepareWarmAsync ListsGate WaitListsOnce PreactivateEngineBlock
+FilterEngine get_Current
+EngineBlock get_Active
+FilterEngine EnsureDomainsAsync
+MainForm BuildAgent BuildAgentNow
+Config get_CleanLinks
+LinkCleaner get_ParamNames
+Config get_BlockAv1 get_YouTubeLite get_BlockAutoplay get_EmbedsOnDemand get_Prefetch
+WordFilter ForAgent
+Config get_YouTubeAds get_ShopHints get_CardFill get_PrerenderOff get_PaymentCheck
+Json Of
+JsonLite TryWrite Write Text
+MainForm ScriptletPart PrepareCore RequestStartPage EnsureView IsPdfEditorUrl OnScreen Configure EngineHandles
+MainForm AltKey SetResourceFilters HookPdfEditor AdoptAgent DropPrewarm NavigateCore OnShown StartCoverWatch
+Config get_QuickStart
+Url Display
+MainForm PrebuildAgentAsync OnNavigationStarting SameAddress PopupLandedOnAd BlockTabUnder BlockMalwareNavigation
+Url IsWeb
+Config IsProtected
+Url MatchesAny
+Config IsBlockingDisabled
+MalwareGuard Check
+MainForm TryCleanNavigation ApplySiteFlags SyncResourceFilter ConfigureGuards ConfigureRest HookCards HookMedia HookSplit IsPaired
+MainForm ExtTabReady get_ExtensionsLive StartExtensionsSoonAsync FirstPageOrSoonAsync Guarded Activate UpdateToolbar
+IconButton OnEnabledChanged OnPaint get_On
+MainForm OnAddressTextChanged UpdateSplitButton UpdateStar
+History Recordable
+FavoritesStore Contains Norm
+MainForm UpdateSiteChip
+Security Evaluate
+AddressBox SetChip
+MainForm UpdatePopupIndicator UpdateShopIndicator ShopCurrent UpdateTranslateIndicator IsTranslatedUrl
+Config get_TranslateOffer
+MainForm ForeignPage UpdateWindowTitle
+BrowserTab get_DisplayTitle
+MainForm RefreshAgent LayoutSplit ShowPriceNotice ShowShopNotice
+Config get_ShopNotice
+MainForm ShowMalwareNotice OnPaneFocus ExtTabActivated WatchEngineUpdates RefreshEngineBlockAsync OfferImportOnce
+Config get_ImportOffered
+MainForm ScheduleBackgroundWork AllFavoriteUrls
+FavNode get_IsFolder
+MainForm ScheduleExtensionCheck EngineProd
+Extensions ProdVersion
+MainForm SchedulePasswordSync
+Config get_PreloadConnections
+MainForm FavoriteBarHosts DoRefreshEngineBlockAsync
+FavoritesBar OnPaint PaintBar LoadMissingIcons
+AddressBox OnPaint
+IconButton Rounded
+MainForm OnSourceChanged
+Security IsLocal
+MainForm OfferExtensionInstall
+Extensions Parse
+MainForm ScheduleSave SettleAsync ExtTabChanged OnTitleChanged
+WordFilter Matches
+TabStrip InvalidateTab TabRect TabWidth get_PlusSize get_CaptionW get_Top0
+SiteChip OnPaint
+IconButton PaintBadge
+DrawnIcon Glasses Em
+Dpi F
+DrawnIcon Stroke
+MainForm DrawSplitIcon
+DrawnIcon Split
+AddressGrip OnPaint
+TabStrip OnPaint DrawTab ShowClose CloseRect
+BrowserTab get_IsSleeping get_IsDiscarded get_IsSuspended
+TabStrip DrawCaptionButtons CaptionRect PlusRect
+MainForm StartExtensionsAsync get_EnvExtensions RemoveBridgeAsync
+MainForm get_BridgeFolder
+SingleInstance SetAutoStart
+MainForm CheckLookalike
+Config get_LookalikeAlert
+Brand .ctor
+Url Registrable Ending

@@ -34,13 +34,29 @@ namespace Pluma
             get
             {
                 if (_id != null) return _id; // calculado uma vez (antes: a cada uso, já nos primeiros milissegundos)
-                using (var sha = SHA256.Create())
-                {
-                    var h = sha.ComputeHash(Encoding.UTF8.GetBytes(Paths.Root.ToLowerInvariant()));
-                    return _id = "Pluma-" + BitConverter.ToString(h, 0, 8).Replace("-", "");
-                }
+                var h = Digest(Encoding.UTF8.GetBytes(Paths.Root.ToLowerInvariant()));
+                return _id = "Pluma-" + BitConverter.ToString(h, 0, 8).Replace("-", "");
             }
         }
+
+        [DllImport("bcrypt.dll")]
+        static extern int BCryptHash(IntPtr algorithm, IntPtr secret, int secretSize, byte[] input, int inputSize, byte[] output, int outputSize);
+
+        /// <summary>
+        /// SHA-256 pedido direto ao Windows (10 em diante). SHA256.Create(), antes de escolher a classe, lê o arquivo de
+        /// configuração do .NET do disco, e isto roda antes de tudo na abertura. O resultado é o mesmo.
+        /// </summary>
+        public static byte[] Digest(byte[] data)
+        {
+            var h = new byte[32];
+            try { if (BCryptHash((IntPtr)0x41 /* BCRYPT_SHA256_ALG_HANDLE */, IntPtr.Zero, 0, data, data.Length, h, h.Length) == 0) return h; }
+            catch (EntryPointNotFoundException) { }
+            catch (DllNotFoundException) { }
+            return SlowDigest(data);
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static byte[] SlowDigest(byte[] data) { using (var sha = SHA256.Create()) return sha.ComputeHash(data); }
 
         /// <summary>True se esta é a primeira cópia (e passa a ser a dona do Akauan).</summary>
         public static bool Claim()
@@ -127,7 +143,7 @@ namespace Pluma
                 using (var p = Process.GetProcessById(pid))
                 {
                     if (p.MainWindowHandle != IntPtr.Zero) return false; // com janela na tela: quem você clicou só a chama
-                    if (!Send(TakeOverLine + "\n")) return false;
+                    if (!Deliver(Encoding.UTF8.GetBytes(TakeOverLine + "\n"))) return false;
                     if (!p.WaitForExit(25000)) return false;
                 }
                 for (int i = 0; i < 50; i++)
@@ -140,44 +156,76 @@ namespace Pluma
             return false;
         }
 
-        static bool Send(string text)
-        {
-            var data = Encoding.UTF8.GetBytes(text);
-            using (var c = new NamedPipeClientStream(".", Id, PipeDirection.Out))
-            {
-                c.Connect(3000);
-                c.Write(data, 0, data.Length);
-                c.Flush();
-            }
-            return true;
-        }
-
-        /// <summary>Passa os endereços para o Akauan que já está aberto e pede que ele apareça.</summary>
+        /// <summary>
+        /// Passa os endereços para o Akauan que já está aberto e pede que ele apareça. É o que toda abertura com a
+        /// inicialização rápida faz, e você espera por isto: o processo do aberto vem da anotação que ele mesmo deixou
+        /// (instancia.txt), sem percorrer todos os programas do Windows, e o recado vai direto pelo Windows.
+        /// </summary>
         public static bool SendToRunning(string[] args)
         {
             try
             {
                 // Quem foi clicado pode trazer janelas para a frente; repassa essa permissão ao Akauan aberto.
-                int me = Process.GetCurrentProcess().Id;
-                // O aberto pode ser uma versão de quando o executável ainda era Pluma.exe.
-                foreach (var name in new[] { Process.GetCurrentProcess().ProcessName, "Pluma" }.Distinct())
-                    foreach (var p in Process.GetProcessesByName(name))
-                        using (p) if (p.Id != me) try { AllowSetForegroundWindow(p.Id); } catch { }
-                var text = string.Join("\n", (args ?? new string[0]).Where(a => !a.StartsWith("-", StringComparison.Ordinal)).Take(20)) + "\n";
-                var data = Encoding.UTF8.GetBytes(text);
-                if (data.Length > 64 * 1024) return false;
-                using (var c = new NamedPipeClientStream(".", Id, PipeDirection.Out))
-                {
-                    c.Connect(3000);
-                    c.Write(data, 0, data.Length);
-                    c.Flush();
-                }
-                return true;
+                int pid = OwnerPid();
+                if (pid <= 0 || !AllowSetForegroundWindow(pid)) AllowAnyAkauan();
+                var sb = new StringBuilder();
+                int n = 0;
+                if (args != null) foreach (var a in args) if (!a.StartsWith("-", StringComparison.Ordinal) && n++ < 20) sb.Append(a).Append('\n');
+                var data = Encoding.UTF8.GetBytes(sb.Append('\n').ToString());
+                return data.Length <= 64 * 1024 && Deliver(data);
             }
             catch (Exception ex)
             {
                 Log.Write("Chamar o Akauan aberto: " + ex.Message);
                 return false;
+            }
+        }
+
+        /// <summary>O processo da dona, pela anotação dela. 0: sem anotação, ou o número já é de outro programa.</summary>
+        static int OwnerPid()
+        {
+            if (!File.Exists(OwnerFile)) return 0;
+            var t = File.ReadAllText(OwnerFile);
+            int e = t.IndexOf('\n'), f = e < 0 ? -1 : t.IndexOf('\n', e + 1);
+            if (f < 0 || !int.TryParse(t.Substring(0, e).Trim(), out int pid) || pid <= 0) return 0;
+            var running = ImagePath(pid);
+            return running != null && string.Equals(running, t.Substring(e + 1, f - e - 1).Trim(), StringComparison.OrdinalIgnoreCase) ? pid : 0;
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static void AllowAnyAkauan()
+        {
+            using (var mine = Process.GetCurrentProcess())
+                // O aberto pode ser uma versão de quando o executável ainda era Pluma.exe.
+                foreach (var name in new[] { mine.ProcessName, "Pluma" }.Distinct())
+                    foreach (var p in Process.GetProcessesByName(name))
+                        using (p) if (p.Id != mine.Id) try { AllowSetForegroundWindow(p.Id); } catch { }
+        }
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        static extern IntPtr CreateFileW(string name, int access, int share, IntPtr security, int creation, int flags, IntPtr template);
+        [DllImport("kernel32.dll", SetLastError = true)]
+        static extern bool WriteFile(IntPtr file, byte[] data, int size, out int written, IntPtr overlapped);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        static extern bool WaitNamedPipeW(string name, int timeoutMs);
+
+        static bool Deliver(byte[] data)
+        {
+            const int GenericWrite = 0x40000000, OpenExisting = 3, PipeBusy = 231, FileNotFound = 2;
+            // Quem recebe não pode agir em nome desta cópia (SECURITY_SQOS_PRESENT, anônimo).
+            const int Anonymous = 0x00100000;
+            var name = @"\\.\pipe\" + Id;
+            for (int waited = 0; ; )
+            {
+                var h = CreateFileW(name, GenericWrite, 0, IntPtr.Zero, OpenExisting, Anonymous, IntPtr.Zero);
+                if (h != (IntPtr)(-1))
+                    try { return WriteFile(h, data, data.Length, out int n, IntPtr.Zero) && n == data.Length; }
+                    finally { CloseHandle(h); }
+                int err = Marshal.GetLastWin32Error();
+                if (waited >= 3000 || (err != PipeBusy && err != FileNotFound)) { Log.Write("Chamar o Akauan aberto: o canal não respondeu (" + err + ")"); return false; }
+                // Atendendo outro pedido, ou ainda abrindo (o canal nasce com a janela): espera um pouco e tenta de novo.
+                if (err == PipeBusy) WaitNamedPipeW(name, 200); else Thread.Sleep(50);
+                waited += err == PipeBusy ? 200 : 50;
             }
         }
 

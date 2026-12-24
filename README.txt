@@ -1,4 +1,4 @@
-AKAUAN 1.5.139 · lightweight browser
+AKAUAN 1.5.157 · lightweight browser
 ===================================
 
 (Em português: LEIA-ME.txt)
@@ -19,6 +19,62 @@ version:
 - Uninstall: Windows Settings > Apps > Installed apps > Akauan > Uninstall. The
   data folder is removed with it.
 - The test version ("canal-teste") does not exist in the Store.
+
+NEW IN 1.5.157
+- First tab of another account: the page waits for the list of blocked sites instead
+  of opening with only the short starter list.
+- The malicious site list is never read twice at the same time.
+- Very fast pages, or pages that fail to open: title, notices and the startup log
+  are right even when they finish before the window shows up.
+
+NEW IN 1.5.156: FIRST PAGE PROTECTED FROM THE START
+Fixes for flaws created by the rush for speed in test versions 1.5.145 to 1.5.155,
+and for an older one (malicious sites):
+- The block list rules for site scripts (+js) work on the first page again. In the
+  test versions they only worked from the second page on.
+- The first page is requested only after the engine confirms Akauan's script, with
+  the certificate, permission, pop-up and inner frame handlers already in place.
+- The malicious site list now checks the first page too. It is kept ready in a file
+  (listas\malware.bin) that opens in a few thousandths of a second.
+- Links opened while the window is still being built are no longer lost.
+- After an engine update, the first page waits for the full lists (2 s at most)
+  instead of opening with only the short starter list.
+- The rules that hide ads are read as soon as the page is requested, not after it
+  finishes.
+
+NEW FROM 1.5.145 TO 1.5.155: STARTUP
+- The page is requested before the window shows up. The engine gets Akauan's answer
+  before the tab hooks up what is only needed later (title, icon, menu).
+- The window code is compiled by .NET on up to three cores at once, and fonts are
+  prepared separately: the window shows up much earlier.
+- Settings, tabs and favorites are read by a small reader of our own. The .NET one
+  loaded large libraries Akauan does not use. Anything the new reader does not
+  accept goes to the old one, so no file stops opening.
+- Extensions start after the first page has been drawn. Its blocking is already
+  inside the engine from the start.
+- The .NET notes feature added in 1.5.142 is gone: it used more CPU without opening
+  any faster.
+
+NEW FROM 1.5.141 TO 1.5.144: STARTUP
+- Only the essentials run before the engine starts; settings are read on another
+  core at the same time (141).
+- Akauan's code is compiled by .NET on another core while the engine starts.
+  Measured: the window waits half as long, and total CPU at startup rises by about
+  5% (142).
+- Quick start: the click calls the waiting Akauan directly, the page is requested
+  before the window appears, and the first launch of the day finds everything
+  ready (143).
+- Two links opened almost together on the first launch of the day: the second one
+  was lost. Now both open, with the last one in front (144).
+
+NEW IN 1.5.140: STARTUP
+- The engine is now the first thing Akauan starts, before settings, lists and the
+  window. Until now it only started once the window was built. It is the slowest
+  part, and it now runs alongside everything else.
+- Lists and the page script are prepared in parallel while the engine starts. The
+  page is requested as soon as the engine answers; extensions and the rules check
+  wait for it to arrive.
+- abertura.log shows more stages, accurate to 1 ms (before: 16 ms).
 
 NEW IN 1.5.139
 - New logo (138).

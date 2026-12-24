@@ -320,8 +320,7 @@ namespace Pluma
 
         static string Hash(string s)
         {
-            using (var sha = SHA256.Create())
-                return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(s))).Replace("-", "").Substring(0, 16);
+            return BitConverter.ToString(SingleInstance.Digest(Encoding.UTF8.GetBytes(s))).Replace("-", "").Substring(0, 16);
         }
 
         /// <summary>Escreve a extensão na pasta (se as regras mudaram). Devolve a assinatura das regras.</summary>

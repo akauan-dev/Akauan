@@ -9,6 +9,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -28,7 +29,7 @@ namespace Pluma
         readonly List<BrowserTab> _tabs = new List<BrowserTab>();
         readonly List<SessionTab> _closed = new List<SessionTab>();
         readonly List<string> _startupUrls;
-        readonly string _agentTemplate;
+        readonly Task<string> _agentTemplate; // montado em outro núcleo enquanto a janela é criada
 
         Task<CoreWebView2Environment> _envTask;
         CoreWebView2Environment _env;
@@ -119,8 +120,27 @@ namespace Pluma
             _envTask = engine;
             _theme = _private ? Theme.Private() : Theme.Current();
             _titleFilter = new WordFilter(_cfg.FilteredWords);
-            _agentTemplate = LoadAgentTemplate();
+            _agentTemplate = _private ? privateOf._agentTemplate : Task.Run((Func<string>)LoadAgentTemplate);
+            // As listas começam a ser lidas já, em outro núcleo (antes: só depois da janela montada). Com o motor ligando
+            // mais cedo, elas têm de estar prontas mais cedo: as regras delas entram no script da primeira página.
+            _onFiltersChanged = () => { try { if (IsHandleCreated && !IsDisposed) BeginInvoke((Action)OnFiltersChanged); } catch (InvalidOperationException) { } };
+            _filters.Changed += _onFiltersChanged;
+            if (!_private)
+            {
+                _filters.DeferDomains = _cfg.EngineBlocking && EngineBlock.LikelyActive();
+                if (_cfg.ListMalware) _malwareReady = Task.Run((Action)MalwareGuard.Load); // a primeira página também é conferida
+                if (!background) _filters.HoldUntil = _listsMayLoad.Task;
+                _filters.Start(_cfg);
+            }
             _onBattery = OnBattery();
+            if (!_private)
+                Task.Run(async () =>
+                {
+                    await Task.WhenAny(_filters.SignatureKnown, Task.Delay(1500)).ConfigureAwait(false);
+                    if (_filters.EarlyScriptlets == null && !_filters.Ready.IsCompleted) return; // sem as regras +js seria montado de novo
+                    try { BuildAgent(); } catch (Exception ex) { Log.Write("Adiantar o script: " + ex.Message); }
+                });
+            EarlyEngine.Pump(); // (o motor está ligando: ver Early.cs)
             if (!_private)
             {
                 _favs.Load();
@@ -136,8 +156,13 @@ namespace Pluma
             MinimumSize = new Size(Dpi.S(this, 480), Dpi.S(this, 320));
             WindowState = FormWindowState.Maximized;
 
+            EarlyEngine.Pump();
+            if (!_private) Startup.Mark("janela começada");
             BuildUi();
+            if (!_private) Startup.Mark("peças montadas");
+            EarlyEngine.Pump();
             ApplyTheme();
+            EarlyEngine.Pump();
 
             _housekeeping.Tick += (s, e) => Housekeeping();
             _spinner.Tick += (s, e) =>
@@ -164,12 +189,7 @@ namespace Pluma
             if (!_startHidden) _housekeeping.Start(); // esperando escondido desde o login: começa ao aparecer
 
             SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
-            _onFiltersChanged = () => { try { if (IsHandleCreated && !IsDisposed) BeginInvoke((Action)OnFiltersChanged); } catch (InvalidOperationException) { } };
-            _filters.Changed += _onFiltersChanged;
-            if (_private) return; // as listas já foram (ou estão sendo) carregadas pela janela principal
-            _filters.DeferDomains = _cfg.EngineBlocking && EngineBlock.LikelyActive();
-            _filters.Start(_cfg);
-            Startup.Mark("janela montada");
+            if (!_private) Startup.Mark("janela montada");
         }
 
         // ================================================================== Interface
@@ -184,6 +204,7 @@ namespace Pluma
             _strip.TabRightClicked += ShowTabMenu;
             _strip.Paired = t => IsPaired(t);
             _strip.Maximized = () => IsHandleCreated && Frame.IsZoomed(Handle);
+            EarlyEngine.Pump();
             _strip.TopResizeBand = () => CustomFrame && IsHandleCreated && !Frame.IsZoomed(Handle)
                 ? Math.Max(Dpi.S(this, 4), Math.Min(Frame.Thickness(), Dpi.S(this, 6))) : 0;
 
@@ -193,6 +214,7 @@ namespace Pluma
             _reload = new IconButton(Glyph.Refresh, L.T("Recarregar (F5)"), _tip);
             _shield = new IconButton(Glyph.Shield, L.T("Bloqueio de anúncios"), _tip);
             _menuButton = new IconButton(Glyph.More, L.T("Menu"), _tip);
+            EarlyEngine.Pump();
             _address = new AddressBox(_tip);
             _address.Star.Click += (s, e) => ToggleFavoriteCurrent();
             _address.Chip.Click += (s, e) => ShowSiteMenu();
@@ -208,6 +230,7 @@ namespace Pluma
             _reader = new IconButton(Glyph.Reader, L.T("Modo leitura (F9)"), _tip);
             _reader.Draw = (g, area, color) => DrawnIcon.Glasses(g, area, color, _reader);
             _reader.Click += (s, e) => _ = ToggleReader(_active);
+            EarlyEngine.Pump();
             _pdf = new IconButton("", L.T("Salvar a página em PDF"), _tip) { Label = "PDF", Inactive = true };
             _pdf.Click += (s, e) =>
             {
@@ -216,10 +239,13 @@ namespace Pluma
             };
             _splitBtn = new IconButton("", L.T("Dividir a tela"), _tip) { Draw = DrawSplitIcon };
             _splitBtn.Click += (s, e) => { if (e is MouseEventArgs me && me.Button != MouseButtons.Left) return; ToggleSplit(); };
+            EarlyEngine.Pump();
             _downloadsBtn = new IconButton(Glyph.Download, L.T("Abrir a pasta de downloads (botão direito: mais opções)"), _tip);
             _downloadsBtn.Click += (s, e) => OpenDownloadsFolder();
+            EarlyEngine.Pump();
             _toolbar.Controls.AddRange(new Control[] { _back, _forward, _reload, _address, _pdf, _reader, _splitBtn, _downloadsBtn, _shield, _menuButton });
             if (!_private) CreateExtensionButton(); // extensões não rodam na janela anônima
+            EarlyEngine.Pump();
             InitToolbarEditing(); // barra montável (Toolbar.cs): arrastar itens e mudar a largura do endereço
             HookItemMenus();      // botão direito nos botões: opções e "Ocultar este botão"
             _toolbar.Layout += (s, e) => LayoutToolbar();
@@ -242,9 +268,11 @@ namespace Pluma
             };
             _address.Box.TextChanged += OnAddressTextChanged;
             _address.Box.LostFocus += (s, e) => _suggest.HideList();
+            EarlyEngine.Pump();
             _suggest = new SuggestPopup();
             _suggest.Chosen += ChooseSuggestion;
 
+            EarlyEngine.Pump();
             _favBar = new FavoritesBar { Dock = DockStyle.Top, Height = Dpi.S(this, 34), Store = _favs, Visible = _cfg.ShowFavoritesBar, WidthMode = _cfg.FavWidth };
             _favBar.Open = (url, background) =>
             {
@@ -263,16 +291,21 @@ namespace Pluma
             _favBar.HideBar = ToggleFavoritesBar;
             _favBar.Hovered = url => { if (_cfg.PreloadConnections) WarmHost(Url.Host(url)); };
 
+            EarlyEngine.Pump();
             _line = new Panel { Dock = DockStyle.Top, Height = 1 };
             _content = new Panel { Dock = DockStyle.Fill };
 
             // Ordem importa para o encaixe: o último adicionado fica no topo.
             Controls.Add(_content);
+            EarlyEngine.Pump();
             InitSplitUi(); // tela dividida (Split.cs): a divisória e a marca da metade atual
             Controls.Add(_line);
             Controls.Add(_favBar);
+            EarlyEngine.Pump();
             Controls.Add(_toolbar);
+            EarlyEngine.Pump();
             Controls.Add(_strip);
+            EarlyEngine.Pump();
 
         }
 
@@ -514,16 +547,55 @@ namespace Pluma
 
         // ================================================================== Inicialização
 
+        Task _startPage;
+
+        /// <summary>
+        /// Abertura, chamada por Main antes de mostrar a janela: abas, motor e página primeiro. A janela é criada peça por
+        /// peça, e entre uma e outra o motor é atendido (pump): se ele ficar pronto nesse meio-tempo, a página é pedida na
+        /// hora. Antes, ele esperava a janela inteira ficar pronta: uns 0,1 s em toda abertura.
+        /// </summary>
+        public void BeginOpening(Action pump)
+        {
+            _ = Handle; // (os avisos que vêm de outros núcleos chegam por ela)
+            Startup.Mark("alça da janela");
+            pump();
+            PrepareStartTabs();
+            pump();
+            StartEarlyView();
+            _startPage = OpenStartPageAsync();
+            Startup.Mark("abas montadas");
+            pump();
+            CreatePieces(pump);
+            Startup.Mark("peças da janela");
+            // O motor ficou pronto antes da janela e a página já foi pedida: ele vai perguntar se pode abri-la, e só a busca
+            // depois da resposta. Uns poucos ms; desenhar a janela primeiro custaria uns 30 a ela.
+            if (_startPage != null && _startTab?.View != null)
+                for (var w = System.Diagnostics.Stopwatch.StartNew(); !_pageAsked && w.ElapsedMilliseconds < 30; System.Threading.Thread.Sleep(1)) pump();
+        }
+
+        bool _pageAsked; // o motor já perguntou se pode abrir a primeira página
+        // Só na abertura. Quem espera continua depois de o motor receber a resposta, nunca no meio dela.
+        TaskCompletionSource<bool> _asked = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        async Task OpenStartPageAsync()
+        {
+            if (_prewarmTask == null) return;
+            try { await _prewarmTask; } catch (Exception ex) { Log.Write("Motor da primeira aba: " + ex.Message); return; }
+            var page = RequestStartPage(); // (null se a janela já chegou nela primeiro)
+            if (page != null) await page;
+        }
+
         protected override void OnLoad(EventArgs e)
         {
             base.OnLoad(e);
-            if (_envTask == null) _envTask = CreateEnvironmentAsync(_cfg);
+            if (_envTask == null) _envTask = EngineBoot.CreateEnvironmentAsync(_cfg);
             _envTask.ContinueWith(t => { if (t.Status == TaskStatus.RanToCompletion) _env = t.Result; },
                 TaskScheduler.FromCurrentSynchronizationContext());
             // A janela já existe, mas ainda não apareceu: as abas entram agora (aparecem já no primeiro desenho) e o
             // motor da primeira começa a ser montado enquanto a janela é desenhada (antes: só depois de ela aparecer).
             if (!_private && !_startHidden)
             {
+                Startup.Mark("janela criada");
                 PrepareStartTabs();
                 StartEarlyView();
             }
@@ -605,55 +677,84 @@ namespace Pluma
         void StartEarlyView()
         {
             if (_private || _prewarm != null || _prewarmTask != null || _envTask == null) return;
-            if (_startTab != null && _startTab.Account != null) return;
+            if (_startTab != null && _startTab.Account != null) { EarlyEngine.Take()?.Discard(); return; }
             _prewarmTask = WarmViewAsync();
         }
+
+        [DllImport("user32.dll")] static extern IntPtr GetParent(IntPtr hwnd);
+        [DllImport("user32.dll")] static extern IntPtr SetParent(IntPtr hwnd, IntPtr parent);
 
         /// <summary>Um motor escondido (1×1), pronto para virar a próxima aba da conta principal.</summary>
         async Task WarmViewAsync()
         {
+            var early = EarlyEngine.Take(); // na abertura: o que Main já deixou ligando, antes de esta janela existir
             var env = await _envTask;
-            if (IsDisposed || _prewarm != null) return;
-            var v = new WebView2 { Visible = false, Size = new Size(1, 1) };
+            if (IsDisposed || _prewarm != null) { early?.Discard(); return; }
+            var v = early?.View ?? new WebView2 { Visible = false, Size = new Size(1, 1) };
             _content.Controls.Add(v);
+            if (early != null)
+            {
+                if (GetParent(v.Handle) != _content.Handle) SetParent(v.Handle, _content.Handle);
+                v.Size = _content.ClientSize; // já no tamanho da página: a primeira não é desenhada duas vezes
+            }
             _prewarm = v;
             _prewarmSeq = ++_viewSeq;
-            await v.EnsureCoreWebView2Async(env);
+            await (early?.Ready ?? v.EnsureCoreWebView2Async(env));
             Startup.Mark("motor da primeira aba");
             if (_env == null) _env = env;
             await PrepareWarmAsync(v);
         }
 
-        /// <summary>Nesta abertura, a acessibilidade ficou ligada porque havia um leitor de tela.</summary>
-        public static bool ScreenReaderKeptAccessibility;
-
-        public static Task<CoreWebView2Environment> CreateEnvironmentAsync(Config cfg) =>
-            CreateEnvironmentAsync(EngineArgs(cfg), cfg.ExtensionsNeeded());
-
-        /// <summary>Opções do motor que vêm das configurações (as que valem ao reabrir o Akauan).</summary>
-        public static string EngineArgs(Config cfg) => cfg.EngineArgs();
-
-        public static async Task<CoreWebView2Environment> CreateEnvironmentAsync(string args, bool extensions)
+        /// <summary>
+        /// Janela na tela, motor ainda ligando: as listas são conferidas e o script das páginas é montado nessa espera.
+        /// Quando o motor fica pronto, é só registrar.
+        /// </summary>
+        async Task PrebuildAgentAsync()
         {
-            EnvExtensions = extensions;
-            // Leitor de tela ligado: a página precisa da cópia acessível, então a economia fica de fora nesta abertura.
-            if ((args ?? "").Contains(Config.AccessibilityOffArg) && Native.ScreenReaderActive())
-            {
-                args = string.Join(" ", args.Split(' ').Where(a => a.Length > 0 && a != Config.AccessibilityOffArg));
-                ScreenReaderKeptAccessibility = true;
-                Log.Write("Leitor de tela ativo: acessibilidade das páginas mantida nesta abertura");
-            }
-            var opts = new CoreWebView2EnvironmentOptions
-            {
-                AdditionalBrowserArguments = args,
-                AreBrowserExtensionsEnabled = extensions, // bloqueio dentro do motor e extensões instaladas
-            };
-            if (L.EngineLanguage != null) opts.Language = L.EngineLanguage; // inglês no automático: o idioma do Windows
-            Directory.CreateDirectory(Paths.Profile);
-            var env = await CoreWebView2Environment.CreateAsync(null, Paths.Profile, opts);
-            Startup.Mark("motor pronto");
-            return env;
+            try { await ListsGate(); BuildAgent(); }
+            catch (Exception ex) { Log.Write("Adiantar o script: " + ex.Message); }
         }
+
+        readonly TaskCompletionSource<bool> _firstPage = new TaskCompletionSource<bool>();
+
+        BrowserTab _loadedEarly;
+        bool _finishedEarly; // terminou, bem ou mal
+
+        /// <summary>
+        /// A primeira aba acabou de ir para a frente. Se a página dela chegou antes disso, os avisos que só valem para a aba
+        /// da frente (endereço que imita marca, extensão na loja) não tinham onde aparecer: vão agora.
+        /// </summary>
+        void CatchUp()
+        {
+            bool finished = _finishedEarly;
+            var loaded = _loadedEarly;
+            _finishedEarly = false;
+            _loadedEarly = null;
+            if (finished) Startup.Finish("janela e página prontas");
+            var src = _active?.View?.CoreWebView2?.Source;
+            if (src == null) return;
+            OfferExtensionInstall(_active);
+            if (loaded == _active) CheckLookalike(_active, src);
+        }
+
+        bool _arrived;
+        readonly TaskCompletionSource<bool> _firstLoaded = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        /// <summary>
+        /// A primeira página começou a chegar: o que esperava por ela (ler as listas inteiras, ligar as extensões) começa quando
+        /// ela terminar de abrir e for desenhada, ou 0,3 s depois, se for uma página demorada.
+        /// </summary>
+        async Task SettleAsync()
+        {
+            if (await Task.WhenAny(_firstLoaded.Task, Task.Delay(300)) == _firstLoaded.Task) await Task.Delay(50);
+            _firstPage.TrySetResult(true);
+        }
+
+        /// <summary>
+        /// A primeira página da abertura já chegou (ou se passaram 0,8 s): até lá, extensões e conferência das regras do
+        /// motor esperam. O motor pergunta ao Akauan antes de abrir a página, e ele tem de estar livre para responder.
+        /// </summary>
+        async Task FirstPageOrSoonAsync() { if (!_firstPage.Task.IsCompleted) { await Task.WhenAny(_firstPage.Task, Task.Delay(800)); _firstPage.TrySetResult(true); } }
 
         protected override async void OnShown(EventArgs e)
         {
@@ -662,6 +763,7 @@ namespace Pluma
             if (!_housekeeping.Enabled) _housekeeping.Start();
             if (_private) { await ShowPrivateAsync(); return; }
             Startup.Mark("janela na tela");
+            if (_pageAsked) _listsMayLoad.TrySetResult(false);
             StartCoverWatch();
             if (_cfg.QuickStart) SingleInstance.SetAutoStart(true); // mantém o caminho certo, se a pasta mudou
 
@@ -694,12 +796,18 @@ namespace Pluma
                 return;
             }
 
+            _ = PrebuildAgentAsync();
+            if (_prewarm != null && !_prewarm.Visible && _prewarm.Width > 1) _prewarm.Size = _content.ClientSize; // (agora maximizada)
+
             if (toActivate == null || !_tabs.Contains(toActivate)) await NewTab(null, true); // (fechada enquanto o motor ligava)
             else
             {
                 _strip.Invalidate();
+                if (toActivate.Creating && _startPage != null) await _startPage; // pedida antes da janela, ainda entrando
                 await Activate(toActivate);
             }
+            CatchUp();
+            _opening.TrySetResult(true);
             WatchEngineUpdates();
             _ = RefreshEngineBlockAsync(); // regras no motor (em segundo plano; o bloqueio antigo vale até o teste passar)
             OfferImportOnce();
@@ -817,7 +925,12 @@ namespace Pluma
                 await _envTask;
                 if (_shownOnce) return;
                 await (_prewarmTask = WarmViewAsync());
-                if (!_shownOnce) RestWarm(); // esperando desde o login: memória no mínimo, como depois de fechar
+                if (!_shownOnce)
+                {
+                    await Idle.Enqueue("adiantar a abertura", HiddenWarm.Run);
+                    if (!_shownOnce && !_firstShow) CreatePieces(null);
+                    if (!_shownOnce) RestWarm(); // esperando desde o login: memória no mínimo, como depois de fechar
+                }
                 Log.Write("Inicialização rápida: motor pronto, esperando");
             }
             catch (Exception ex) { Log.Write("Inicialização rápida: " + ex.Message); }
@@ -844,25 +957,36 @@ namespace Pluma
                 urls = urls.Skip(1).ToArray(); // com a janela na tela: ela só aparece, como sempre
             }
             var safe = (urls ?? new string[0]).Select(Url.FromArg).Where(u => u != null).ToList();
-            if (_quickParked) { UnparkQuick(safe); return; } // fechada com a inicialização rápida (QuickPark.cs)
+            if (_quickParked) { _ = UnparkQuickAsync(safe); return; } // fechada com a inicialização rápida (QuickPark.cs)
             if (_parked) { Unpark(safe); return; } // estava fora da tela esperando as janelas anônimas fecharem
+            if (!_shownOnce && !_startHidden) { _ = OpenLinksAsync(safe); return; } // janela ainda sendo montada: as abas entram depois da primeira
             if (!_shownOnce)
             {
-                // Estava esperando escondido: aparece agora, com as abas e os links pedidos.
-                Startup.Restart("janela pedida");
-                _startupUrls.AddRange(safe);
-                _startHidden = false;
-                Show();
-                Activate();
+                // Estava esperando escondido: aparece agora, com as abas e os links pedidos (QuickPark.cs).
+                _ = FirstShowAsync(safe);
                 return;
             }
             if (WindowState == FormWindowState.Minimized) WindowState = _lastState;
             Show();
             Activate();
             BringToFront();
-            foreach (var u in safe) _ = NewTab(u, true, _active);
+            _ = OpenLinksAsync(safe);
         }
 
+        /// <summary>Links chegando enquanto a primeira aba ainda abre: esperam por ela, e o último pedido fica na frente.</summary>
+        async Task OpenLinksAsync(List<string> urls)
+        {
+            if (urls.Count == 0) return;
+            if (!_opening.Task.IsCompleted) await Task.WhenAny(_opening.Task, Task.Delay(20000));
+            if (IsDisposed) return;
+            foreach (var u in urls) _ = NewTab(u, true, _active);
+        }
+
+        /// <summary>A abertura em andamento (terminada quando a primeira aba está na tela).</summary>
+        TaskCompletionSource<bool> _opening = new TaskCompletionSource<bool>();
+
+        readonly TaskCompletionSource<bool> _listsMayLoad = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously); // true: a página espera por elas (FilterEngine.HoldUntil)
+        Task _malwareReady;
         Task _listsGate;
 
         /// <summary>
@@ -879,11 +1003,24 @@ namespace Pluma
                 // precisa esperar (o 1,6 s da abertura em que as listas foram reinterpretadas). Só o filtro do Akauan
                 // depende das listas carregadas.
                 if (!(_cfg.EngineBlocking && EngineBlock.LikelyActive())) await Task.WhenAny(_filters.Ready, Task.Delay(2000));
+                else
+                {
+                    await Task.WhenAny(_filters.SignatureKnown, _filters.Ready, Task.Delay(1000));
+                    // As regras das listas para os scripts dos sites (+js) só valem na primeira página se já estiverem no
+                    // script dela. Quase sempre há uma cópia só delas; sem a cópia, um instante de tolerância.
+                    if (_filters.EarlyScriptlets == null && !_filters.Ready.IsCompleted) await Task.WhenAny(_filters.Ready, Task.Delay(150));
+                }
                 Startup.Mark(_filters.Ready.IsCompleted ? "esperou as listas" : "listas depois (o motor já bloqueia)");
             }
             PreactivateEngineBlock();
             // O motor não começou bloqueando: quem filtra é o Akauan, e a primeira página espera os domínios.
-            if (!_engine.Active) { await _filters.EnsureDomainsAsync(); Startup.Mark("domínios das listas"); }
+            // (Com as listas ainda carregando, o que está em uso é o conjunto inicial, de umas dezenas de domínios.)
+            if (!_engine.Active)
+            {
+                await DomainsForPageAsync();
+                Startup.Mark("domínios das listas");
+            }
+            if (_malwareReady != null && !_malwareReady.IsCompleted) await Task.WhenAny(_malwareReady, Task.Delay(500));
         }
 
         // ================================================================== Adiantar conexões
@@ -971,7 +1108,7 @@ namespace Pluma
         static string NewKey()
         {
             var b = new byte[16];
-            using (var r = System.Security.Cryptography.RandomNumberGenerator.Create()) r.GetBytes(b);
+            using (var r = new System.Security.Cryptography.RNGCryptoServiceProvider()) r.GetBytes(b); // (o Create() genérico lê a configuração do .NET do disco)
             return BitConverter.ToString(b).Replace("-", "");
         }
         static bool HasKey(Dictionary<string, object> m) => m.TryGetValue("key", out var k) && k as string == AgentKey;
@@ -983,7 +1120,11 @@ namespace Pluma
                 return ScriptText.Latin1(ScriptText.Compact(L.Js(r.ReadToEnd())));
         }
 
-        string BuildAgent()
+        /// <summary>O script das páginas. (Na abertura é montado em outro núcleo; quem precisar dele antes espera o fim.)</summary>
+        string BuildAgent() { lock (_agentGate) return BuildAgentNow(); }
+        readonly object _agentGate = new object();
+
+        string BuildAgentNow()
         {
             var cfg = new Dictionary<string, object>
             {
@@ -1013,7 +1154,7 @@ namespace Pluma
             var sl = ScriptletPart();
             if (_agentBuilt != null && json == _agentCfg && ReferenceEquals(sl, _agentSl)) return _agentBuilt;
             _agentCfg = json; _agentSl = sl;
-            return _agentBuilt = _agentTemplate.Replace("/*PLUMA_CONFIG*/{}", json) + sl;
+            return _agentBuilt = _agentTemplate.Result.Replace("/*PLUMA_CONFIG*/{}", json) + sl;
         }
         string _agentBuilt, _agentCfg, _agentSl;
 
@@ -1022,12 +1163,14 @@ namespace Pluma
         /// <summary>Regras +js das listas, no mesmo script do agente (precisam rodar antes do site). Montado uma vez.</summary>
         string ScriptletPart()
         {
-            var data = _filters.Current?.ScriptletData ?? "";
+            // Current nunca é null: antes de as listas carregarem, é o conjunto inicial, sem regra +js nenhuma.
+            var data = _filters.Current?.ScriptletData ?? _filters.EarlyScriptlets ?? "";
             if (data.Length == 0) return "";
             var off = _cfg.ProtectedSites.Concat(_cfg.BlockingDisabledSites)
                 .Select(x => Url.SiteKey((x ?? "").Trim().ToLowerInvariant())).Where(x => x.Length > 0).Distinct().ToList();
             var offKey = string.Join("\n", off);
-            if (ReferenceEquals(data, _slData) && offKey == _slOff) return _slScript;
+            // Pelo conteúdo: as mesmas regras chegam duas vezes na abertura (adiantadas e, depois, com as listas).
+            if (offKey == _slOff && string.Equals(data, _slData, StringComparison.Ordinal)) { _slData = data; return _slScript; }
             _slScript = "\n;" + Scriptlets.Script(data, off); // ";" separa os dois scripts com segurança
             _slData = data;
             _slOff = offKey;
@@ -1132,7 +1275,7 @@ namespace Pluma
                     v.Visible = OnScreen(tab) && !_minimized;
                     // Esperando escondido, ele ficou com a memória no mínimo: como aba, volta ao normal.
                     try { v.CoreWebView2.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Normal; } catch { }
-                    Startup.Mark("motor aquecido reaproveitado");
+                    Startup.Mark("motor reaproveitado");
                 }
                 else
                 {
@@ -1167,11 +1310,22 @@ namespace Pluma
                 // Você pode ter trocado de aba enquanto esta era criada.
                 v.Visible = OnScreen(tab) && !_minimized;
                 if (tab == _active) v.BringToFront();
-                HookSplit(tab, v);
-                Startup.Mark("aba pronta");
-                ExtTabReady(tab);
-                if (!_pendingExtensionsDone && !_private && tab.Account == null) _ = Guarded(StartExtensionsAsync(v.CoreWebView2?.Profile));
+                // O que protege a página já está ligado (Configure): ela é pedida agora, e o resto é ligado em seguida.
                 if (navigate) NavigateCore(tab, tab.Url);
+                Startup.Mark("página pedida");
+                if (!_firstPage.Task.IsCompleted) v.CoreWebView2.ContentLoading += (s, e) => { if (!_arrived) { _arrived = true; Startup.Mark("página chegando"); _ = SettleAsync(); } };
+                if (navigate && _asked != null)
+                {
+                    // Abertura: antes de buscar a página, o motor pergunta se pode. Responder logo vale mais que ligar o resto
+                    // (uns 25 ms na primeira vez), que fica para logo depois da resposta: a página ainda está a caminho.
+                    await Task.WhenAny(_asked.Task, Task.Delay(50));
+                    _asked = null;
+                    if (IsDisposed || tab.View != v || !_tabs.Contains(tab)) return; // fechada nesse meio-tempo
+                }
+                ConfigureRest(tab, v);
+                HookSplit(tab, v);
+                ExtTabReady(tab);
+                if (!_pendingExtensionsDone && !_extensionsStarting && !_private && tab.Account == null) _ = Guarded(StartExtensionsSoonAsync(v));
             }
             catch (Exception ex)
             {
@@ -1181,9 +1335,25 @@ namespace Pluma
             finally { tab.Creating = false; }
         }
 
+        bool _extensionsStarting;
+
+        async Task StartExtensionsSoonAsync(WebView2 v)
+        {
+            _extensionsStarting = true;
+            try
+            {
+                await FirstPageOrSoonAsync();
+                CoreWebView2Profile profile = null;
+                try { profile = v.CoreWebView2?.Profile; } catch (ObjectDisposedException) { } // aba fechada nesse meio-tempo: a próxima tenta
+                if (!IsDisposed && !_pendingExtensionsDone) await StartExtensionsAsync(profile);
+            }
+            finally { _extensionsStarting = false; }
+        }
+
         // Motor aquecido já configurado (PrepareWarm): o que não depende da aba foi feito enquanto ele esperava.
         WebView2 _preparedView;
-        string _preparedScript, _preparedScriptId;
+        string _preparedScript;
+        Task<string> _preparedScriptId; // o motor pode ainda estar guardando o script (ver PrepareWarmAsync)
 
         /// <summary>A parte da configuração que não depende da aba: opções do motor e do perfil.</summary>
         static void PrepareCore(CoreWebView2 core)
@@ -1219,13 +1389,12 @@ namespace Pluma
             {
                 await ListsGate();
                 if (_prewarm != v || v.CoreWebView2 == null) return;
-                PrepareCore(v.CoreWebView2);
                 var script = BuildAgent();
-                var id = await v.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(script);
-                if (_prewarm != v) { try { v.CoreWebView2?.RemoveScriptToExecuteOnDocumentCreated(id); } catch { } return; }
+                var pending = v.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(script);
+                PrepareCore(v.CoreWebView2); // enquanto o motor guarda o script (quem espera o "guardei" é Configure)
                 _preparedView = v;
                 _preparedScript = script;
-                _preparedScriptId = id;
+                _preparedScriptId = pending;
                 Startup.Mark("motor da primeira aba configurado");
             }
             catch (Exception ex) { Log.Write("Configurar o motor aquecido: " + ex.Message); }
@@ -1235,14 +1404,16 @@ namespace Pluma
         {
             var core = v.CoreWebView2;
             bool prepared = ReferenceEquals(v, _preparedView);
-            string preId = prepared ? _preparedScriptId : null, preScript = prepared ? _preparedScript : null;
-            _preparedView = null; _preparedScript = _preparedScriptId = null;
+            var preId = prepared ? _preparedScriptId : null;
+            string preScript = prepared ? _preparedScript : null;
+            _preparedView = null; _preparedScript = null; _preparedScriptId = null;
             if (!prepared) PrepareCore(core);
 
             // Com o bloqueio dentro do motor funcionando, os pedidos nem passam pelo Akauan.
             // (Outra conta e janela anônima: o motor só assume depois de testado naquele perfil, Accounts.cs.)
             tab.FilterOn = !EngineHandles(tab);
-            if (tab.FilterOn) { _ = _filters.EnsureDomainsAsync(); SetResourceFilters(core, true); }
+            var domains = tab.FilterOn ? DomainsForPageAsync() : null;
+            if (tab.FilterOn) SetResourceFilters(core, true);
             core.WebResourceRequested += (s, e) => OnResource(tab, e);
             core.NavigationStarting += (s, e) => OnNavigationStarting(tab, e);
             core.NavigationCompleted += (s, e) =>
@@ -1252,36 +1423,95 @@ namespace Pluma
                 OnNavigationCompleted(tab, e.IsSuccess);
             };
             core.SourceChanged += (s, e) => OnSourceChanged(tab);
-            core.HistoryChanged += (s, e) => { if (tab == _active) UpdateToolbar(); };
-            core.DocumentTitleChanged += (s, e) => OnTitleChanged(tab);
-            core.FaviconChanged += (s, e) => _ = LoadFavicon(tab);
-            core.NewWindowRequested += (s, e) => OnNewWindow(tab, e);
-            // Fecha depois que o evento termina: destruir a aba dentro do próprio evento dela é arriscado.
-            core.WindowCloseRequested += (s, e) => BeginInvoke((Action)(() => CloseTab(tab)));
             core.WebMessageReceived += (s, e) => OnMessage(tab, e);
-            HookCards(tab, core); // cartões: também nos quadros internos (onde ficam os campos dos intermediadores)
-            HookMedia(tab, core); // som tocando: botões de música na barra de tarefas
             HookPdfEditor(tab, core); // editor de PDF (PdfEditor.cs): endereço interno https://pdf.akauan/
-            core.ContextMenuRequested += (s, e) => OnContextMenu(tab, e);
-            core.PermissionRequested += (s, e) => OnPermission(tab, e);
-            // Certificado recusado: a página de aviso continua sendo a do motor; aqui só fica a marca para o cadeado não mentir.
-            core.ServerCertificateErrorDetected += (s, e) => { Security.MarkBadCertificate(e.RequestUri); if (tab == _active) BeginInvoke((Action)UpdateSiteChip); };
-            core.ContainsFullScreenElementChanged += (s, e) => SetFullscreen(core.ContainsFullScreenElement, Url.Host(core.Source));
-            core.ProcessFailed += (s, e) => OnProcessFailed(tab, e);
-            if (_private) core.DownloadStarting += (s, e) => OnPrivateDownload(tab, e); // programa: pede confirmação (Guard.cs)
-            v.KeyDown += (s, e) => { if (HandleShortcut(e.KeyData, true)) { e.Handled = true; e.SuppressKeyPress = true; } };
+            ConfigureGuards(tab, v);
 
             var agent = BuildAgent();
             if (preId != null && ReferenceEquals(preScript, agent))
             {
                 // O script registrado de antemão continua valendo (nada mudou nas opções nem nas listas).
-                tab.AgentGen++;
                 tab.AgentScriptIds.Clear();
-                tab.AgentScriptIds.Add(preId);
+                // Só com o "guardei" do motor o script vale com certeza para a próxima página (é o que a documentação
+                // garante): a página espera por ele. O que há para ligar na aba foi ligado nessa espera.
+                await AdoptAgent(tab, core, preId, ++tab.AgentGen);
+            }
+            else
+            {
+                var old = preId != null ? AdoptAgent(tab, core, preId, -1) : null; // (sai assim que o motor disser o número dele)
+                await InstallAgent(tab, core, agent);
+                if (old != null) await old; // a página não é pedida com os dois registrados
+            }
+            if (domains != null) await domains;
+            // As listas (ou uma opção) mudaram nessa espera: quem troca o script das abas (RefreshAgents) ainda não via esta.
+            var now = BuildAgent();
+            if (!ReferenceEquals(agent, now)) await InstallAgent(tab, core, now);
+        }
+
+        /// <summary>
+        /// Quem filtra esta aba é o Akauan (outra conta, janela anônima, motor ainda não testado): a página espera a lista de
+        /// domínios, que fica no disco enquanto ninguém precisa dela. Uma vez por abertura do Akauan (uns 0,1 s); depois, nada.
+        /// </summary>
+        async Task DomainsForPageAsync()
+        {
+            _listsMayLoad.TrySetResult(true);
+            if (!_filters.Ready.IsCompleted) await Task.WhenAny(_filters.Ready, Task.Delay(2000));
+            var load = _filters.EnsureDomainsAsync();
+            if (!load.IsCompleted) await Task.WhenAny(load, Task.Delay(2000)); // (arquivo estragado: as listas são relidas, e a página não fica presa)
+        }
+
+        /// <summary>
+        /// Script pedido de antemão: quando o motor diz o número dele, passa a ser o da aba. Se nesse meio-tempo a aba
+        /// ganhou um mais novo (gen), este sai.
+        /// </summary>
+        async Task AdoptAgent(BrowserTab t, CoreWebView2 core, Task<string> pending, int gen)
+        {
+            string id;
+            try { id = await pending; }
+            catch (Exception ex)
+            {
+                Log.Write("Registrar script: " + ex.Message);
+                if (gen == t.AgentGen) try { await InstallAgent(t, core, BuildAgent()); } catch { } // de novo, para as próximas páginas da aba
                 return;
             }
-            if (preId != null) { try { core.RemoveScriptToExecuteOnDocumentCreated(preId); } catch { } }
-            await InstallAgent(tab, core, agent);
+            if (gen == t.AgentGen) t.AgentScriptIds.Add(id);
+            else try { core.RemoveScriptToExecuteOnDocumentCreated(id); } catch { }
+        }
+
+        /// <summary>
+        /// O que protege a página, ligado antes de pedi-la: pop-ups, quadros internos (cartões, comando colado, Pix),
+        /// permissões, certificado e downloads. O resto (ConfigureRest) pode chegar uns ms depois.
+        /// </summary>
+        void ConfigureGuards(BrowserTab tab, WebView2 v)
+        {
+            var core = v.CoreWebView2;
+            core.NewWindowRequested += (s, e) => OnNewWindow(tab, e);
+            HookCards(tab, core); // cartões: também nos quadros internos (onde ficam os campos dos intermediadores)
+            core.PermissionRequested += (s, e) => OnPermission(tab, e);
+            // Certificado recusado: a página de aviso continua sendo a do motor; aqui só fica a marca para o cadeado não mentir.
+            core.ServerCertificateErrorDetected += (s, e) => { Security.MarkBadCertificate(e.RequestUri); if (tab == _active) BeginInvoke((Action)UpdateSiteChip); };
+            core.ProcessFailed += (s, e) => OnProcessFailed(tab, e);
+            if (_private) core.DownloadStarting += (s, e) => OnPrivateDownload(tab, e); // programa: pede confirmação (Guard.cs)
+            // Numa página muito rápida, o título e o ícone podem chegar antes de ConfigureRest. (Aba ainda sem View: é o título
+            // da página vazia do motor recém-criado, e o guardado da sessão não pode dar lugar a ele.)
+            core.HistoryChanged += (s, e) => { if (tab == _active) UpdateToolbar(); };
+            core.DocumentTitleChanged += (s, e) => { if (tab.View != null) OnTitleChanged(tab); };
+            core.FaviconChanged += (s, e) => _ = LoadFavicon(tab);
+        }
+
+        /// <summary>
+        /// Os avisos que só servem com a página já na tela (som, tela cheia, menu, teclas). Ligados logo depois de
+        /// pedi-la: o motor já vai buscando o endereço enquanto isso.
+        /// </summary>
+        void ConfigureRest(BrowserTab tab, WebView2 v)
+        {
+            var core = v.CoreWebView2;
+            // Fecha depois que o evento termina: destruir a aba dentro do próprio evento dela é arriscado.
+            core.WindowCloseRequested += (s, e) => BeginInvoke((Action)(() => CloseTab(tab)));
+            HookMedia(tab, core); // som tocando: botões de música na barra de tarefas
+            core.ContextMenuRequested += (s, e) => OnContextMenu(tab, e);
+            core.ContainsFullScreenElementChanged += (s, e) => SetFullscreen(core.ContainsFullScreenElement, Url.Host(core.Source));
+            v.KeyDown += (s, e) => { if (HandleShortcut(e.KeyData, true)) { e.Handled = true; e.SuppressKeyPress = true; } };
         }
 
         /// <summary>
@@ -1497,6 +1727,10 @@ namespace Pluma
 
         void OnNavigationStarting(BrowserTab tab, CoreWebView2NavigationStartingEventArgs e)
         {
+            _pageAsked = true;
+            if (_shownOnce) _listsMayLoad.TrySetResult(false); // sem pressa: quem bloqueia é o motor (janela ainda não apareceu: OnShown)
+            _asked?.TrySetResult(true);
+            _pageStarted?.TrySetResult(true); // (a janela só esperava isto para aparecer)
             if (tab.OwnUri != null && SameAddress(tab.OwnUri, e.Uri)) { tab.OwnNavigationId = e.NavigationId; tab.OwnUri = null; }
             bool cleaned = tab.CleanUri != null && SameAddress(tab.CleanUri, e.Uri); // o pedido original já passou por aqui
             tab.CleanUri = null; // qualquer outra navegação no lugar dela: o pedido antigo não vale mais
@@ -1651,7 +1885,14 @@ namespace Pluma
 
         void OnNavigationCompleted(BrowserTab tab, bool success)
         {
-            Startup.Finish("página carregada"); // só conta a primeira vez
+            if (_active == null) // página rápida: terminou antes de a janela aparecer (CatchUp)
+            {
+                Startup.Mark("página carregada");
+                _finishedEarly = true;
+                if (success) _loadedEarly = tab;
+            }
+            else Startup.Finish("página carregada"); // só conta a primeira vez
+            _firstLoaded.TrySetResult(true);
             tab.Loading = false;
             var src = tab.View?.CoreWebView2?.Source;
             if (success && src != null && Security.HasBadCertificate(src)) _ = RecheckCertificateAsync(tab, src);
@@ -2884,6 +3125,7 @@ namespace Pluma
 
         async Task DoRefreshEngineBlockAsync()
         {
+            await FirstPageOrSoonAsync();
             var core = _tabs.Where(t => t.Account == null).Select(t => t.View?.CoreWebView2).FirstOrDefault(c => c != null); // perfil principal
             if (core == null || _filters.Current == null) return;
             try
@@ -3685,12 +3927,12 @@ namespace Pluma
             sb.AppendLine(MediaDiag());
             sb.AppendLine(L.T("Extensões instaladas: ") + (Extensions.List.Count == 0 ? L.T("nenhuma") :
                           string.Join(", ", Extensions.List.Select(x => x.Name + " " + x.Version + (x.Pending ? " (pendente)" : "")))) +
-                          (EnvExtensions ? "" : L.T(" · motor sem extensões nesta abertura")));
+                          (EngineBoot.Extensions ? "" : L.T(" · motor sem extensões nesta abertura")));
             var extDiag = await ExtensionsDiag();
             if (extDiag != null) sb.AppendLine(extDiag);
             sb.AppendLine(L.T("Página escondida quando outra janela cobre o Akauan: ") + (_cfg.HideWhenCovered ?
                           L.T("ligado (") + (_fgHook != IntPtr.Zero ? L.T("escondeu ") + _coveredCount + L.T("x desde que abriu") : L.T("o Windows não aceitou o aviso")) + ")" : L.T("desligado")));
-            sb.AppendLine(L.T("Acessibilidade das páginas: ") + (ScreenReaderKeptAccessibility ? L.T("LIGADA (havia leitor de tela ao abrir)") :
+            sb.AppendLine(L.T("Acessibilidade das páginas: ") + (EngineBoot.ScreenReaderKeptAccessibility ? L.T("LIGADA (havia leitor de tela ao abrir)") :
                           _cfg.AccessibilityOff ? L.T("desligada (economia de CPU)") : L.T("ligada (Configurações)")));
             sb.AppendLine(L.T("Otimizador automático: ") + (!_cfg.AutoOptimize ? L.T("desligado nas Configurações") :
                           _optimizer.Broken ? L.T("indisponível neste motor (vale só o congelamento por tempo)") : L.T("ligado")));
@@ -3888,7 +4130,7 @@ namespace Pluma
             try
             {
                 if (File.Exists(Paths.Session))
-                    return Json.S.Deserialize<Session>(File.ReadAllText(Paths.Session)) ?? new Session();
+                    return Json.Read<Session>(File.ReadAllText(Paths.Session)) ?? new Session();
             }
             catch (Exception ex) { Log.Write("Sessão inválida: " + ex.Message); }
             return new Session();

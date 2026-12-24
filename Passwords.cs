@@ -303,6 +303,9 @@ namespace Pluma
         }
 
         /// <summary>Na abertura, antes do motor: apaga do arquivo dele as senhas pedidas. Nada a fazer = 1 teste de arquivo.</summary>
+        /// <summary>Há senhas apagadas esperando o motor fechar? (Só pergunta pelos arquivos; ver EngineBoot.)</summary>
+        public static bool HasQueue(string root) => File.Exists(root + "\\senhas-apagar.bin") || File.Exists(root + "\\senhas-apagar.json");
+
         public static void ApplyDeletesOnStartup()
         {
             // O trabalho fica num método à parte: sem nada a apagar, a abertura nem compila o código do banco.

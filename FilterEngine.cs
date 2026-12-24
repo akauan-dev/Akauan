@@ -753,6 +753,18 @@ namespace Pluma
 
         /// <summary>Assinatura das listas no disco, conhecida logo no começo da carga (antes de o resultado ficar pronto).</summary>
         public string PendingSignature { get; private set; }
+        readonly TaskCompletionSource<bool> _signatureKnown = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        /// <summary>As regras +js destas listas, lidas antes do resto (null: não há cópia delas; vêm com as listas).</summary>
+        public string EarlyScriptlets { get; private set; }
+        /// <summary>
+        /// Abertura com o bloqueio já dentro do motor: ler as listas inteiras (uns 0,3 s de um núcleo, com muita memória
+        /// pedida) espera a janela aparecer e a primeira página ser pedida, para não disputar com elas. As regras +js e a assinatura,
+        /// de que ela precisa antes, são lidas já; as de esconder anúncios chegam enquanto ela é baixada. Null: não espera.
+        /// (Até a 1.5.155 esperava a página terminar, e numa página rápida o anúncio aparecia antes de ser escondido.)
+        /// </summary>
+        public Task<bool> HoldUntil; // resultado: a página está esperando pelas listas?
+        /// <summary>Terminado quando PendingSignature já diz de que listas se trata (poucos ms depois de Start).</summary>
+        public Task SignatureKnown => _signatureKnown.Task;
 
         void LoadFromDisk(Config cfg, bool deferDomains)
         {
@@ -763,6 +775,20 @@ namespace Pluma
                 var files = Enabled(cfg).Select(l => Path.Combine(Paths.Lists, l.Id + ".txt")).ToList();
                 var signature = FilterCache.Signature(files, out var newest);
                 PendingSignature = files.Any(File.Exists) ? signature : null;
+                if (PendingSignature != null) EarlyScriptlets = FilterCache.ReadScripts(signature);
+                _signatureKnown.TrySetResult(true);
+                var hold = HoldUntil;
+                HoldUntil = null; // (só a carga da abertura)
+                if (hold != null && deferDomains && EarlyScriptlets != null)
+                {
+                    Task.WaitAny(new Task[] { hold }, 600);
+                    if (!(hold.IsCompleted && hold.Result))
+                    {
+                        // Ninguém espera por elas: a janela e a página passam na frente (importa com dois núcleos).
+                        lowered = true;
+                        Thread.CurrentThread.Priority = ThreadPriority.BelowNormal;
+                    }
+                }
                 // Nenhuma lista mudou desde a última vez: lê o resultado pronto em vez de reinterpretar o texto.
                 var set = FilterCache.TryLoad(signature, !deferDomains);
                 bool fromCache = set != null;
@@ -844,6 +870,7 @@ namespace Pluma
                 Changed?.Invoke();
                 // Guarda o resultado para a próxima abertura (depois de liberar as páginas: não atrasa nada).
                 if (!fromCache && files.Any(File.Exists)) FilterCache.Save(set, signature);
+                if (PendingSignature != null && EarlyScriptlets != set.ScriptletData) FilterCache.SaveScripts(signature, EarlyScriptlets = set.ScriptletData ?? "");
             }
             catch (Exception ex) { Log.Write("Falha ao processar listas: " + ex); }
             finally

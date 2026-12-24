@@ -47,6 +47,9 @@
     <!-- Extensões do Chrome: o tradutor de funções, a ponte e o teste de compatibilidade (ExtPatch.cs). -->
     <EmbeddedResource Include="ponte\*.*" LogicalName="Pluma.ponte.%(Filename)%(Extension)" />
     <EmbeddedResource Include="ponte\teste\*.*" LogicalName="Pluma.ponte.teste.%(Filename)%(Extension)" />
+    <!-- Os métodos que uma abertura usa (Early.cs, HiddenWarm). Lista tirada de uma abertura gravada; nome que sumir é ignorado. -->
+    <EmbeddedResource Include="abertura.txt" LogicalName="Pluma.abertura.txt" />
+    <EmbeddedResource Include="abertura-ordem.txt" LogicalName="Pluma.abertura-ordem.txt" />
     <EmbeddedResource Include="akauan.ico" LogicalName="Pluma.pluma.ico" />
     <EmbeddedResource Include="idiomas\en.txt" LogicalName="Pluma.idiomas.en.txt" />
     <EmbeddedResource Include="idiomas\en.js.txt" LogicalName="Pluma.idiomas.en.js.txt" />

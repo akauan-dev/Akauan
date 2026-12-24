@@ -11,6 +11,7 @@ using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
 
 namespace Pluma
 {
@@ -141,7 +142,7 @@ namespace Pluma
                     // Motor fechado: a hora de aplicar extensões novas e senhas apagadas (como na abertura).
                     try { Extensions.ApplyPendingOnStartup(); } catch (Exception ex) { Log.Write("Extensões pendentes: " + ex.Message); }
                     try { Passwords.ApplyDeletesOnStartup(); } catch (Exception ex) { Log.Write("Senhas apagadas: " + ex.Message); }
-                    var env = await CreateEnvironmentAsync(_cfg); // as opções do motor mudadas nas configurações valem já
+                    var env = await EngineBoot.CreateEnvironmentAsync(_cfg); // as opções do motor mudadas nas configurações valem já
                     _cfg.SaveEngineArgs();
                     _env = env;
                     // Motor novo, estado novo: o que valia para o anterior não vale para este. Sem isto, extensões
@@ -217,26 +218,91 @@ namespace Pluma
         }
 
         /// <summary>Chamado de novo (ícone, link) depois de fechado com a inicialização rápida: abre como numa abertura.</summary>
-        void UnparkQuick(List<string> urls)
+        async Task UnparkQuickAsync(List<string> urls)
         {
             _quickParked = false;
             _parkGen++;
             _housekeeping.Start();
             Startup.Restart("janela pedida", true);
+            _opening = new TaskCompletionSource<bool>();
+            _asked = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             _startupUrls.Clear();
             _startupUrls.AddRange(urls);
             PrepareStartTabs();
             StartEarlyView(); // (se o motor escondido ainda não ficou pronto)
+            // Motor pronto: a página é pedida antes de a janela aparecer, e vem enquanto ela é desenhada.
+            var page = RequestStartPage();
+            await PageStartedAsync(page);
+            if (IsDisposed || _quickParked) return;
             if (WindowState == FormWindowState.Minimized) WindowState = _lastState;
             Show();
             Activate();
             BringToFront();
             UpdateAway();
             Startup.Mark("janela na tela");
-            _ = OpenStartTabAsync();
+            _ = OpenStartTabAsync(page);
         }
 
-        async Task OpenStartTabAsync()
+        /// <summary>
+        /// A primeira página, pedida já, se o motor escondido está pronto para ela. (Ligando ainda, ou primeira aba de
+        /// outra conta: null, e fica o caminho de sempre, depois da janela.)
+        /// </summary>
+        Task RequestStartPage()
+        {
+            var t = _startTab;
+            var v = _prewarm;
+            if (t == null || t.Account != null || t.View != null || v == null || !ReferenceEquals(v, _preparedView) || !_envTask.IsCompleted) return null;
+            v.Size = _content.ClientSize; // no tamanho certo desde o primeiro desenho
+            return EnsureView(t, true);
+        }
+
+        TaskCompletionSource<bool> _pageStarted;
+
+        /// <summary>
+        /// O motor pergunta ao Akauan se pode abrir a página, e só vai buscá-la depois da resposta, que vem da mesma linha
+        /// de execução que desenha a janela. Então a janela espera essa pergunta (uns poucos ms; no máximo 30) antes de
+        /// aparecer. Antes, a página é que esperava a janela inteira ser desenhada.
+        /// </summary>
+        async Task PageStartedAsync(Task page)
+        {
+            if (page == null) return;
+            _pageStarted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously); // (a janela aparece depois da resposta, não no meio dela)
+            await Task.WhenAny(_pageStarted.Task, Task.Delay(30));
+            _pageStarted = null;
+        }
+
+        /// <summary>
+        /// Primeira vez na tela, depois de esperar escondido desde o login. (Outro pedido que chegue nesse instante vira
+        /// uma aba nova: as da abertura já foram montadas.)
+        /// </summary>
+        async Task FirstShowAsync(List<string> urls)
+        {
+            if (_firstShow) { await OpenLinksAsync(urls); return; }
+            _firstShow = true;
+            Startup.Restart("janela pedida");
+            _startupUrls.AddRange(urls);
+            PrepareStartTabs();
+            _startPage = RequestStartPage(); // (OnShown espera por ela)
+            await PageStartedAsync(_startPage); // motor pronto: a página é pedida antes de a janela aparecer
+            _startHidden = false;
+            if (IsDisposed) return;
+            Show();
+            Activate();
+        }
+        bool _firstShow;
+
+        /// <summary>
+        /// As peças da janela (abas, botões, barra) criadas no Windows antes de ela aparecer. Na abertura, uma por vez, com o
+        /// motor atendido entre elas (pump). Escondido desde o login, todas de uma vez: o primeiro clique do dia não espera.
+        /// </summary>
+        void CreatePieces(Action pump)
+        {
+            void Touch(Control c) { foreach (Control k in c.Controls.Cast<Control>().ToList()) { if (k is WebView2) continue; _ = k.Handle;
+                    pump?.Invoke(); Touch(k); } }
+            try { Touch(this); } catch (Exception ex) { Log.Write("Adiantar a janela: " + ex.Message); }
+        }
+
+        async Task OpenStartTabAsync(Task page)
         {
             var t = _startTab;
             if (t != null && Url.Display(t.Url).Length == 0) { _address.Box.Text = ""; FocusAddress(); }
@@ -249,8 +315,11 @@ namespace Pluma
                 Close();
                 return;
             }
+            if (page != null) await page; // (a aba já montada: Activate só a mostra)
             if (t == null || !_tabs.Contains(t)) await NewTab(null, true);
             else { _strip.Invalidate(); await Activate(t); }
+            CatchUp();
+            _opening.TrySetResult(true);
             _ = RefreshEngineBlockAsync(); // confere o bloqueio no motor novo (como na abertura)
         }
 

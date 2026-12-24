@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -91,8 +92,25 @@ namespace Pluma
         /// Ela some junto quando o Akauan é desinstalado.
         /// </summary>
         public static readonly string Root = Packaged.Yes
-            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Packages", Packaged.FamilyName, "LocalState")
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Channel.DataName);
+            ? Path.Combine(LocalData(), "Packages", Packaged.FamilyName, "LocalState")
+            : Path.Combine(LocalData(), Channel.DataName);
+
+        /// <summary>
+        /// %LOCALAPPDATA%. A pergunta oficial ao Windows carrega boa parte do Explorer (shell32, windows.storage), e esta é a
+        /// primeira coisa que o Akauan precisa saber. As variáveis do usuário dizem o mesmo; só valem se combinarem entre si
+        /// (pasta do usuário + "\AppData\Local") e a pasta existir. Qualquer coisa diferente disso: pergunta ao Windows.
+        /// </summary>
+        static string LocalData()
+        {
+            try
+            {
+                string local = Environment.GetEnvironmentVariable("LOCALAPPDATA"), user = Environment.GetEnvironmentVariable("USERPROFILE");
+                if (!string.IsNullOrEmpty(local) && !string.IsNullOrEmpty(user) && string.Equals(local, user + "\\AppData\\Local", StringComparison.OrdinalIgnoreCase) &&
+                    user.Length > 3 && user[1] == ':' && user.IndexOf('~') < 0 && Directory.Exists(local)) return local;
+            }
+            catch { }
+            return Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        }
         public static readonly string Profile = Path.Combine(Root, "Perfil");
         public static readonly string Lists = Path.Combine(Root, "listas");
         public static readonly string Config = Path.Combine(Root, "config.json");
@@ -284,7 +302,12 @@ namespace Pluma
             }
             return false;
         }
-        public static string Of(object o) => S.Serialize(o);
+        public static string Of(object o) => JsonLite.TryWrite(o, out var text) ? text : OfNet(o);
+        /// <summary>Lê com o leitor leve; o que ele não aceitar vai para o do .NET (JsonLite.cs explica).</summary>
+        public static T Read<T>(string text) => JsonLite.TryRead<T>(text, out var v) ? v : ReadNet<T>(text);
+        // Separados de propósito: só citar o JavaScriptSerializer num método já faz o .NET carregar o System.Web para traduzi-lo.
+        [MethodImpl(MethodImplOptions.NoInlining)] static string OfNet(object o) => S.Serialize(o);
+        [MethodImpl(MethodImplOptions.NoInlining)] static T ReadNet<T>(string text) => S.Deserialize<T>(text);
     }
 
     /// <summary>Configurações do usuário (salvas em %LOCALAPPDATA%\Pluma\config.json).</summary>
@@ -425,7 +448,7 @@ namespace Pluma
             {
                 if (File.Exists(Paths.Config))
                 {
-                    var c = Json.S.Deserialize<Config>(File.ReadAllText(Paths.Config, Encoding.UTF8));
+                    var c = Json.Read<Config>(File.ReadAllText(Paths.Config, Encoding.UTF8));
                     if (c != null) return c.Normalize();
                 }
             }

@@ -51,7 +51,7 @@ namespace Pluma
             {
                 if (File.Exists(File_))
                 {
-                    var d = Json.S.Deserialize<FavData>(File.ReadAllText(File_, Encoding.UTF8));
+                    var d = Json.Read<FavData>(File.ReadAllText(File_, Encoding.UTF8));
                     if (d != null)
                     {
                         d.Bar = Fix(d.Bar, L.T("Barra de favoritos"));

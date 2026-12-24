@@ -17,7 +17,7 @@ namespace Pluma
     sealed partial class MainForm
     {
         /// <summary>O motor desta abertura aceita extensões? (decidido ao criar o motor; mudar exige reabrir)</summary>
-        public static bool EnvExtensions;
+        static bool EnvExtensions => EngineBoot.Extensions;
         /// <summary>Contador de motores de página criados (abas, aquecimento, janelinhas), na ordem de criação.</summary>
         static long _viewSeq, _prewarmSeq;
         bool _pendingExtensionsDone;

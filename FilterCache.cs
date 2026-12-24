@@ -52,6 +52,34 @@ namespace Pluma
         }
 
         /// <summary>
+        /// As regras das listas para os scripts dos sites (+js), já prontas, num arquivo só delas. São a única parte das
+        /// listas de que a primeira página precisa (vão no script dela), e lê-las sozinhas leva 1 ou 2 ms; o arquivo
+        /// inteiro, umas dez vezes maior, continua sendo lido em paralelo.
+        /// </summary>
+        static string ScriptsPath => Path.Combine(Paths.Lists, "scripts.txt");
+
+        public static string ReadScripts(string signature)
+        {
+            try
+            {
+                if (!File.Exists(ScriptsPath)) return null;
+                var t = File.ReadAllText(ScriptsPath, Encoding.UTF8);
+                int e = t.IndexOf('\n');
+                return e == signature.Length && string.CompareOrdinal(t, 0, signature, 0, e) == 0 ? t.Substring(e + 1) : null;
+            }
+            catch { return null; }
+        }
+
+        public static void SaveScripts(string signature, string data)
+        {
+            try
+            {
+                AtomicFile.Write(ScriptsPath, signature + "\n" + data);
+            }
+            catch (Exception ex) { Log.Write("Guardar os scripts das listas: " + ex.Message); }
+        }
+
+        /// <summary>
         /// Lê o cache. withDomains = false: deixa a lista de domínios (a maior parte do arquivo) no disco;
         /// TryLoadDomains a busca depois, se precisar.
         /// </summary>

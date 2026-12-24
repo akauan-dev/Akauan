@@ -1,4 +1,4 @@
-AKAUAN 1.5.139 · navegador leve
+AKAUAN 1.5.157 · navegador leve
 ==============================
 
 (In English: README.txt)
@@ -18,6 +18,62 @@ Algumas partes deste manual são da versão para extrair (zip). Na versão da Lo
 - Desinstalar: Configurações do Windows > Aplicativos > Aplicativos instalados >
   Akauan > Desinstalar. A pasta de dados sai junto.
 - A versão de testes ("canal-teste") não existe na Loja.
+
+NOVO NA 1.5.157
+- Primeira aba de outra conta: a página espera a lista de sites bloqueados, em vez
+  de abrir só com a lista curta inicial.
+- A lista de sites maliciosos nunca é lida duas vezes ao mesmo tempo.
+- Página muito rápida ou que não abre: título, avisos e registro da abertura saem
+  certos mesmo quando ela termina antes de a janela aparecer.
+
+NOVO NA 1.5.156: PRIMEIRA PÁGINA PROTEGIDA DESDE O COMEÇO
+Consertos de falhas que a pressa das versões de teste 1.5.145 a 1.5.155 criou, e de
+uma mais antiga (a dos sites maliciosos):
+- As regras das listas para os scripts dos sites (+js) voltam a valer já na
+  primeira página. Nas versões de teste, só valiam da segunda em diante.
+- A primeira página só é pedida depois que o motor confirma o script do Akauan, e
+  com os avisos de certificado, permissão, pop-up e quadros internos já ligados.
+- A lista de sites maliciosos também confere a primeira página. Ela fica pronta num
+  arquivo (listas\malware.bin) que abre em poucos milésimos de segundo.
+- Links abertos enquanto a janela ainda está sendo montada não se perdem mais.
+- Depois de uma atualização do motor, a primeira página espera as listas inteiras
+  (no máximo 2 s), em vez de abrir só com a lista curta inicial.
+- As regras de esconder anúncios são lidas logo que a página é pedida, e não mais
+  depois que ela termina.
+
+NOVO DA 1.5.145 À 1.5.155: ABERTURA
+- A página é pedida antes de a janela aparecer. O motor recebe a resposta do Akauan
+  antes de a aba ligar o que só serve depois (título, ícone, menu).
+- O código da janela é traduzido pelo .NET em até três núcleos ao mesmo tempo, e
+  as fontes são preparadas à parte: a janela aparece bem antes.
+- Configurações, abas e favoritos são lidos por um leitor próprio, leve. O do .NET
+  carregava bibliotecas grandes que o Akauan não usa. O que o leitor novo não
+  aceitar vai para o antigo, então nenhum arquivo deixa de abrir.
+- As extensões começam depois que a primeira página é desenhada. O bloqueio dela já
+  está no motor desde o começo.
+- Saiu o recurso de anotações do .NET criado na 1.5.142: gastava mais processador
+  sem abrir mais rápido.
+
+NOVO DA 1.5.141 À 1.5.144: ABERTURA
+- Antes de ligar o motor, só o indispensável; as configurações são lidas em outro
+  núcleo ao mesmo tempo (141).
+- O código do Akauan é traduzido pelo .NET em outro núcleo enquanto o motor liga.
+  Medido: a janela espera metade do tempo, e o processador total da abertura sobe
+  uns 5% (142).
+- Inicialização rápida: o clique chama direto o Akauan que espera, a página é
+  pedida antes de a janela aparecer, e a primeira abertura do dia já encontra
+  tudo preparado (143).
+- Dois links abertos quase juntos na primeira abertura do dia: o segundo se
+  perdia. Agora os dois abrem, com o último na frente (144).
+
+NOVO NA 1.5.140: ABERTURA
+- O motor é a primeira coisa que o Akauan liga, antes de configurações, listas e
+  janela. Até aqui ele só começava depois da janela montada. É a parte que mais
+  demora, e agora corre ao mesmo tempo que o resto.
+- As listas e o script das páginas são preparados em paralelo, enquanto o motor
+  liga. A página é pedida assim que ele responde; extensões e conferência das
+  regras esperam ela chegar.
+- O abertura.log mostra mais etapas, com precisão de 1 ms (antes: 16 ms).
 
 NOVO NA 1.5.139
 - Logotipo novo (138).

@@ -80,7 +80,7 @@ namespace Pluma
             get
             {
                 if (_list != null) return _list;
-                try { _list = File.Exists(ListFile) ? Json.S.Deserialize<List<ExtRecord>>(File.ReadAllText(ListFile)) : null; }
+                try { _list = File.Exists(ListFile) ? Json.Read<List<ExtRecord>>(File.ReadAllText(ListFile)) : null; }
                 catch (Exception ex) { Log.Write("Lista de extensões ilegível: " + ex.Message); }
                 return _list ?? (_list = new List<ExtRecord>());
             }

@@ -1,0 +1,39 @@
+MainForm: SetVisibleCore WndProc HandleMediaMessage get_CustomFrame OnHandleCreated OnVisibleChanged PrepareStartTabs LoadSession StartEarlyView WarmViewAsync PrepareWarmAsync ListsGate WaitListsOnce DomainsForPageAsync PreactivateEngineBlock BuildAgent ScriptletPart PrepareCore get_WM_TaskbarButtonCreated OnShown StartCoverWatch PrebuildAgentAsync Activate UpdateToolbar OnAddressTextChanged UpdateSplitButton UpdateStar UpdateSiteChip UpdatePopupIndicator UpdateShopIndicator ShopCurrent UpdateTranslateIndicator IsTranslatedUrl ForeignPage UpdateWindowTitle EnsureView IsPdfEditorUrl CloneImage OnScreen Configure EngineHandles AltKey SetResourceFilters HookPdfEditor DropPrewarm NavigateCore ConfigureGuards ConfigureRest HookCards HookMedia HookSplit IsPaired ExtTabReady get_ExtensionsLive StartExtensionsSoonAsync FirstPageOrSoonAsync Guarded RefreshAgent LayoutSplit ShowPriceNotice ShowShopNotice ShowMalwareNotice OnPaneFocus ExtTabActivated WatchEngineUpdates RefreshEngineBlockAsync ScheduleBackgroundWork AllFavoriteUrls ScheduleExtensionCheck EngineProd SchedulePasswordSync FavoriteBarHosts OnNavigationStarting SameAddress PopupLandedOnAd BlockTabUnder BlockMalwareNavigation TryCleanNavigation ApplySiteFlags SyncResourceFilter DoRefreshEngineBlockAsync DrawSplitIcon OnSourceChanged OfferExtensionInstall ScheduleSave ExtTabChanged StartExtensionsAsync get_EnvExtensions RemoveBridgeAsync get_BridgeFolder OnTitleChanged OnNavigationCompleted CheckPrerenderedAgentAsync CheckLookalike CommitTitles SaveSession ActivateFromOtherInstance RequestStartPage BuildAgentNow AdoptAgent OfferImportOnce SettleAsync
+Native: SetDarkTitleBar
+Frame: Refresh ReadRect IsZoomed Thickness WriteRect
+SuggestPopup: HideList
+CleanCopyTextBox: WndProc
+TabStrip: WndProc OnPaint TabRect TabWidth get_PlusSize get_CaptionW get_Top0 DrawTab ShowClose CloseRect DrawCaptionButtons CaptionRect PlusRect InvalidateTab InvalidateSpinners
+Config: get_StartupMode get_EmbedsOnDemand get_CleanLinks get_BlockAv1 get_YouTubeLite get_BlockAutoplay get_Prefetch get_YouTubeAds get_ShopHints get_CardFill get_PrerenderOff get_PaymentCheck get_QuickStart get_TranslateOffer get_ShopNotice get_ImportOffered get_PreloadConnections IsProtected IsBlockingDisabled get_LookalikeAlert set_EmbedsOnDemand
+SessionTab: set_Url set_Title get_Url get_Title get_Account set_Account
+Session: set_Tabs set_Active get_Tabs get_Active
+BrowserTab: ValidAccount get_DisplayTitle get_IsSleeping get_IsDiscarded get_IsSuspended
+FaviconCache: TryPeek LoadInBackground
+Url: Host SiteKey Display IsWeb MatchesAny Registrable Ending
+FilterEngine: get_Ready get_Current get_StarterDomains EnsureDomainsAsync
+EngineBlock: QuickKey Hash StampFor get_KeyFile get_Folder get_StampFile WasInstalled WasTested get_Active IsCurrent get_Installed MarkInstalled set_Installed SelfTestAsync StampForNet InstallAsync
+LinkCleaner: get_ParamNames
+WordFilter: ForAgent Matches Normalize
+Json: Of OfNet
+Scriptlets: Build Script set_LastFailed get_Template get_LastFailed
+IconButton: OnEnabledChanged OnPaint get_On Rounded PaintBadge
+Theme: get_IconFont
+FavoritesStore: Contains Norm
+Security: Evaluate IsLocal HasBadCertificate
+AddressBox: SetChip OnPaint
+FavNode: get_IsFolder
+Extensions: ProdVersion Parse
+MalwareGuard: Check
+CardPage: NewPage UnwatchAll
+FavoritesBar: OnPaint PaintBar LoadMissingIcons
+DrawnIcon: Glasses Em Stroke Split
+Dpi: F
+AddressGrip: OnPaint
+SiteChip: OnPaint
+HistEntry: SetUrl SetTitle Recalc
+Lookalike: B Check WithAccents Compute Under Unleet Squeeze get_Keys OneEdit
+SaveQueue: Write
+JsonLite: TryWrite Write Text
+History: Recordable Visit KeyOf ScheduleFlush SetTitle
+Startup: Finish At SinceProcessStart
+Idle: Run

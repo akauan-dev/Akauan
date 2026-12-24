@@ -17,19 +17,40 @@ namespace Pluma
     /// </summary>
     static class Startup
     {
-        static DateTime ProcessStart = SafeStart();
-        static readonly List<string> Marks = new List<string>();
+        // Relógio fino: o do Windows que o DateTime usa anda de 16 em 16 ms, pouco para ver etapas de 10 ms.
+        static readonly Stopwatch Clock = Stopwatch.StartNew();
+        // O que já tinha passado quando o relógio começou. Perguntado só depois de o motor estar ligando (a pergunta custa).
+        static double _before = double.NaN;
+        static readonly string[] Names = new string[64];
+        static readonly long[] Ticks = new long[64];
+        static int _count;
+        static readonly object Marks = new object();
         static bool _done;
 
         public static string LogFile => Path.Combine(Paths.Root, "abertura.log");
 
-        static DateTime SafeStart()
+        [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern void GetSystemTimePreciseAsFileTime(out long time);
+
+        static double SinceProcessStart()
         {
-            try { return Process.GetCurrentProcess().StartTime; }
-            catch { return DateTime.Now; }
+            try
+            {
+                using (var me = Process.GetCurrentProcess())
+                {
+                    long start = me.StartTime.ToFileTimeUtc();
+                    long now;
+                    try { GetSystemTimePreciseAsFileTime(out now); } catch (EntryPointNotFoundException) { now = DateTime.UtcNow.ToFileTimeUtc(); }
+                    return Math.Max(0, (now - start) / 10000.0 - Clock.Elapsed.TotalMilliseconds);
+                }
+            }
+            catch { return 0; }
         }
 
-        public static int Elapsed => (int)(DateTime.Now - ProcessStart).TotalMilliseconds;
+        static int At(long ticks)
+        {
+            if (double.IsNaN(_before)) _before = SinceProcessStart();
+            return (int)(_before + ticks * 1000.0 / Stopwatch.Frequency);
+        }
 
         public static int WindowMs = -1, PageMs = -1;
 
@@ -43,17 +64,21 @@ namespace Pluma
             // again: o Akauan foi fechado (inicialização rápida) e chamado de novo; esta abertura é medida também.
             _done = false;
             WindowMs = PageMs = -1;
-            ProcessStart = DateTime.Now;
-            lock (Marks) Marks.Clear();
+            _before = -Clock.Elapsed.TotalMilliseconds;
+            lock (Marks) _count = 0;
             Mark(stage);
         }
 
         public static void Mark(string stage)
         {
             if (_done) return;
-            int ms = Elapsed;
-            if (stage == "janela na tela") WindowMs = ms;
-            lock (Marks) Marks.Add(stage + " " + ms + " ms");
+            long t = Clock.ElapsedTicks;
+            lock (Marks)
+            {
+                if (_count == Names.Length) return;
+                Names[_count] = stage;
+                Ticks[_count++] = t;
+            }
         }
 
         /// <summary>Resumo para o "Sobre": quanto tempo levou esta abertura.</summary>
@@ -69,12 +94,22 @@ namespace Pluma
         {
             if (_done) return;
             Mark(stage);
-            PageMs = Elapsed;
             _done = true;
-            string line;
-            lock (Marks) line = DateTime.Now.ToString("yyyy-MM-dd HH:mm") + "  " + string.Join(" · ", Marks);
+            var sb = new StringBuilder(DateTime.Now.ToString("yyyy-MM-dd HH:mm")).Append("  ");
+            lock (Marks)
+                for (int i = 0; i < _count; i++)
+                {
+                    int ms = At(Ticks[i]);
+                    if (Names[i] == "janela na tela") WindowMs = ms;
+                    if (Names[i] == "página carregada") PageMs = ms;
+                    if (i > 0) sb.Append(" · ");
+                    sb.Append(Names[i]).Append(' ').Append(ms).Append(" ms");
+                }
+            string line = sb.ToString();
             // Gravar o registro fica para depois, fora da tela: a primeira página acabou de chegar e ainda está
             // sendo desenhada. (Na fila de folga, junto com o resto do trabalho de fundo.)
+            // (No teste de abertura, que fecha o Akauan em seguida: gravado 1 s depois.)
+            if (Channel.Test && Environment.GetEnvironmentVariable("AKAUAN_ABERTURA") != null) { _ = System.Threading.Tasks.Task.Delay(1000).ContinueWith(t => Append(line)); return; }
             Idle.Enqueue("registro da abertura", () => Append(line), 2000);
         }
 
