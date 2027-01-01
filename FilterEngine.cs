@@ -1046,9 +1046,8 @@ namespace Pluma
             var all = domains.Split(',').Select(d => d.Trim().ToLowerInvariant()).Where(d => d.Length > 1).ToList();
             foreach (var d in all.Where(d => d[0] == '~').Select(d => d.Substring(1)))
             {
-                var labels = d.Split('.');
                 if (!all.Any(p => p[0] != '~' && (d.EndsWith("." + p, StringComparison.Ordinal) ||
-                        (p.EndsWith(".*", StringComparison.Ordinal) && Array.IndexOf(labels, p.Substring(0, p.Length - 2)) is int i && i >= 0 && i < labels.Length - 1)))) continue;
+                        (p.EndsWith(".*", StringComparison.Ordinal) && ("." + d).IndexOf("." + p.Substring(0, p.Length - 1), StringComparison.Ordinal) >= 0)))) continue;
                 if (!set.SiteExceptions.TryGetValue(d, out var hs)) set.SiteExceptions[d] = hs = new HashSet<string>(StringComparer.Ordinal);
                 hs.Add(sel);
             }
@@ -1189,17 +1188,26 @@ namespace Pluma
             set.ScriptletRuleCount = count;
         }
 
-        /// <summary>Os endereços acima de um: "a.b.com" dá "a.*", "b.com", "b.*", "com" (as chaves que o scriptlets.js consulta).</summary>
+        /// <summary>
+        /// Os endereços acima de um: "a.b.com" dá "a.*", "a.b.*", "b.com", "b.*", "com" (as chaves que o scriptlets.js consulta).
+        /// O "a.b.*" importa: as listas escrevem "www.google.*", que vale em www.google.com e em www.google.com.br.
+        /// </summary>
         static IEnumerable<string> Above(string host)
         {
             for (string h = host; ;)
             {
                 int dot = h.IndexOf('.');
                 if (dot < 0) yield break;
-                yield return h.Substring(0, dot) + ".*";
+                foreach (var w in Wild(h)) yield return w;
                 h = h.Substring(dot + 1);
                 yield return h;
             }
+        }
+
+        /// <summary>"www.google.com.br" dá "www.*", "www.google.*" e "www.google.com.*": o começo inteiro, com qualquer final.</summary>
+        internal static IEnumerable<string> Wild(string h)
+        {
+            for (int dot = h.IndexOf('.'); dot > 0; dot = h.IndexOf('.', dot + 1)) yield return h.Substring(0, dot) + ".*";
         }
 
         /// <summary>Texto como string JSON (sem quebras de linha nem tabulações cruas: o formato acima depende disso).</summary>
@@ -1225,7 +1233,8 @@ namespace Pluma
             var labels = host.Split('.');
             for (int i = 0; i < labels.Length; i++)
             {
-                foreach (var k in i < labels.Length - 1 ? new[] { string.Join(".", labels, i, labels.Length - i), labels[i] + ".*" } : new[] { labels[i] })
+                var h = string.Join(".", labels, i, labels.Length - i);
+                foreach (var k in new[] { h }.Concat(Wild(h)))
                 {
                     var part = Scriptlets.Find(data, k);
                     if (part != null && !ids.Contains(part)) ids.Add(part);
@@ -1406,15 +1415,8 @@ namespace Pluma
             foreach (var b in AlwaysOn) seen.Add(b); // evita duplicar
             if (!InSites(set.GenericHideSites, host))
                 foreach (var b in AlwaysOn) sb.Append(b).Append("{display:none!important}\n");
-            string h = host;
-            while (true)
-            {
-                Append(set, h, sb, seen);
-                int dot = h.IndexOf('.');
-                if (dot > 0) Append(set, h.Substring(0, dot) + ".*", sb, seen); // regras do tipo "google.*"
-                if (dot < 0) break;
-                h = h.Substring(dot + 1);
-            }
+            Append(set, host, sb, seen);
+            foreach (var k in Above(host)) Append(set, k, sb, seen); // inclui "google.*" e "www.google.*"
             var css = sb.ToString();
             lock (_cssCache)
             {
@@ -1455,14 +1457,8 @@ namespace Pluma
         static HashSet<string> Excepted(FilterSet set, string host)
         {
             var hs = new HashSet<string>(set.GenericExceptions, StringComparer.Ordinal);
-            string h = host;
-            while (true)
-            {
-                if (set.SiteExceptions.TryGetValue(h, out var e)) hs.UnionWith(e);
-                int dot = h.IndexOf('.');
-                if (dot < 0) break;
-                h = h.Substring(dot + 1);
-            }
+            if (set.SiteExceptions.TryGetValue(host, out var own)) hs.UnionWith(own);
+            foreach (var k in Above(host)) if (set.SiteExceptions.TryGetValue(k, out var e)) hs.UnionWith(e);
             return hs;
         }
 
@@ -1493,13 +1489,8 @@ namespace Pluma
                 if (!exReady)
                 {
                     exReady = true;
-                    for (string h = host; ;)
-                    {
-                        if (set.SiteExceptions.TryGetValue(h, out var e)) (siteEx ?? (siteEx = new List<HashSet<string>>())).Add(e);
-                        int dot = h.IndexOf('.');
-                        if (dot < 0) break;
-                        h = h.Substring(dot + 1);
-                    }
+                    foreach (var k in new[] { host }.Concat(Above(host)))
+                        if (set.SiteExceptions.TryGetValue(k, out var e)) (siteEx ?? (siteEx = new List<HashSet<string>>())).Add(e);
                 }
                 foreach (var sel in sels.IndexOf('\n') < 0 ? new[] { sels } : sels.Split('\n'))
                 {
