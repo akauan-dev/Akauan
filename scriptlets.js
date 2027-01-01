@@ -28,12 +28,12 @@
     const OFF = /*PLUMA_SL_OFF*/[];
     if (!DATA) return;
 
-    // Chaves possíveis deste endereço: "a.b.c.com", "b.c.com", ... e as do tipo "google.*".
+    // Chaves possíveis deste endereço: "a.b.c.com", "b.c.com", ... e as do tipo "google.*" e "www.google.*".
     const labels = host.split('.');
     const keys = [];
     for (let i = 0; i < labels.length; i++) {
       keys.push(labels.slice(i).join('.'));
-      if (i < labels.length - 1) keys.push(labels[i] + '.*');
+      for (let j = i + 1; j < labels.length; j++) keys.push(labels.slice(i, j).join('.') + '.*');
     }
     const N0 = DATA.indexOf('\n'), N1 = DATA.indexOf('\n', N0 + 1), N2 = DATA.indexOf('\n', N1 + 1);
     if (N0 < 7 || N1 < 0 || N2 < 0) return;
