@@ -1,4 +1,4 @@
-AKAUAN 1.5.157 · navegador leve
+AKAUAN 1.5.158 · navegador leve
 ==============================
 
 (In English: README.txt)
@@ -18,6 +18,12 @@ Algumas partes deste manual são da versão para extrair (zip). Na versão da Lo
 - Desinstalar: Configurações do Windows > Aplicativos > Aplicativos instalados >
   Akauan > Desinstalar. A pasta de dados sai junto.
 - A versão de testes ("canal-teste") não existe na Loja.
+
+NOVO NA 1.5.158: RESULTADOS PATROCINADOS DO GOOGLE
+- Os resultados patrocinados da busca do Google (no topo, no rodapé, na lateral e os
+  carrosséis de produtos) agora são escondidos. As listas de bloqueio já tinham essas
+  regras, mas elas são escritas para "www.google.*", e o Akauan só entendia "google.*".
+- O mesmo acerto vale para outros sites com regras desse tipo.
 
 NOVO NA 1.5.157
 - Primeira aba de outra conta: a página espera a lista de sites bloqueados, em vez
