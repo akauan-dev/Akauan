@@ -1,4 +1,4 @@
-AKAUAN 1.5.157 · lightweight browser
+AKAUAN 1.5.158 · lightweight browser
 ===================================
 
 (Em português: LEIA-ME.txt)
@@ -19,6 +19,12 @@ version:
 - Uninstall: Windows Settings > Apps > Installed apps > Akauan > Uninstall. The
   data folder is removed with it.
 - The test version ("canal-teste") does not exist in the Store.
+
+NEW IN 1.5.158: GOOGLE SPONSORED RESULTS
+- Sponsored results in Google Search (top, bottom, side and product carousels) are now
+  hidden. The block lists already had these rules, but they are written for
+  "www.google.*", and Akauan only understood "google.*".
+- The same fix applies to other sites with rules of this kind.
 
 NEW IN 1.5.157
 - First tab of another account: the page waits for the list of blocked sites instead
