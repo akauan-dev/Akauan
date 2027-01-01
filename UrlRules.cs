@@ -315,8 +315,8 @@ namespace Pluma
                     {
                         if (_byDomain.TryGetValue(h, out var bucket)) (l ?? (l = new List<UrlRule>())).AddRange(bucket);
                         int dot = h.IndexOf('.');
-                        // "$domain=google.*": vale para google.com, google.com.br...
-                        if (dot > 0 && _byDomain.TryGetValue(h.Substring(0, dot) + ".*", out var wild)) (l ?? (l = new List<UrlRule>())).AddRange(wild);
+                        // "$domain=google.*" e "www.google.*": valem para google.com, google.com.br...
+                        foreach (var w in FilterEngine.Wild(h)) if (_byDomain.TryGetValue(w, out var wild)) (l ?? (l = new List<UrlRule>())).AddRange(wild);
                         if (dot < 0) break;
                         h = h.Substring(dot + 1);
                     }
